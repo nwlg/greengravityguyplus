@@ -1,0 +1,1076 @@
+	output "jump.rom"
+
+
+;hyams_spota
+
+	include		"memory.sym.asm"
+	include		"constants.asm"
+	include		"macros.asm"
+
+
+
+	org	#4000
+	
+	
+romheader:
+		byte "AB"
+		word BEGIN
+		word 0,0,0,0,0,0
+		
+		
+		
+BEGIN:
+		di
+		im 		1
+		ld 		sp,0xF380
+
+
+;clean memory
+		xor		a
+		ld		hl,#c000
+		ld		[hl],a
+		ld 		de,#c001
+		ld		bc,(mem_end - #c000) - 1
+		ldir		
+
+
+		;save ram page 2 location	
+		;call	search_ram_page2_slot			;saves the current slot/subslot for ram page 2 on page2mem_slot
+		call	search_slotset					;we will have rom from #4000 up to #c000 and slotvar with page 2 rom slot value
+
+		xor		a
+		ld		[CLIKSW],a
+		
+		
+		;screen 0
+		ld		a,0
+		call	#5f
+
+		;cls
+		ld		a,0
+		ld		bc,40*24
+		ld		hl,0
+		call	#56
+		
+		
+		
+		CALL    G9kDetect
+		call    nz,v9990_no_detetected
+		call	v9990_detetected
+
+		CALL    G9kReset
+
+
+
+		call	setup_graphic_mode_and_blitter
+
+		ei
+		halt	
+		CALL    G9kDisplayEnable
+
+		call	clean_pattern_model_table
+
+		call	setup_nametable
+
+
+		;LD	A,18
+		;OUT	(G9K_REG_SELECT),A
+		;ld		a,1								;visible page
+		;OUT	(G9K_REG_DATA),A
+	
+;;;;;;;;;;;;;;;;;;;;;;;tiles
+		ld		iyl,0
+		ld		de,#0000
+		ld		a,0		;Palette pointer
+		ld		ix,tiles_file
+		call	carga_grafico_g9b
+	
+	
+;;;;;;;;;;;;;;;;;;;;;;;;sprites	
+	
+		G9kWriteReg G9K_PAT_GEN_TABLE,#02		;P1 sprite generator table at #8000
+
+		call	G9kSpritesEnable
+
+
+		ld		iyl,0
+		ld		de,#8000
+		ld		a,1		;Palette pointer
+		ld		ix,sprites_file
+		call	carga_grafico_g9b
+
+		
+		ld		ix,spr_attrib
+		xor		a
+		ld		[ix+1],a			;pattern
+		ld		a,01000000b			;sprite palette number 1 ... v9990 manual pag 36
+		ld		[ix+3],a
+		
+
+.inf_loop:		
+		;ld		ix,spr_attrib
+		inc		[ix]
+		inc		[ix+2]
+		
+		;access to spat
+		ld		e,#3
+		ld		hl,#fe00			;#3fe00 spat sprite attribs
+		CALL	G9kSetVramWrite	
+		
+		ld		C,G9K_VRAM
+		ld		hl,spr_attrib
+[4]		outi	
+		
+
+		G9kWaitVsync
+
+		jr		.inf_loop
+
+
+
+
+
+
+
+
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;; GENERAL CODE
+
+
+;cleans  from #00000 to #3FE00-1 and #40000 to #7c000
+clean_pattern_model_table:
+;plane A
+	ld		e,#0
+	ld		hl,#0000			;form #e000 to #f000
+	CALL	G9kSetVramWrite	
+		
+	call	clean_3_times		
+	
+;from #30000 to #3fe00-1
+	ld		de,#fe00-1
+.loop_1:
+	xor		a
+	out		[c],a
+	inc		de
+	
+	ld		a,d
+	or		e
+	jr		nz,.loop_1
+	
+
+
+
+;plane B
+	ld		e,#4
+	ld		hl,#0000			;form #e000 to #f000
+	CALL	G9kSetVramWrite	
+
+	call	clean_3_times
+
+;from #30000 to #7c000-1
+	ld		de,#c000-1
+.loop_2:
+	xor		a
+	out		[c],a
+	inc		de
+	
+	ld		a,d
+	or		e
+	jr		nz,.loop_2
+	
+	ret
+
+
+
+clean_3_times:
+	xor		a
+	ld		c,G9K_VRAM
+	ld		b,3
+.loop_2:
+	push	bc
+	ld		de,#0000
+.loop:	
+	xor		a
+	out		[c],a
+	inc		de
+	
+	ld		a,d
+	or		e
+	jr		nz,.loop
+
+	pop		bc
+	djnz	.loop_2
+	ret
+
+
+
+setup_nametable:
+;A PLANE fill attribs ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+		di
+
+		ld		hl,0
+		ld		[vram_first_pattern_name],hl
+		call	setup_nametable_Aplane
+
+		
+;B PLANE fill attribs ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+		ld		e,#7
+		ld		hl,#e000			;form #e000 to #f000
+		CALL	G9kSetVramWrite	
+		push	hl					;(**)
+		
+		ld		b,32
+		
+		ld		hl,#000	;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;		
+		LD		C,G9K_VRAM		
+.loop_b:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop_b
+		
+		pop		de
+		push	hl				;current counter (*)
+		ld		hl,128;32*2
+		
+		add		hl,de				
+		ld		e,#7		
+		CALL	G9kSetVramWrite	
+
+		push	hl
+		pop		de			;save on de for a while
+
+		pop		hl		;continuamos  (*)
+		push	de		;save for next row (**)
+		
+		ld		b,32
+		LD		C,G9K_VRAM		
+		
+		ld		a,d
+		cp		#00
+		jr		nz,.loop_b
+		ld		a,e
+		or		a
+		jr		z,.fin_b
+		jr		.loop_b
+
+.fin_b:
+		pop		hl			;(**)
+		ret
+		
+		
+		
+		
+		
+		
+		
+		
+
+
+;[vram_first_pattern_name] - first pattern name	
+setup_nametable_Aplane:
+		
+		ld		e,#7
+		ld		hl,#c000			;form #c000 to #d000
+		CALL	G9kSetVramWrite	
+		push	hl					;(**)
+		
+		ld		b,32
+		
+		ld		hl,[vram_first_pattern_name]
+		LD		C,G9K_VRAM		
+.loop:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop
+		
+		pop		de
+		push	hl				;current counter (*)
+		ld		hl,128;32*2
+		
+		add		hl,de				
+		ld		e,#7		
+		CALL	G9kSetVramWrite	
+
+		push	hl
+		pop		de			;save on de for a while
+
+		pop		hl		;continuamos  (*)
+		push	de		;save for next row (**)
+		
+		ld		b,32
+		LD		C,G9K_VRAM		
+		
+		ld		a,d
+		cp		#e0
+		jr		nz,.loop
+		ld		a,e
+		or		a
+		jr		z,.fin
+		jr		.loop
+
+.fin:
+		pop		hl			;(**)
+		ret
+		
+		
+		
+		
+		
+		
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+; -----------------------
+; SEARCH_SLOTSET
+; Posiciona en pagina 2
+; Nuestro ROM.
+; -----------------------
+
+search_slotset:
+		call search_slot
+		jp ENASLT
+
+
+; -----------------------
+; SEARCH_SLOT
+; Busca slot de nuestro rom
+; -----------------------
+
+search_slot:
+
+	call RSLREG
+	rrca
+	rrca
+	and 3
+	ld c,a
+	ld b,0
+	ld hl,0FCC1h
+	add hl,bc
+	ld a,(hl)
+	and 080h
+	or c
+	ld c,a
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+	ld a,(hl)
+	and 0Ch
+	or c
+	ld h,080h
+	ld (slotvar),a
+	ret
+	
+	
+	
+	
+	
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+G9kDetect:
+; Input    :    none
+; Output   :    Z=detected , NZ=not detected
+; Modifies :  A,C,E,H,L,F
+; Works but could be saver
+                  LD      E,0
+                  LD	  H,E
+                  LD      L,E
+                  CALL    G9kSetVramWrite
+                  LD      A,0A2h
+                  OUT     (G9K_VRAM),A
+                  LD      E,0
+                  LD	  H,E
+                  LD      L,E
+                  CALL    G9kSetVramRead
+                  IN      A,(G9K_VRAM)
+                  CP      A,0A2h
+                  RET
+
+
+		
+G9kReset:
+; Function :    Resets v9990, Deletes Palette, Sprites off,stops current blit operation, puts V9990 in correct RAM config and disables display
+; Input    :    None
+; Output   :    None
+; Notes    :    Doesn't change current adjust
+; Modifies : 	A,B
+
+                G9kReadReg G9K_DISPLAY_ADJUST + G9K_DIS_INC_READ
+                PUSH    AF      ; Save adjust value
+
+                ; Set reset state
+                LD      A,G9K_SYS_CTRL_SRS
+                OUT     (G9K_SYS_CTRL),A
+                ; Clear reset state
+                XOR     A,A
+                OUT     (G9K_SYS_CTRL),A
+
+                POP     AF
+                OUT     (G9K_REG_DATA),A        	; Restore adjust value
+
+                G9kWriteReg G9K_OPCODE,G9K_OPCODE_STOP
+                G9kWriteReg G9K_CTRL,G9K_CTRL_DIS_SPD+G9K_CTRL_VRAM512
+
+                ; Clear current palette
+                G9kWriteReg G9K_PALETTE_PTR,0       ; A becomes 0
+                LD      B,64 * 3
+                      OUT     (G9K_PALETTE),A
+                      DJNZ    $-2
+                OUT (G9K_OUTPUT_CTRL),A    	   ; Set output GFX9000
+                RET
+
+
+
+
+G9kSetScreenMode:
+; A = Mode
+; B = Bit per dot
+; C = Image size
+; D = Interlace
+; E = Palette control register
+
+                LD      L,A
+                ADD     A,A
+                ADD     A,L     ; A  = A * 3
+                LD      HL,G9K_MODE_TABLE
+                ADD_HL_A
+                LD      A,G9K_SCREEN_MODE0
+                OUT     (G9K_REG_SELECT),A
+                LD      A,(HL)  ; Get fixed settings for mode reg 6
+                INC     HL
+                OR      A,B     ; Set bits per dot
+                OR      A,C     ; Set image size
+                OUT     (G9K_REG_DATA),A
+                LD      A,(HL)  ; Get fixed settings for mode reg 7
+                INC     HL
+                DEC     D
+                INC     D       ; Is d 0?
+                JR      Z,$+4
+                     OR    A,G9K_SCR1_EO+G9K_SCR1_IL
+                OUT     (G9K_REG_DATA),A
+                LD      A,(HL)
+                OUT     (G9K_SYS_CTRL),A
+                G9kWriteReg G9K_PALETTE_CTRL,e
+                RET
+
+
+G9kSetCmdWriteMask:
+; HL = mask value
+		G9kWriteReg G9K_WRITE_MASK,L
+		LD      A,H
+		OUT     (G9K_REG_DATA),A
+		RET
+
+
+
+G9kDisplayEnable:
+; Modifies A
+                  G9kReadReg G9K_CTRL+G9K_DIS_INC_READ
+                  OR      A,G9K_CTRL_DISP
+                  OUT     (G9K_REG_DATA),A
+                  RET
+
+G9kDisplayDisable:
+; Modifies A
+                  G9kReadReg G9K_CTRL+G9K_DIS_INC_READ
+                  AND     A,255-G9K_CTRL_DISP
+                  OUT     (G9K_REG_DATA),A
+                  RET
+
+G9kSpritesEnable:
+; Modifies A
+                  G9kReadReg G9K_CTRL+G9K_DIS_INC_READ
+                  AND     A,255-G9K_CTRL_DIS_SPD
+                  OUT     (G9K_REG_DATA),A
+                  RET
+
+G9kSpritesDisable:
+; Modifies A
+                  G9kReadReg G9K_CTRL+G9K_DIS_INC_READ
+                  OR      A,G9K_CTRL_DIS_SPD
+                  OUT     (G9K_REG_DATA),A
+                  RET        
+
+
+
+G9kCopyRamToXY:
+; HL = Pointer to data
+; BC = Bytes to copy
+		LD      A,B
+		LD      B,C
+		INC     B
+		DEC     B
+		JR      Z,$+3
+                      INC    A
+                LD      C,G9K_CMD_DATA
+                      OTIR
+                      DEC     A
+                      JP   NZ,$-3
+                RET
+
+
+
+
+
+
+
+G9kCopyXYToXY:
+; HL = Pointer to data  (format: SourceX,SourceY,DestX,DestY,Width,height) struct G9K_COPY_XY_XY
+		
+		LD      A,G9K_SC_X
+		OUT     (G9K_REG_SELECT),A
+		LD      BC,12*256+G9K_REG_DATA
+		G9kCmdWait
+		OTIR
+		G9kWriteReg G9K_OPCODE,G9K_OPCODE_LMMM
+		RET
+
+
+
+
+G9kSetupCopyRamToXY:
+; Input   : HL = pointer to parameters (format: left,top,width,height)
+; Modifies: A,BC,HL
+		LD      A,G9K_DS_X
+		OUT     (G9K_REG_SELECT),A
+		LD      BC,8*256+G9K_REG_DATA
+		G9kCmdWait
+		OTIR
+		G9kWriteReg G9K_OPCODE,G9K_OPCODE_LMMC
+		RET
+
+
+
+
+
+
+
+
+G9kSetVramWrite:
+; Function :    Sets Vram write address
+; Input    : 	E:HL VRAM address
+; Output   : 	none
+; Modifies : 	A,C
+
+                 LD      A,G9K_WRITE_ADDR
+                 OUT     (G9K_REG_SELECT),A
+                 LD      C,G9K_REG_DATA
+                 OUT     (C),L
+                 OUT     (C),H
+                 OUT     (C),E
+                 RET
+
+G9kSetVramRead:
+; Function :    Sets Vram read address
+; Input    : 	E:HL VRAM address
+; Output   : 	none
+; Modifies : 	A,C
+
+                 LD      A,G9K_READ_ADDR
+                 OUT     (G9K_REG_SELECT),A
+                 LD      C,G9K_REG_DATA
+                 OUT     (C),L
+                 OUT     (C),H
+                 OUT     (C),E
+                 RET
+
+
+
+
+
+
+
+G9K_MODE_TABLE
+                ; Pattern mode 1      (P1)
+                DB      G9K_SCR0_P1+G9K_SCR0_DTCLK4
+                DB      0
+                DB      G9K_SYS_CTRL_XTAL
+                ; Pattern mode 2      (P2)
+                DB      G9K_SCR0_P2+G9K_SCR0_DTCLK4
+                DB      0
+                DB      G9K_SYS_CTRL_XTAL
+                ; Bitmap 256 * 212    (B1)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK4
+                DB      0
+                DB      G9K_SYS_CTRL_XTAL
+                ; Bitmap 384 * 240    (B2)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK2
+                DB      0
+                DB      G9K_SYS_CTRL_MCKIN
+                ; Bitmap 512 * 212    (B3)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK2
+                DB      0
+                DB      G9K_SYS_CTRL_XTAL
+                ; Bitmap 768 * 212    (B4)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK
+                DB      0
+                DB      G9K_SYS_CTRL_MCKIN
+                ; Bitmap 640 * 400    (B5)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK
+                DB      G9K_SCR1_HSCN
+                DB      G9K_SYS_CTRL_XTAL
+                ; Bitmap 640 * 480    (B6)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK
+                DB      G9K_SCR1_HSCN+G9K_SCR1_C25M
+                DB      G9K_SYS_CTRL_XTAL
+                ; Bitmap 1024 * 212   (B7) (undocumented mode)
+                DB      G9K_SCR0_BITMAP+G9K_SCR0_DTCLK
+                DB      0
+                DB      G9K_SYS_CTRL_XTAL
+
+
+
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; g9klib bits END
+
+
+v9990_no_detetected:
+		
+		ld		bc,32
+		ld		de,123
+		ld		hl,error_txt
+		call	#5c
+
+		jr			$
+
+
+v9990_detetected:
+		ld		bc,36
+		ld		de,120
+		ld		hl,switch_txt
+		jp	#5c
+
+
+
+error_txt:
+	db	"GFX9000/Powergraph not detected!"		;32
+
+switch_txt:
+	db	"Switch to GFX9000/Powergraph display"	;36
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+setup_graphic_mode_and_blitter:
+
+	LD      A,G9K_MODE_P1
+    LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
+	LD      D,0										; no interlazed (P1 mode doesn't make sense)
+	ld		e,000001100b                           ; Set pallete for layer b on second pallete
+													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
+	CALL    G9kSetScreenMode	
+	
+	
+	; Set default blitter settings
+	G9kWriteReg G9K_ARG,0
+	G9kWriteReg G9K_LOP, G9K_LOP_WCSC ;copy as it is
+	LD      HL,#00FF;#FFFF
+	JP	    G9kSetCmdWriteMask
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+
+;indices a la cabecera del fichero g9b
+g9b_object_bitdepth	equ 5 ;byte        ; 2,4,8 or 16 bit
+g9b_object_colortype	equ 6 ;byte	    ; 0=64 color palette mode,64=256 color fixed ,128=yjk and 192=yuv mode
+g9b_object_nrcolors	equ 7 ;byte        ; number of colors in palette mode
+g9b_object_width	equ 8 ;word	    ; width
+g9b_object_height       equ 10 ;word        ; height
+g9b_object_compression	equ 12 ;byte        ; 0 = no compression, other value = compression used
+g9b_object_datasize	equ 13 ;d24         ; 24 bit data size
+g9b_object_palete_pointer equ 16
+;ends
+
+g9b_compression_bitbust equ	1
+
+
+
+
+carga_grafico_g9b:
+;carga un fichero G9B en VRAM
+; ix: ubicacion del fichero en ROM
+; IYL:DE = Vram destination address
+;    A = Palette offset in bytes. Only valid with in palette modes
+	
+	
+	ld b,a
+    xor a
+	out [0x64],a
+	ld c,0x63
+	out [c],e
+	out [c],d
+	ld a,iyl
+	out [c],a
+
+	ld	c,b    ; c = palette pointer
+	ld	a,[ix+g9b_object_nrcolors]
+	or	a
+
+	push de
+	push ix
+	pop hl
+	ld e,g9b_object_palete_pointer
+	ld d,0
+	add hl,de
+	;HL contiene el puntero a la paleta
+	;si no hay paleta, HL apunta al inicio de los datos de imagen, ya que comparten posición si no hay paleta
+	;si hay paleta, HL al terminar, apuntará al inicio de los datos de imagen
+	call nz,carga_paleta_g9b
+	pop de
+
+	jp	 G9kBitBustLinear
+	;cargamos el grafico
+	
+	;ret
+
+
+
+
+
+
+
+
+
+carga_paleta_g9b:
+; A = Number of colors
+; HL = Pointer to palette
+;  C = Palette pointer  (0-3)  ... >3 => ret (you may do this just with 16 colors palettes)
+
+	push af
+	ld a,c
+	cp 4
+	jr.	nc,.exit
+.paletavram:
+	pop af	
+	rrc c
+	rrc c ;c*64 (16 colores*4 bytes)
+	ld	b,a
+	add	a,a
+	add	a,b	; number of colors * 3 = size
+	ld	b,a    ;bytes a escribir
+
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	ld	a,c
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+	otir
+	ret
+
+.exit:
+	pop	af
+	ld		de,#30			;WARNING, if you skip palette ... it should be for 16 colors always
+	add		hl,de
+	ret
+
+
+
+
+
+G9kBitBustLinear:
+	;	LD	HL,CopyRamToVram
+
+G9kBitBust:
+	;	LD	[.copyFunction+1],HL
+
+		ld a,[hl]
+		ld [blocks],a
+		inc hl
+		ld [puntero_g9b],hl
+.loop:
+		ld hl,[puntero_g9b]
+		ld a,[hl]
+		ld [block_size],a
+		inc hl
+		ld a,[hl]
+		ld [block_size+1],a
+		inc hl
+
+		call depack_raw
+		; de = address of first byte after decompressed data
+		ld [puntero_g9b],hl ;comienzo del siguiente bloque, para el siguiente ciclo
+
+
+		ld	a,[blocks]
+		dec	a
+		ld	[blocks],a
+		jp	nz,.loop
+		ret
+
+
+
+
+
+; FUNCTION:	depack_raw
+;	Depack data that was packed with Bitbuster.
+;	Decompresses the RAW data, i.e. the data that is storead after the block
+;	count and block size!
+;
+; ENTRY:
+;	HL - Address of packed data
+;	DE - Address to depack to
+;
+; EXIT:
+;	HL - Address of first byte after compressed data
+;	DE - Address of first byte after decompressed data
+;
+; MODIFIES:
+;	#AF, BC, BC', DE, DE', HL, HL'#
+;
+depack_raw:
+                ld	a,128
+
+depack_loop:    GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+l1:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+l2:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+
+		jp	depack_loop
+
+
+;handle compressed data
+output_compressed:
+; calculate length value
+		ld	bc,1
+get_gamma_value:
+	  	GET_BIT_FROM_BITSTREAM   	; get more bits
+	  	jr 	nc,get_gamma_value_end
+l3:
+	  	GET_BIT_FROM_BITSTREAM   	; get next bit of value from bitstream
+	  	rl	c
+	  	rl	b
+	  	jp 	nc,get_gamma_value  	; repeat unless overflow occurred [=end of block marker]
+	  	ret
+
+get_gamma_value_end:
+	  	inc 	bc  			; length was stored as length-2 so correct this
+
+		ld	[source_length],bc
+
+		ld	c,[hl]			; get lowest 7 bits of offset, plus offset extension bit
+		inc	hl			; to next byte in compressed data
+
+		ld	b,0
+		bit	7,c
+		jr	z,output_match1		; no need to get extra bits if carry not set
+
+		GET_BIT_FROM_BITSTREAM		; get offset bit 10
+		rl	b
+l4:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 9
+		rl	b
+l5:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 8
+		rl	b
+l6:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 7
+
+		jp	c,output_match2		; since extension mark already makes bit 7 set
+		res	7,c			; only clear it if the bit should be cleared
+output_match1:  scf
+output_match2:	push	hl			; address compressed data on stack
+
+		ex af',af
+		ld 	a,iyl
+		ld 	iyh,a
+		ex af',af
+		ld	h,d
+		ld	l,e			; destination address in HL...
+		sbc	hl,bc			; calculate source address
+		jr nc,.no_dec_iyh
+.sidec:
+		dec iyh
+.no_dec_iyh:		
+		ld	bc,[source_length]
+		;
+		ex af,af'
+.otro:
+
+.otrobyte:
+
+
+	        ld a,3
+	        out [0x64],a
+	        ld a,l
+	        out [0x63],a
+	        ld a,h
+	        out [0x63],a
+	        ld a,iyh
+	        out [0x63],a
+
+
+		in a,[0x60]
+		dec bc
+		inc l
+                jr nz,.no_mas_inc_iyhhl
+                inc h
+                jr nz,.no_mas_inc_iyhhl
+                inc iyh
+.no_mas_inc_iyhhl:
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		out [0x60],a
+		ld a,b
+		or c
+		jr nz,.otrobyte
+
+		ex af,af'
+		;
+		;ldir				; transfer data
+
+		pop	hl			; address compressed data back from stack
+
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde2
+		inc d
+		jr nz,.no_mas_inc_iylde2
+		inc iyl
+.no_mas_inc_iylde2:		
+		dec bc
+	;ldi
+l8:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+	;ldi
+		jp	depack_loop
+
+
+
+
+
+
+
+
+
+
+
+
+
+sprites_file:
+	incbin		"bin/sprites.G9B"
+tiles_file:
+	incbin		"bin/tiles.G9B"
+
+
+	ds	#c000-$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

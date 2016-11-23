@@ -1,0 +1,50 @@
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.23 - 18:52:14]
+
+memory.asm
+Errors: 0
+
+       1   00:E000                      	org		#e000
+       2   00:E000                      	
+       3   00:E000                      	
+       4   00:E000                      	
+       5   00:E000                      	
+       6   00:E000  00                  slotvar						db	0
+       7   00:E001                      
+       8   00:E001  00 00               puntero_g9b			dw	0
+       9   00:E003  00 00               block_size			dw	0
+      10   00:E005  00                  blocks				db	0
+      11   00:E006                      ;bitbuster stuff
+      12   00:E006  00 00               source_length:			dw	0		; length of source string
+      13   00:E008                      
+      14   00:E008                      
+      15   00:E008                      
+      16   00:E008                      
+      17   00:E008  00 00               vram_first_pattern_name	dw	0
+      18   00:E00A                      
+      19   00:E00A                      
+      20   00:E00A  00 (4)              spr_attrib				ds	4		;sprites attrib in ram ...  Y, pattern, X, more info (pal ,etc)
+      21   00:E00E                      
+      22   00:E00E                      
+      23   00:E00E                      
+      24   00:E00E                      mem_end:
+
+    LABELS
+-------------------------------------------------
+00:0000E000 X slotvar
+00:0000E001 X puntero_g9b
+00:0000E003 X block_size
+00:0000E005 X blocks
+00:0000E006 X source_length
+00:0000E008 X vram_first_pattern_name
+00:0000E00A X spr_attrib
+00:0000E00E X mem_end
+
+
+ Output: memory.out
+-------------------------------------------------
+
+ Page: 00
+  Org: 0000E000  Size: *  Used: 0000000E
+
+   Address   Length Align   Label
+   0000E000      14         slotvar
