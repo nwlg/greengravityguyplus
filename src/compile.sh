@@ -6,7 +6,8 @@ sjasm -s memory.asm
 cat memory.sym |grep -i "\." |sed 's/\..*//g' |sort -u > list.tmp
 
 
-echo "EBULLET_STR" > list.tmp.1 
+echo "PLAYER_STR" > list.tmp.1 
+echo "PLATFORM_STR" >> list.tmp.1 
 
 
 

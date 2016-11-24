@@ -1,10 +1,19 @@
 
+				
+
+
+
+;types
+PLAYER				equ		0
+PLATFORM_REGULAR	equ		00001000b
 
 
 
 
 
-ENASLT:   		equ  024h
+
+
+ENASLT:   		equ 024h
 RSLREG: 		equ 0138h
 CLIKSW:			equ 0xF3DB
 

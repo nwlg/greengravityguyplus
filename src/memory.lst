@@ -1,50 +1,206 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.23 - 18:52:14]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.24 - 14:59:28]
 
 memory.asm
 Errors: 0
 
-       1   00:E000                      	org		#e000
-       2   00:E000                      	
-       3   00:E000                      	
-       4   00:E000                      	
-       5   00:E000                      	
-       6   00:E000  00                  slotvar						db	0
-       7   00:E001                      
-       8   00:E001  00 00               puntero_g9b			dw	0
-       9   00:E003  00 00               block_size			dw	0
-      10   00:E005  00                  blocks				db	0
-      11   00:E006                      ;bitbuster stuff
-      12   00:E006  00 00               source_length:			dw	0		; length of source string
-      13   00:E008                      
-      14   00:E008                      
-      15   00:E008                      
-      16   00:E008                      
-      17   00:E008  00 00               vram_first_pattern_name	dw	0
-      18   00:E00A                      
-      19   00:E00A                      
-      20   00:E00A  00 (4)              spr_attrib				ds	4		;sprites attrib in ram ...  Y, pattern, X, more info (pal ,etc)
-      21   00:E00E                      
-      22   00:E00E                      
-      23   00:E00E                      
-      24   00:E00E                      mem_end:
+       1   00:E000                      ;lists constants
+       2   00:E000  (00:00FF)           LIST_NULL			equ		#ff
+       3   00:E000  (00:000F)           MAX_LIST_SIZE		equ		15		
+       4   00:E000  (00:0020)           LIST_BLOCK_SIZE		equ		32
+       5   00:E000                      
+       6   00:E000                      
+       7   00:E000                      	include	"structs.asm"
+       1.  00:E000                      
+       2.  00:E000                      
+       3.  00:E000                      /*	this is the base
+       4.  00:E000                    ~ ;		STRUCT CHARACTER_STR
+       5.  00:E000                    ~ type					byte
+       6.  00:E000                    ~ id						byte
+       7.  00:E000                    ~ x						byte
+       8.  00:E000                    ~ y						byte
+       9.  00:E000                    ~ width					byte
+      10.  00:E000                    ~ height					byte
+      11.  00:E000                    ~ ;		ENDSTRUCT
+      12.  00:E000                    ~ */
+      13.  00:E000                      	
+      14.  00:E000                      	
+      15.  00:E000                      		STRUCT PLAYER_STR
+      16.  00:E000                    < type					byte
+      17.  00:E000                    < id						byte
+      18.  00:E000                    < x						byte
+      19.  00:E000                    < y						byte
+      20.  00:E000                    < width					byte
+      21.  00:E000                    < height					byte
+      22.  00:E000                    < 
+      23.  00:E000                    < velocity				byte
+      24.  00:E000                    < hvelocity				byte
+      25.  00:E000                    < count					byte
+      26.  00:E000                    < hfacing					byte
+      27.  00:E000                    < 		ENDSTRUCT
+      28.  00:E000                      	
+      29.  00:E000                      	
+      30.  00:E000                      	
+      31.  00:E000                      	
+      32.  00:E000                      		STRUCT PLATFORM_STR
+      33.  00:E000                    < type					byte
+      34.  00:E000                    < id						byte
+      35.  00:E000                    < x						byte
+      36.  00:E000                    < y						byte
+      37.  00:E000                    < width					byte
+      38.  00:E000                    < height					byte
+      39.  00:E000                    < 
+      40.  00:E000                    < stepy					byte
+      41.  00:E000                    < hv						byte
+      42.  00:E000                    < vv						byte
+      43.  00:E000                    < vcount					byte
+      44.  00:E000                    < 		ENDSTRUCT
+      45.  00:E000                      
+      46.  00:E000                      
+      47.  00:E000                      
+      48.  00:E000                      
+      49.  00:E000                      /*
+      50.  00:E000                    ~ 
+      51.  00:E000                    ~ 
+      52.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+      53.  00:E000                    ~ 
+      54.  00:E000                    ~ 
+      55.  00:E000                    ~ 		STRUCT G9B_OBJECT
+      56.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
+      57.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
+      58.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
+      59.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
+      60.  00:E000                    ~ width		WORD	    ; Width
+      61.  00:E000                    ~ height	        WORD        ; Height
+      62.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
+      63.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
+      64.  00:E000                    ~ 		ENDS
+      65.  00:E000                    ~ 
+      66.  00:E000                    ~ 
+      67.  00:E000                    ~ 
+      68.  00:E000                    ~ 
+      69.  00:E000                    ~ 
+      70.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
+      71.  00:E000                    ~ sourceX         WORD
+      72.  00:E000                    ~ sourceY         WORD    
+      73.  00:E000                    ~ destX           WORD
+      74.  00:E000                    ~ destY           WORD
+      75.  00:E000                    ~ width           WORD
+      76.  00:E000                    ~ height          WORD
+      77.  00:E000                    ~                 ENDS
+      78.  00:E000                    ~ */
+       8   00:E000                      	
+       9   00:E000                      	
+      10   00:E000                      	org		#e000
+      11   00:E000                      		
+      12   00:E000                      	
+      13   00:E000  00                  slotvar					db	0
+      14   00:E001                      
+      15   00:E001  00 00               puntero_g9b				dw	0
+      16   00:E003  00 00               block_size				dw	0
+      17   00:E005  00                  blocks					db	0
+      18   00:E006                      ;bitbuster stuff
+      19   00:E006  00 00               source_length:			dw	0		; length of source string
+      20   00:E008                      
+      21   00:E008                      
+      22   00:E008                      
+      23   00:E008                      
+      24   00:E008  00 00               vram_first_pattern_name	dw	0
+      25   00:E00A                      
+      26   00:E00A                      
+      27   00:E00A                      
+      28   00:E00A                      player 					PLAYER_STR
+      28   00:E00A  00 00 00 00 00 00 00 00 00 00 
+      29   00:E014                      
+      30   00:E014  00                  random_index			db		0
+      31   00:E015                      
+      32   00:E015                      
+      33   00:E015  00                  shiftDown				db		0				;0 false, 1 true
+      34   00:E016  00                  samePlatform			db		0				;0 false, 1 true
+      35   00:E017  00 00               score					dw		0
+      36   00:E019                      
+      37   00:E019  00                  SDV						db		0
+      38   00:E01A  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+      39   00:E01B  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+      40   00:E01C                      
+      41   00:E01C                      
+      42   00:E01C                      
+      43   00:E01C                      
+      44   00:E01C                      
+      45   00:E01C                      
+      46   00:E01C                      
+      47   00:E01C  00 (16)             player_sprites_attribs				ds	4*4	
+      48   00:E02C  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      49   00:E210                      
+      50   00:E210  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      51   00:E21F                      
+      52   00:E21F  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      53   00:E3FF                      
+      54   00:E3FF                      
+      55   00:E3FF                      mem_end:
 
     LABELS
 -------------------------------------------------
+00:000000FF X LIST_NULL
+00:0000000F   MAX_LIST_SIZE
+00:00000020   LIST_BLOCK_SIZE
+00:00000000 X PLAYER_STR.type
+00:00000001 X PLAYER_STR.id
+00:00000002 X PLAYER_STR.x
+00:00000003 X PLAYER_STR.y
+00:00000004 X PLAYER_STR.width
+00:00000005 X PLAYER_STR.height
+00:00000006 X PLAYER_STR.velocity
+00:00000007 X PLAYER_STR.hvelocity
+00:00000008 X PLAYER_STR.count
+00:00000009 X PLAYER_STR.hfacing
+00:0000000A X PLAYER_STR
+00:00000000 X PLATFORM_STR.type
+00:00000001 X PLATFORM_STR.id
+00:00000002 X PLATFORM_STR.x
+00:00000003 X PLATFORM_STR.y
+00:00000004 X PLATFORM_STR.width
+00:00000005 X PLATFORM_STR.height
+00:00000006 X PLATFORM_STR.stepy
+00:00000007 X PLATFORM_STR.hv
+00:00000008 X PLATFORM_STR.vv
+00:00000009 X PLATFORM_STR.vcount
+00:0000000A X PLATFORM_STR
 00:0000E000 X slotvar
 00:0000E001 X puntero_g9b
 00:0000E003 X block_size
 00:0000E005 X blocks
 00:0000E006 X source_length
 00:0000E008 X vram_first_pattern_name
-00:0000E00A X spr_attrib
-00:0000E00E X mem_end
+00:0000E00A X player
+00:0000E00A X player.type
+00:0000E00B X player.id
+00:0000E00C X player.x
+00:0000E00D X player.y
+00:0000E00E X player.width
+00:0000E00F X player.height
+00:0000E010 X player.velocity
+00:0000E011 X player.hvelocity
+00:0000E012 X player.count
+00:0000E013 X player.hfacing
+00:0000E014 X random_index
+00:0000E015 X shiftDown
+00:0000E016 X samePlatform
+00:0000E017 X score
+00:0000E019 X SDV
+00:0000E01A X DSDS
+00:0000E01B X BSDS
+00:0000E01C X player_sprites_attribs
+00:0000E02C X character_sprites_attribs
+00:0000E210 X list1
+00:0000E21F X heap1
+00:0000E3FF X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 0000000E
+  Org: 0000E000  Size: *  Used: 000003FF
 
    Address   Length Align   Label
-   0000E000      14         slotvar
+   0000E000    1023         slotvar

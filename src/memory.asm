@@ -1,13 +1,20 @@
-	org		#e000
-	
-	
-	
-	
-slotvar						db	0
+;lists constants
+LIST_NULL			equ		#ff
+MAX_LIST_SIZE		equ		15		
+LIST_BLOCK_SIZE		equ		32
 
-puntero_g9b			dw	0
-block_size			dw	0
-blocks				db	0
+
+	include	"structs.asm"
+	
+	
+	org		#e000
+		
+	
+slotvar					db	0
+
+puntero_g9b				dw	0
+block_size				dw	0
+blocks					db	0
 ;bitbuster stuff
 source_length:			dw	0		; length of source string
 
@@ -17,8 +24,32 @@ source_length:			dw	0		; length of source string
 vram_first_pattern_name	dw	0
 
 
-spr_attrib				ds	4		;sprites attrib in ram ...  Y, pattern, X, more info (pal ,etc)
 
+player 					PLAYER_STR
+
+random_index			db		0
+
+
+shiftDown				db		0				;0 false, 1 true
+samePlatform			db		0				;0 false, 1 true
+score					dw		0
+
+SDV						db		0
+DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+
+
+
+
+
+
+
+player_sprites_attribs				ds	4*4	
+character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+
+list1								ds		MAX_LIST_SIZE,0
+
+heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
 
 
 mem_end:

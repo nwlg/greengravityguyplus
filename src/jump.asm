@@ -1,12 +1,10 @@
 	output "jump.rom"
 
 
-;hyams_spota
-
 	include		"memory.sym.asm"
 	include		"constants.asm"
 	include		"macros.asm"
-
+	include		"structs.asm"
 
 
 	org	#4000
@@ -79,11 +77,11 @@ BEGIN:
 		;OUT	(G9K_REG_DATA),A
 	
 ;;;;;;;;;;;;;;;;;;;;;;;tiles
-		ld		iyl,0
-		ld		de,#0000
-		ld		a,0		;Palette pointer
-		ld		ix,tiles_file
-		call	carga_grafico_g9b
+		;ld		iyl,0
+		;ld		de,#0000
+		;ld		a,0		;Palette pointer
+		;ld		ix,tiles_file
+		;call	carga_grafico_g9b
 	
 	
 ;;;;;;;;;;;;;;;;;;;;;;;;sprites	
@@ -98,33 +96,284 @@ BEGIN:
 		ld		a,1		;Palette pointer
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
-
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		
-		ld		ix,spr_attrib
+
+
+
+
+
+		call	init_reset_game
+		
+
+
+
+main_loop:
+
+		call	update_all_elements_on_list
+
+
+
+
+
+		G9kWaitVsync
+		
+		jp				main_loop
+
+
+
+
+
+update_all_elements_on_list:
+		ld		iy,character_sprites_attribs
+		ld		hl,list1
+		ld		b,0							;index counter , we need it for removing ebullets (#ff because will be incremented straigh away)		
+;		push	iy
+.loop:	
+;		pop		iy
+		ld		a,[hl]
+		cp		LIST_NULL
+		jr.		z,.end						;or retz , we will see
+
+
+		ld		ix,heap1
+		call	locate_block_in_heap		
+				
+		inc		ix			;skip first byte on block
+		;ix block offset
+		;b  index
+
+		;case type
+		ld		a,[ix+PLATFORM_STR.type]
+		cp		PLATFORM_REGULAR
+		jr.		z,.process_platform_regular
+		
+		jr.		.loop
+		
+;		push	iy	;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+.end:		
+		ret
+
+.process_platform_regular:		
+		;move platform down if doodle is moving up
+		;if shitDown and !samePlatform
+		ld		a,[shiftDown]
+		and		a
+		jr		z,.cont1				;out!
+		ld		a,[samePlatform]
+		and		a
+		jr		nz,.cont1				;out!
+		;inside if
+		ld		a,[BSDS]
+		ld		c,a
+		ld		a,[ix+PLATFORM_STR.y]	;y=y+BSDS
+		add		a
+		ld		[ix+PLATFORM_STR.y],a	;save new Y
+		
+		ld		hl,[score]
+		inc		hl
+		ld		[score],hl				;inc score		;TODO:temporary code!!
+
+.cont1:		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+;player var must be updated
+update_player_sprites_attribs:
+
+		ld		iy,player_sprites_attribs
+		ld		ix,player
+		
+		;y
+		ld		a,[ix+PLAYER_STR.y]
+		ld		[iy],a
+		ld		[iy+4],a
+		add		a,16
+		ld		[iy+8],a
+		ld		[iy+12],a
+		
+
+		;x
+		ld		a,[ix+PLAYER_STR.x]
+		ld		[iy+2],a
+		ld		[iy+8+2],a
+		add		a,16
+		ld		[iy+4+2],a
+		ld		[iy+12+2],a
+
+		;pattern
 		xor		a
-		ld		[ix+1],a			;pattern
-		ld		a,01000000b			;sprite palette number 1 ... v9990 manual pag 36
-		ld		[ix+3],a
-		
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+4+1],a
+		ld		a,16
+		ld		[iy+8+1],a
+		inc		a
+		ld		[iy+12+1],a
 
-.inf_loop:		
-		;ld		ix,spr_attrib
-		inc		[ix]
-		inc		[ix+2]
+		;attribs
+		ld		a,01000000b
+		ld		[iy+3],a
+		ld		[iy+4+3],a
+		ld		[iy+8+3],a
+		ld		[iy+12+3],a
+
+		ret
+
+
+
+
+
+
+
+
+
+
+
+
+init_reset_game:
+
+		;init vars
+		ld		a,-9
+		ld		[SDV],a
+		ld		a,1
+		ld		[DSDS],a
+		ld		a,5
+		ld		[BSDS],a
 		
+		
+		;init lists
+		ld		hl,list1
+		call	init_list
+
+		ld		hl,heap1
+		call	clean_heap
+		
+		
+		;init player
+		ld		ix,player
+		ld		a,100
+		ld		[ix+PLAYER_STR.x],a
+		ld		[ix+PLAYER_STR.y],a
+		
+		
+		;init first platforms
+		ld		b,8
+.loop:
+		push	bc
+		call	create_random_initial_platform
+		pop		bc
+		djnz	.loop
+		ret
+
+
+
+
+
+
+create_random_initial_platform:
+
+
+		ld		hl,list1
+		ld		de,heap1
+		call	add_element_list	
+		;hl block start address or 0xFFFF if not more space
+		;b block number
+		push	hl
+		pop		ix
+		
+		ld		a,PLATFORM_REGULAR
+		ld		[ix+PLATFORM_STR.type],a
+		
+		call	rand
+		ld		[ix+PLATFORM_STR.x],a
+		call	rand
+		ld		[ix+PLATFORM_STR.y],a
+		
+		ld		a,16
+		ld		[ix+PLATFORM_STR.width],a
+		ld		a,8
+		ld		[ix+PLATFORM_STR.height],a
+		xor		a
+		ld		[ix+PLATFORM_STR.vcount],a
+
+		ret
+
+
+
+
+
+
+
+
+dump_sprites:
 		;access to spat
 		ld		e,#3
 		ld		hl,#fe00			;#3fe00 spat sprite attribs
 		CALL	G9kSetVramWrite	
 		
 		ld		C,G9K_VRAM
-		ld		hl,spr_attrib
-[4]		outi	
-		
+		ld		hl,player_sprites_attribs
+[4*4]	outi	
+		ret
 
-		G9kWaitVsync
 
-		jr		.inf_loop
+
+
+
+
+
+
+
+;ret
+;a - rnd number from 0 - 255  
+rand:
+	push	bc
+	push	hl
+	
+	ld		hl,random_index
+	inc		[hl]
+	ld		a,[hl]
+	ld		hl,random_file	
+	ld		b,0
+	ld		c,a
+	add		hl,bc
+	ld		a,[hl]						;get random number from random_file
+	push	af
+	ld		hl,random_index
+	add		[hl]
+	ld		[random_index],a
+	
+	ld		a,r
+	ld		b,a
+	pop		af
+	
+	add		b
+	
+	
+	pop		hl
+	pop		bc
+	
+	ret  
+  
+
+
+
+
 
 
 
@@ -1044,12 +1293,17 @@ l8:
 
 
 
+;code includes
+	include		"lists.asm"
 
 
 
 
 
 
+
+random_file:
+	incbin	"bin/randomnumbers.bin"
 sprites_file:
 	incbin		"bin/sprites.G9B"
 tiles_file:
