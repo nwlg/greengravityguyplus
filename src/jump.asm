@@ -110,10 +110,14 @@ BEGIN:
 
 main_loop:
 
+		call	render_sprites
+
+		ld		hl,character_sprites_attribs
+		ld		[current_sprite_attrib_list_pointer],hl
 		call	update_all_elements_on_list
 
 
-
+		call 	fix_sprite_attribs
 
 
 		G9kWaitVsync
@@ -124,13 +128,92 @@ main_loop:
 
 
 
+
+
+
+
+
+
+
+render_sprites:
+
+		ld		e,#3
+		ld		hl,#FE00	;#3fe00 SPAT
+		CALL	G9kSetVramWrite
+
+
+		ld		a,[number_sprites_used_prev]
+		add		4						;player
+		ld		h,0
+		ld		l,a
+		add		hl,hl
+		add		hl,hl					;x4
+		push	hl
+		pop		de
+
+		;dump all sprites info to VRAM
+		ld		C,G9K_VRAM
+		ld		hl,player_sprites_attribs
+.loop:
+		outi		
+		
+		dec		de
+		ld		a,d
+		or		e
+		jr.		nz,.loop
+
+		ret
+
+
+
+
+
+fix_sprite_attribs:
+		;cleans from character_sprites_attribs
+		ld		a,[number_sprites_used_current]
+		ld		b,a
+		ld		a,[number_sprites_used_prev]
+		;is number_sprites_used_current>number_sprites_used_prev then nothing to do , else delete previous sprites
+		sub		b				;a-b => number_sprites_used_prev - number_sprites_used_current => C=>(number_sprites_used_current is greater) nothing to do, if not clean
+		jr.		c,.update_prev_counter			;TODO ... other way round? OPTIMIZE!!!!!!!!!!!!!!!!!!!!!!!!
+		jr.		z,.update_prev_counter
+		;more sprites used previously, number_sprites_used_prev is big
+		;a holds number_sprites_used_prev-number_sprites_used_current
+		ld		h,0
+		ld		l,a
+		add		hl,hl		;x2
+		add		hl,hl		;x4		4 bytes per sprite attrib
+		push	hl
+		pop		bc			
+		dec		bc			;counter ready
+		
+		ld		hl,[current_sprite_attrib_list_pointer]
+		ld		a,#ff
+		ld		[hl],a		
+		push	hl
+		pop		de
+		inc		de
+		ldir				;should clean them
+
+.update_prev_counter:
+		ld		a,[number_sprites_used_current]		;ready for next loop
+		ld		[number_sprites_used_prev],a
+		xor		a
+		ld		[number_sprites_used_current],a
+
+		ret
+
+
+
+
 update_all_elements_on_list:
-		ld		iy,character_sprites_attribs
 		ld		hl,list1
-		ld		b,0							;index counter , we need it for removing ebullets (#ff because will be incremented straigh away)		
-;		push	iy
+		ld		[current_list_address],hl
+		xor		a
+		ld		[current_list_index],a
+		
 .loop:	
-;		pop		iy
+		ld		hl,[current_list_address]
 		ld		a,[hl]
 		cp		LIST_NULL
 		jr.		z,.end						;or retz , we will see
@@ -148,6 +231,17 @@ update_all_elements_on_list:
 		cp		PLATFORM_REGULAR
 		jr.		z,.process_platform_regular
 		
+		
+		
+.list_item_processed:	
+		ld		a,[current_list_index]
+		inc		a
+		ld		[current_list_index],a
+		
+		ld		hl,[current_list_address]
+		inc		hl
+		ld		[current_list_address],hl
+		
 		jr.		.loop
 		
 ;		push	iy	;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -157,8 +251,14 @@ update_all_elements_on_list:
 		ret
 
 .process_platform_regular:		
-
+		;b index
+		;ix block start
+		
 		/* Common code for all platforms */
+		
+		;render sprite by default
+		ld		a,1
+		ld		[render_sprite],a		;true
 		
 		;move platform down if doodle is moving up
 		;if shitDown and !samePlatform
@@ -188,14 +288,30 @@ update_all_elements_on_list:
 		cp		240
 		jr		nc,.cont2				;out
 		
+		
+		;first , remove platform. It's too low
+		ld		a,[current_list_index]
+		ld		hl,list1
+		ld		de,heap1
+		call	remove_element_list	
+		ld		hl,current_list_index
+		dec		[hl]								;fix list index
+		ld		hl,[current_list_address]			
+		dec		hl
+		ld		[current_list_address],hl			;fix list address
+		xor		a
+		ld		[render_sprite],a					;don't render this sprite
+
+		
+		
+		;shall we create a new one?
 		ld		a,[creationCounter]
 		ld		c,a
 		call	rand
 		and		00001111b
 		cp		c
 		;if creation counter greater ,,,
-		jr		nc,.cont2				
-		
+		jr		nc,.cont2			
 		;remove platform
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
 		;creation counter greater
@@ -206,6 +322,44 @@ update_all_elements_on_list:
 		
 
 .cont2:
+		
+;update platform sprite
+
+		ld		a,[render_sprite]
+		and		a
+		jr.		z,.list_item_processed			;skip if render_sprite=false
+		
+		;update sprite platform
+		;it's 2 sprites
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;Y
+		ld		a,[ix+PLATFORM_STR.y]
+		ld		[iy],a
+		ld		[iy+4],a				;same y
+		;X
+		ld		a,[ix+PLATFORM_STR.x]
+		ld		[iy+2],a
+		add		16
+		ld		[iy+4+2],a				;same y
+		;pattern
+		ld		a,32
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+4+1],a
+		;attribs
+		ld		a,01000000b				;palete
+		ld		[iy+3],a
+		ld		[iy+4+3],a
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,8
+		add		iy,bc					;next two sprites attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+[2]		inc		[hl]					;two sprites more!
+
+		jr.		.list_item_processed
 
 
 
@@ -225,7 +379,10 @@ update_all_elements_on_list:
 
 
 
+update_platform_sprite:
 
+
+		ret
 
 
 
@@ -296,6 +453,9 @@ init_reset_game:
 		ld		[creationCounter],a
 		ld		[score],a
 		ld		[score+1],a
+		ld		[number_sprites_used_current],a
+		ld		a,0
+		ld		[number_sprites_used_prev],a
 		
 		;init lists
 		ld		hl,list1
@@ -358,6 +518,7 @@ create_platform:
 		;b block number
 		push	hl
 		pop		ix
+		inc		ix			;first byte addressed
 		
 		ld		a,PLATFORM_REGULAR
 		ld		[ix+PLATFORM_STR.type],a

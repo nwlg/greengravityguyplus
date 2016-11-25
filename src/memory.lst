@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.24 - 19:03:21]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.25 - 15:16:02]
 
 memory.asm
 Errors: 0
@@ -112,31 +112,39 @@ Errors: 0
       28   00:E00A  00 00 00 00 00 00 00 00 00 00 
       29   00:E014                      
       30   00:E014  00                  random_index			db		0
-      31   00:E015                      
-      32   00:E015                      
-      33   00:E015  00                  shiftDown				db		0				;0 false, 1 true
-      34   00:E016  00                  samePlatform			db		0				;0 false, 1 true
-      35   00:E017  00 00               score					dw		0
-      36   00:E019                      
-      37   00:E019  00                  SDV						db		0
-      38   00:E01A  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
-      39   00:E01B  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
-      40   00:E01C                      
-      41   00:E01C                      
-      42   00:E01C                      
-      43   00:E01C                      
-      44   00:E01C                      
-      45   00:E01C                      
-      46   00:E01C                      
-      47   00:E01C  00 (16)             player_sprites_attribs				ds	4*4	
-      48   00:E02C  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
-      49   00:E210                      
-      50   00:E210  00 (15)             list1								ds		MAX_LIST_SIZE,0
-      51   00:E21F                      
-      52   00:E21F  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
-      53   00:E3FF                      
-      54   00:E3FF                      
-      55   00:E3FF                      mem_end:
+      31   00:E015  00                  current_list_index		db		0
+      32   00:E016  00 00               current_list_address	dw		0
+      33   00:E018  00 00               current_sprite_attrib_list_pointer		dw	0
+      34   00:E01A  00                  number_sprites_used_current		db	0
+      35   00:E01B  00                  number_sprites_used_prev		db	0
+      36   00:E01C  00                  render_sprite			db		0				;0 false, 1 true
+      37   00:E01D                      
+      38   00:E01D                      
+      39   00:E01D  00                  shiftDown				db		0				;0 false, 1 true
+      40   00:E01E  00                  samePlatform			db		0				;0 false, 1 true
+      41   00:E01F  00 00               score					dw		0
+      42   00:E021  00 00               creationCounter			dw		0
+      43   00:E023                      
+      44   00:E023                      
+      45   00:E023  00                  SDV						db		0
+      46   00:E024  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+      47   00:E025  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+      48   00:E026                      
+      49   00:E026                      
+      50   00:E026                      
+      51   00:E026                      
+      52   00:E026                      
+      53   00:E026                      
+      54   00:E026                      
+      55   00:E026  00 (16)             player_sprites_attribs				ds	4*4	
+      56   00:E036  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      57   00:E21A                      
+      58   00:E21A  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      59   00:E229                      
+      60   00:E229  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      61   00:E409                      
+      62   00:E409                      
+      63   00:E409                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -183,24 +191,31 @@ Errors: 0
 00:0000E012 X player.count
 00:0000E013 X player.hfacing
 00:0000E014 X random_index
-00:0000E015 X shiftDown
-00:0000E016 X samePlatform
-00:0000E017 X score
-00:0000E019 X SDV
-00:0000E01A X DSDS
-00:0000E01B X BSDS
-00:0000E01C X player_sprites_attribs
-00:0000E02C X character_sprites_attribs
-00:0000E210 X list1
-00:0000E21F X heap1
-00:0000E3FF X mem_end
+00:0000E015 X current_list_index
+00:0000E016 X current_list_address
+00:0000E018 X current_sprite_attrib_list_pointer
+00:0000E01A X number_sprites_used_current
+00:0000E01B X number_sprites_used_prev
+00:0000E01C X render_sprite
+00:0000E01D X shiftDown
+00:0000E01E X samePlatform
+00:0000E01F X score
+00:0000E021 X creationCounter
+00:0000E023 X SDV
+00:0000E024 X DSDS
+00:0000E025 X BSDS
+00:0000E026 X player_sprites_attribs
+00:0000E036 X character_sprites_attribs
+00:0000E21A X list1
+00:0000E229 X heap1
+00:0000E409 X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 000003FF
+  Org: 0000E000  Size: *  Used: 00000409
 
    Address   Length Align   Label
-   0000E000    1023         slotvar
+   0000E000    1033         slotvar
