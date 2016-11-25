@@ -33,6 +33,8 @@ random_index			db		0
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 score					dw		0
+creationCounter			dw		0
+
 
 SDV						db		0
 DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)

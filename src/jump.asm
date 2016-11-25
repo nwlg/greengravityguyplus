@@ -157,6 +157,9 @@ update_all_elements_on_list:
 		ret
 
 .process_platform_regular:		
+
+		/* Common code for all platforms */
+		
 		;move platform down if doodle is moving up
 		;if shitDown and !samePlatform
 		ld		a,[shiftDown]
@@ -177,6 +180,41 @@ update_all_elements_on_list:
 		ld		[score],hl				;inc score		;TODO:temporary code!!
 
 .cont1:		
+		;if platform moves off bottom of screen, create new platform
+		;bottom is between 212<y<240 (not inclusive!)
+		ld		a,[ix+PLATFORM_STR.y]
+		cp		213
+		jr		c,.cont2				;out!
+		cp		240
+		jr		nc,.cont2				;out
+		
+		ld		a,[creationCounter]
+		ld		c,a
+		call	rand
+		and		00001111b
+		cp		c
+		;if creation counter greater ,,,
+		jr		nc,.cont2				
+		
+		;remove platform
+		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
+		;creation counter greater
+		xor		a
+		ld		[creationCounter],a		;reset creation counter
+		;generate live platform
+		call	create_random_live_platform
+		
+
+.cont2:
+
+
+
+
+
+
+
+
+
 
 
 
@@ -254,7 +292,10 @@ init_reset_game:
 		ld		[DSDS],a
 		ld		a,5
 		ld		[BSDS],a
-		
+		xor		a
+		ld		[creationCounter],a
+		ld		[score],a
+		ld		[score+1],a
 		
 		;init lists
 		ld		hl,list1
@@ -287,7 +328,29 @@ init_reset_game:
 
 create_random_initial_platform:
 
+		call	create_platform
+		
+		call	rand
+		ld		[ix+PLATFORM_STR.y],a
+		ret
 
+
+
+;live platform y should be between #F0 and #FF
+create_random_live_platform:
+
+		call	create_platform
+		
+		call	rand
+		or		#f0		
+		ld		[ix+PLATFORM_STR.y],a
+		ret
+
+
+
+;common code for
+;create_random_live_platform and create_random_initial_platform
+create_platform:
 		ld		hl,list1
 		ld		de,heap1
 		call	add_element_list	
@@ -298,12 +361,7 @@ create_random_initial_platform:
 		
 		ld		a,PLATFORM_REGULAR
 		ld		[ix+PLATFORM_STR.type],a
-		
-		call	rand
-		ld		[ix+PLATFORM_STR.x],a
-		call	rand
-		ld		[ix+PLATFORM_STR.y],a
-		
+
 		ld		a,16
 		ld		[ix+PLATFORM_STR.width],a
 		ld		a,8
@@ -311,10 +369,12 @@ create_random_initial_platform:
 		xor		a
 		ld		[ix+PLATFORM_STR.vcount],a
 
+		;X
+		call	rand
+		ld		[ix+PLATFORM_STR.x],a
+
+
 		ret
-
-
-
 
 
 
