@@ -7,6 +7,7 @@
 PLAYER				equ		0
 PLATFORM_REGULAR	equ		00001000b
 
+MAX_NUMBER_CHARACTERS	equ		10
 
 
 
@@ -16,6 +17,11 @@ PLATFORM_REGULAR	equ		00001000b
 ENASLT:   		equ 024h
 RSLREG: 		equ 0138h
 CLIKSW:			equ 0xF3DB
+
+
+PSG_A	equ	0a0h	;reg address
+PSG_W	equ	0a1h	;reg data WR
+PSG_R	equ	0a2h	;reg data
 
 ;RG1SAV			equ	#F3E0
 ;RG9SAV			equ	#FFE8

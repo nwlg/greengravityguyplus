@@ -25,7 +25,9 @@ vram_first_pattern_name	dw	0
 
 
 
-player 					PLAYER_STR
+pl1 					PLAYER_STR
+
+controller_status		db		0
 
 random_index			db		0
 current_list_index		db		0
@@ -33,6 +35,7 @@ current_list_address	dw		0
 current_sprite_attrib_list_pointer		dw	0
 number_sprites_used_current		db	0
 number_sprites_used_prev		db	0
+number_platforms				db	0
 render_sprite			db		0				;0 false, 1 true
 
 
@@ -46,6 +49,9 @@ SDV						db		0
 DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
 BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
 
+;acceleration			db		0
+;velocity				db		0
+;movement_counter		db		0
 
 
 

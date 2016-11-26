@@ -22,8 +22,9 @@ height					byte
 
 velocity				byte
 hvelocity				byte
-count					byte
+movement_counter		byte
 hfacing					byte
+acceleration			byte
 		ENDSTRUCT
 	
 	

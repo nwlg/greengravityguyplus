@@ -112,9 +112,16 @@ main_loop:
 
 		call	render_sprites
 
+
 		ld		hl,character_sprites_attribs
 		ld		[current_sprite_attrib_list_pointer],hl
 		call	update_all_elements_on_list
+
+
+		call	check_on_controller_p1
+		
+		call	move_player
+		call	update_player_sprites_attribs
 
 
 		call 	fix_sprite_attribs
@@ -127,6 +134,181 @@ main_loop:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+check_on_controller_p1:
+
+		call	update_controllers_status
+		; a holds xx2TRDUL			;2 means trigger2 (M on keyboard)
+
+		;up
+		;left
+		bit		2,a
+		jr.		nz,.p1_left
+.cont_after_key_cursor_left:
+		;right
+		bit		3,a
+		jr.		nz,.p1_right
+.cont_after_key_cursor_right:
+	
+	
+		ret
+
+
+.p1_left:
+		ld		a,-1
+		jp		overrideLR
+		
+
+
+.p1_right:
+		ld		a,1
+		jp		overrideLR
+
+
+
+
+
+
+
+;a = -1 , 1 or 0
+overrideLR:
+		ld		ix,pl1
+		ld		[ix+PLAYER_STR.hfacing],a
+
+		ret
+
+
+
+
+
+
+move_player:
+		ld		ix,pl1
+
+		ld		a,1
+		ld		[ix+PLAYER_STR.acceleration],a
+		
+		ld		a,[ix+PLAYER_STR.velocity]
+		or		a
+		jr		z,.velocity_0
+		;velocity is not 0
+		;acceleration is 1
+		ld		a,[ix+PLAYER_STR.movement_counter]
+		cp		3			;movement_counter>2?
+		jr.		c,.counter_is_still_small
+		;movement_counter is >2, so >=3
+		ld		a,[ix+PLAYER_STR.velocity]
+		;if negative
+		bit		7,a
+		jr		nz,.its_short
+		;positive
+		cp		20			;veloc<20 veloc<=19
+		jr		nc,.veloc_quite_large
+.its_short:
+		;still short veloc
+		ld		b,a								;save veloc
+		ld		a,[ix+PLAYER_STR.acceleration]
+		add		b								;zero flag may  be set!!!!!! 
+		jr		nz,.recalc
+		;accel + veloc = 0
+		xor		a
+		ld		[ix+PLAYER_STR.velocity],a
+.recalc:		
+		ld		a,[ix+PLAYER_STR.acceleration]
+		ld		b,a								;save accel
+		ld		a,[ix+PLAYER_STR.velocity]
+		add		b							
+		ld		[ix+PLAYER_STR.velocity],a		;save new veloc
+.veloc_quite_large:	
+		xor		a
+		ld		[ix+PLAYER_STR.movement_counter],a	
+.counter_is_still_small:
+		;ld		hl,ix+PLAYER_STR.movement_counter
+		inc		[ix+PLAYER_STR.movement_counter]
+		
+		ld		a,[ix+PLAYER_STR.velocity]
+		ld		b,a
+		ld		a,[ix+PLAYER_STR.y]
+		add		b
+		ld		[ix+PLAYER_STR.y],a
+		
+.velocity_0:		
+
+
+		;X update
+		ld		a,[ix+PLAYER_STR.hfacing]
+		or		a
+		jr.		z,.is_zero
+		bit		7,a
+		jr.		z,.is_one
+		;is -1
+		ld		a,[ix+PLAYER_STR.hvelocity]
+		neg
+		jr		.cont_updating_x
+.is_one:
+		ld		a,[ix+PLAYER_STR.hvelocity]
+		jr		.cont_updating_x
+.is_zero:
+		xor		a
+		
+.cont_updating_x:
+		ld		b,a
+		ld		a,[ix+PLAYER_STR.x]
+		add		b
+		ld		[ix+PLAYER_STR.x],a
+		
+		jr.		checkPlayerBounds
+		
+		
+		
+
+
+
+
+checkPlayerBounds:
+		ld		ix,pl1
+		;check X
+		ld		a,[ix+PLAYER_STR.x]
+		cp		255-32
+		jr		nc,.fix_x_to_lower
+		cp		9
+		jr		c,.fix_x_to_higher
+		;check Y
+		ld		a,[ix+PLAYER_STR.y]
+		cp		211-32
+		jr		nc,.fix_y_to_min		
+		ret
+
+
+.fix_y_to_min:
+		ld		a,211-32
+		ld		[ix+PLAYER_STR.y],a
+		ret
+
+
+.fix_x_to_higher:
+		ld		a,255-34
+		ld		[ix+PLAYER_STR.x],a
+		ret
+
+
+.fix_x_to_lower:
+		ld		a,34
+		ld		[ix+PLAYER_STR.x],a
+		ret
 
 
 
@@ -301,10 +483,19 @@ update_all_elements_on_list:
 		ld		[current_list_address],hl			;fix list address
 		xor		a
 		ld		[render_sprite],a					;don't render this sprite
+		ld		hl,number_platforms
+		dec		[hl]								;update number of platforms
+
 
 		
 		
 		;shall we create a new one?
+		;
+		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
+		ld		a,[number_platforms]
+		cp		MAX_NUMBER_CHARACTERS
+		jr.		nc,.cont2							;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
+		
 		ld		a,[creationCounter]
 		ld		c,a
 		call	rand
@@ -316,9 +507,11 @@ update_all_elements_on_list:
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
 		;creation counter greater
 		xor		a
-		ld		[creationCounter],a		;reset creation counter
-		;generate live platform
+		ld		[creationCounter],a					;reset creation counter
+		;generate live platform		
 		call	create_random_live_platform
+		ld		hl,number_platforms
+		inc		[hl]								;update number of platforms		
 		
 
 .cont2:
@@ -379,10 +572,7 @@ update_all_elements_on_list:
 
 
 
-update_platform_sprite:
 
-
-		ret
 
 
 
@@ -391,7 +581,7 @@ update_platform_sprite:
 update_player_sprites_attribs:
 
 		ld		iy,player_sprites_attribs
-		ld		ix,player
+		ld		ix,pl1
 		
 		;y
 		ld		a,[ix+PLAYER_STR.y]
@@ -443,7 +633,7 @@ update_player_sprites_attribs:
 init_reset_game:
 
 		;init vars
-		ld		a,-9
+		ld		a,-7
 		ld		[SDV],a
 		ld		a,1
 		ld		[DSDS],a
@@ -454,8 +644,19 @@ init_reset_game:
 		ld		[score],a
 		ld		[score+1],a
 		ld		[number_sprites_used_current],a
-		ld		a,0
+		;ld		a,0
 		ld		[number_sprites_used_prev],a
+		ld		[number_platforms],a
+		ld		[controller_status],a
+
+		ld		ix,pl1
+		ld		[ix+PLAYER_STR.acceleration],a		
+		ld		[ix+PLAYER_STR.movement_counter],a
+		
+		;to start falling
+		ld		a,[SDV]
+		ld		[ix+PLAYER_STR.velocity],a
+		
 		
 		;init lists
 		ld		hl,list1
@@ -466,10 +667,13 @@ init_reset_game:
 		
 		
 		;init player
-		ld		ix,player
-		ld		a,100
+		ld		ix,pl1
+		ld		a,8*12
 		ld		[ix+PLAYER_STR.x],a
+		ld		a,211-32
 		ld		[ix+PLAYER_STR.y],a
+		ld		a,8
+		ld		[ix+PLAYER_STR.hvelocity],a
 		
 		
 		;init first platforms
@@ -479,6 +683,10 @@ init_reset_game:
 		call	create_random_initial_platform
 		pop		bc
 		djnz	.loop
+		
+		ld		a,8
+		ld		[number_platforms],a				;update number of platforms
+		
 		ret
 
 
@@ -1507,6 +1715,142 @@ l8:
 		dec bc
 	;ldi
 		jp	depack_loop
+
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;controllers
+
+
+
+
+
+
+
+
+;returns 0P2TRLDU on a and 	controller_status
+; beware of this
+;Philips VG8000  4th row is  6 K P ' # R 7 H  ..... so M will be R	
+; Joystick works fine on this computer	
+update_controllers_status:
+		
+		call	really_update_controllers_status
+		;a holds  0P2TRLDU
+		ld		[controller_status],a
+
+		ret
+
+
+
+
+
+
+
+
+
+;depends on the next rountine
+;	returns 
+;	a - 0P2TRLDU
+really_update_controllers_status:
+		call	check_8th_keyboard_row
+[4]		rrc		a
+		ld		b,a		;save for later  xxxTRDUL
+		
+		and		#01		;save L
+		sla		a
+		sla		a		;now 00000L00
+		ld		c,a		;save for later
+		
+		ld		a,b		;again we've got xxxTRDUL. I am interested on leaving 000000DU on a
+		srl		a
+		and		00000011b
+						;we've got 000000DU on a
+		or		c		;now we've got 00000LDU
+		ld		c,a		;save for later
+		
+		ld		a,b
+		and		00011000b ;we've got 000TR000
+		or		c
+		;finally		000TRLDU    
+		
+		;and		00000100			;preserve just 				
+		ld		b,a		;save for later
+		call	check_4th_keyboard_row			;check M & P
+		push	af
+		and		00000100b						;filter just M
+		add		a
+		add		a								
+		add		a								;shift 3th to 6th bit
+		or		b								;merge with previous
+		ld		b,a
+		
+		call	read_joy_0
+		and		00111111b	;we want just 002TRLDU  from joystick		(2 is second trigger)
+		or		b			;added 000TRLDU from keyboard
+		ld		b,a			;save for later
+		pop		af			; let's check on P
+		
+		and		00100000b
+		add		a			;P status on 6th bit  ... so 0P2TRLDU
+		or		b
+
+		ret
+
+
+
+
+;ret
+;	a -			RDULxxxT
+check_8th_keyboard_row:
+		di
+		in		a,(#aa)
+		and		#f0
+		or		8
+		out		(#aa),a
+		in		a,(#a9)
+		ei
+		cpl		
+		
+		ret		
+	
+;ret
+;	a -			xxxxxMxx
+check_4th_keyboard_row:
+		di
+		in		a,(#aa)
+		and		#f0
+		or		4
+		out		(#aa),a
+		in		a,(#a9)
+		ei
+		cpl
+		
+		ret		
+
+
+
+;ret 
+;	a -            xxxTRLDU	
+read_joy_0:
+			di
+			ld		a,15
+			out		[PSG_A],a
+			in		a,[PSG_R]
+			and		10111111b				;joy0
+			
+			out		[PSG_W],a				;set joy0
+		
+			ld		a,14
+			out		[PSG_A],a
+			in		a,[PSG_R]
+			
+			ei
+			cpl
+			
+			ret	
+
 
 
 
