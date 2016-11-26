@@ -26,6 +26,7 @@ vram_first_pattern_name	dw	0
 
 
 pl1 					PLAYER_STR
+lastHitPlatform			dw		0
 
 controller_status		db		0
 

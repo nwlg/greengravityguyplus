@@ -513,8 +513,69 @@ update_all_elements_on_list:
 		ld		hl,number_platforms
 		inc		[hl]								;update number of platforms		
 		
+		ld		a,[render_sprite]
+		or		a
+		jr.		z,.list_item_processed				;if not render , it's not on list.. .so skip
+
 
 .cont2:
+		
+		;check if platform hit
+		ld		iy,pl1
+		ld		a,[iy+PLAYER_STR.velocity]
+		;if velocity is positive (so, it's falling) >0 (not ==0 ojo!)
+		bit		7,a
+		jr.		nz,.update_platform_sprites_attribs		;if nz is negative for sure, skip 
+		or		a
+		jr		z,.update_platform_sprites_attribs		;if cero is not  >0 so skip			;TODO: this could be optimized for sure 
+		;>0!, let's check plat collision
+		call	checkHitPlatform
+		or		a
+		jr		z,.update_platform_sprites_attribs		;not hitting, false , skip
+		;hitting platform
+		;set new velocity
+		ld		a,[SDV]
+		ld		[iy+PLAYER_STR.velocity],a
+		
+		;check if lastHitPlatform is #ffff => samePlatform
+		ld		hl,[lastHitPlatform]
+		inc		hl			;if #ffff now it's 00 00
+		ld		a,h
+		or		l			;if z it was #ffff, first previous value
+		jr		z,.samePlatform_true
+		;not #ffff, check
+		;(lastHitPlatform.getX() != t2.getX()) && (temp.getY() < lastHitPlatform.getY())
+		ld		iy,lastHitPlatform
+		ld		a,[iy+PLATFORM_STR.x]	;lastHitPlatform.getX()
+		sub		a,[ix+PLATFORM_STR.x]	;t2.getX()
+		;z? equal?
+		jr.		z,.samePlatform_true		;out!
+		push	ix
+		ld		ix,pl1
+		ld		a,[ix+PLAYER_STR.y]		;temp.getY() 
+		cp		[iy+PLATFORM_STR.y]		;temp.getY() < lastHitPlatform.getY() ?
+		pop		ix
+		jr		nc,.samePlatform_true
+		;temp.getY() < lastHitPlatform.getY() for sure
+		;;;;;;;;;;;;;;ADD SCORE??
+		xor		a
+		ld		[samePlatform],a		;samePlatform=false
+		jr.		.samePlatform_set			;continue
+		
+		
+.samePlatform_true:
+		ld		a,1
+		ld		[samePlatform],a
+		
+.samePlatform_set:
+		;setting lastHitPlatform		
+		ld		[lastHitPlatform],ix
+		
+		
+		
+		
+		
+.update_platform_sprites_attribs:
 		
 ;update platform sprite
 
@@ -562,7 +623,55 @@ update_all_elements_on_list:
 
 
 
+;ix - platform struct
+;iy - player struct
+; ret
+;	a - 0 false, 1 true
+/*
+Platform other
+Player this
+		if(getX()+getWidth()>=other.getX()&&
+			other.getX()+other.getWidth()>=getX() &&
+			getY()+getHeight() >=other.getY() &&
+			other.getY()+other.getHeight()=>getY()+getHeight())
+		   return true;
+		return false;
+*/
+checkHitPlatform:
+		ld		a,[iy+PLAYER_STR.x]
+		add		a,[iy+PLAYER_STR.width]				;getX()+getWidth()											
+		;ld		b,[ix+PLATFORM_STR.x]				;other.getX()
+		cp		[ix+PLATFORM_STR.x]					;Ab nc cont         ab nc cont   	 aB C out
+		jr		c,.ret_false
+		;true at the moment
+			
+		ld		a,[ix+PLATFORM_STR.x]
+		add		a,[ix+PLATFORM_STR.width]			;other.getX()+other.getWidth()
+		ld		b,[iy+PLAYER_STR.x]					;getX()
+		cp		b
+		jr		c,.ret_false
 
+		ld		a,[iy+PLAYER_STR.y]					
+		add		a,[iy+PLAYER_STR.height]			;getY()+getHeight()
+		ld		b,[ix+PLATFORM_STR.y]				;other.getY()
+		cp		b
+		jr		c,.ret_false
+		
+
+		ld		a,[iy+PLAYER_STR.y]
+		add		a,[iy+PLAYER_STR.height]			;getY()+getHeight()
+		ld		b,a
+		ld		a,[ix+PLATFORM_STR.y]			
+		add		a,[ix+PLATFORM_STR.height]			;other.getY()+other.getHeight()
+		cp		b
+		jr		c,.ret_false
+		
+		ld		a,1		;true
+		ret
+		
+.ret_false:
+		xor		a		;false
+		ret
 
 
 
@@ -653,10 +762,16 @@ init_reset_game:
 		ld		[ix+PLAYER_STR.acceleration],a		
 		ld		[ix+PLAYER_STR.movement_counter],a
 		
+		ld		hl,#ffff
+		ld		[lastHitPlatform],hl
+		
+		
 		;to start falling
 		ld		a,[SDV]
 		ld		[ix+PLAYER_STR.velocity],a
 		
+		ld		a,1
+		ld		[samePlatform],a			;true by default
 		
 		;init lists
 		ld		hl,list1
@@ -674,6 +789,10 @@ init_reset_game:
 		ld		[ix+PLAYER_STR.y],a
 		ld		a,8
 		ld		[ix+PLAYER_STR.hvelocity],a
+		ld		a,32
+		ld		[ix+PLAYER_STR.width],a
+		ld		[ix+PLAYER_STR.height],a
+		
 		
 		
 		;init first platforms
@@ -728,8 +847,12 @@ create_platform:
 		pop		ix
 		inc		ix			;first byte addressed
 		
-		ld		a,PLATFORM_REGULAR
+		ld		a,PLATFORM_REGULAR	
 		ld		[ix+PLATFORM_STR.type],a
+
+		;entity id is heap block id ... it must be unique!
+		;b holds block id
+		ld		[ix+PLATFORM_STR.id],b
 
 		ld		a,16
 		ld		[ix+PLATFORM_STR.width],a
