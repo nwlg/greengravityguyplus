@@ -115,6 +115,11 @@ main_loop:
 
 		ld		hl,character_sprites_attribs
 		ld		[current_sprite_attrib_list_pointer],hl
+		
+		
+		call	setup_shiftdown							;set up shiftdown value
+		
+		
 		call	update_all_elements_on_list
 
 
@@ -126,8 +131,13 @@ main_loop:
 
 		call 	fix_sprite_attribs
 
-
+		ld		b,DELAY
+.delay_loop:
+		push	bc
 		G9kWaitVsync
+		pop		bc
+		djnz	.delay_loop
+		
 		
 		jp				main_loop
 
@@ -143,13 +153,35 @@ main_loop:
 
 
 
+setup_shiftdown:
+		ld		ix,pl1
+		ld		a,[ix+PLAYER_STR.velocity]
+		bit		7,a
+		jr		z,.zero_or_positive
+		;negative
+		;extra check
+		;ld		a,[ix+PLAYER_STR.y]
+		;cp		120
+		;jr		nc,.zero_or_positive
+		
+		ld		a,1
+		ld		[shiftDown],a
+		ret
+.zero_or_positive:
+		xor		a
+		ld		[shiftDown],a
+		ret
+
+
 
 
 
 
 
 check_on_controller_p1:
-
+		xor		a
+		call	overrideLR
+		
 		call	update_controllers_status
 		; a holds xx2TRDUL			;2 means trigger2 (M on keyboard)
 
@@ -270,7 +302,32 @@ move_player:
 		add		b
 		ld		[ix+PLAYER_STR.x],a
 		
-		jr.		checkPlayerBounds
+		call	checkPlayerBounds
+
+;scroll player if it's needed
+/*
+            tempDoodle.move();
+            if ((shiftDown == true) && (samePlatform == false)) {
+                tempDoodle.changeY(DSDS + 2);
+                creationCounter++;
+            }
+*/		
+		
+		ld		a,[shiftDown]
+		and		a
+		ret		z				;out!
+		ld		a,[samePlatform]
+		and		a
+		ret		nz				;out!
+		
+		
+		ld		a,[DSDS]
+		add		[ix+PLAYER_STR.y]
+[2]		inc		a
+		ld		[ix+PLAYER_STR.y],a				;scroll down player
+		
+		
+		ret
 		
 		
 		
@@ -282,9 +339,9 @@ checkPlayerBounds:
 		ld		ix,pl1
 		;check X
 		ld		a,[ix+PLAYER_STR.x]
-		cp		255-32
+		cp		255-30
 		jr		nc,.fix_x_to_lower
-		cp		9
+		cp		2
 		jr		c,.fix_x_to_higher
 		;check Y
 		ld		a,[ix+PLAYER_STR.y]
@@ -300,13 +357,13 @@ checkPlayerBounds:
 
 
 .fix_x_to_higher:
-		ld		a,255-34
+		ld		a,255-32
 		ld		[ix+PLAYER_STR.x],a
 		ret
 
 
 .fix_x_to_lower:
-		ld		a,34
+		ld		a,0
 		ld		[ix+PLAYER_STR.x],a
 		ret
 
@@ -323,15 +380,17 @@ render_sprites:
 		ld		hl,#FE00	;#3fe00 SPAT
 		CALL	G9kSetVramWrite
 
-
 		ld		a,[number_sprites_used_prev]
 		add		4						;player
 		ld		h,0
-		ld		l,a
-		add		hl,hl
+		ld		l,a	
+		add		hl,hl					;x2
 		add		hl,hl					;x4
 		push	hl
 		pop		de
+		ld		hl,[number_bytes_spat_with_ff_to_send]			
+		add		hl,de					;total number of bytes = (number_sprites_used_prev+4)*4 + number_bytes_spat_with_ff_to_send
+		ex		de,hl
 
 		;dump all sprites info to VRAM
 		ld		C,G9K_VRAM
@@ -351,6 +410,8 @@ render_sprites:
 
 
 fix_sprite_attribs:
+		ld		hl,0
+		ld		[number_bytes_spat_with_ff_to_send],hl						;clean by default
 		;cleans from character_sprites_attribs
 		ld		a,[number_sprites_used_current]
 		ld		b,a
@@ -365,9 +426,11 @@ fix_sprite_attribs:
 		ld		l,a
 		add		hl,hl		;x2
 		add		hl,hl		;x4		4 bytes per sprite attrib
-		push	hl
+		push	hl			
 		pop		bc			
-		dec		bc			;counter ready
+		dec		bc			;counter ready		;-1 because of ldir
+		ld		[number_bytes_spat_with_ff_to_send],hl						;number of bytes with #FF to send to vram to clean previous sprites attribs
+		
 		
 		ld		hl,[current_sprite_attrib_list_pointer]
 		ld		a,#ff
@@ -452,9 +515,7 @@ update_all_elements_on_list:
 		jr		nz,.cont1				;out!
 		;inside if
 		ld		a,[BSDS]
-		ld		c,a
-		ld		a,[ix+PLATFORM_STR.y]	;y=y+BSDS
-		add		a
+		add		a,[ix+PLATFORM_STR.y]	;y=y+BSDS
 		ld		[ix+PLATFORM_STR.y],a	;save new Y
 		
 		ld		hl,[score]
@@ -545,7 +606,7 @@ update_all_elements_on_list:
 		jr		z,.samePlatform_true
 		;not #ffff, check
 		;(lastHitPlatform.getX() != t2.getX()) && (temp.getY() < lastHitPlatform.getY())
-		ld		iy,lastHitPlatform
+		ld		iy,[lastHitPlatform]
 		ld		a,[iy+PLATFORM_STR.x]	;lastHitPlatform.getX()
 		sub		a,[ix+PLATFORM_STR.x]	;t2.getX()
 		;z? equal?
@@ -746,7 +807,7 @@ init_reset_game:
 		ld		[SDV],a
 		ld		a,1
 		ld		[DSDS],a
-		ld		a,5
+		ld		a,4;5
 		ld		[BSDS],a
 		xor		a
 		ld		[creationCounter],a
@@ -764,7 +825,8 @@ init_reset_game:
 		
 		ld		hl,#ffff
 		ld		[lastHitPlatform],hl
-		
+		inc		hl
+		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000
 		
 		;to start falling
 		ld		a,[SDV]
@@ -787,7 +849,7 @@ init_reset_game:
 		ld		[ix+PLAYER_STR.x],a
 		ld		a,211-32
 		ld		[ix+PLAYER_STR.y],a
-		ld		a,8
+		ld		a,4
 		ld		[ix+PLAYER_STR.hvelocity],a
 		ld		a,32
 		ld		[ix+PLAYER_STR.width],a
@@ -854,7 +916,7 @@ create_platform:
 		;b holds block id
 		ld		[ix+PLATFORM_STR.id],b
 
-		ld		a,16
+		ld		a,32
 		ld		[ix+PLATFORM_STR.width],a
 		ld		a,8
 		ld		[ix+PLATFORM_STR.height],a
@@ -863,6 +925,8 @@ create_platform:
 
 		;X
 		call	rand
+		;quick fix to avoid >255-32
+		and		11011111b
 		ld		[ix+PLATFORM_STR.x],a
 
 

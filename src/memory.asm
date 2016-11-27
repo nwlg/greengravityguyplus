@@ -34,9 +34,10 @@ random_index			db		0
 current_list_index		db		0
 current_list_address	dw		0
 current_sprite_attrib_list_pointer		dw	0
-number_sprites_used_current		db	0
-number_sprites_used_prev		db	0
-number_platforms				db	0
+number_sprites_used_current				db	0
+number_sprites_used_prev				db	0
+number_bytes_spat_with_ff_to_send		dw	0
+number_platforms						db	0
 render_sprite			db		0				;0 false, 1 true
 
 
