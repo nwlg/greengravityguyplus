@@ -6,12 +6,15 @@
 ;types
 PLAYER				equ		0
 PLATFORM_REGULAR	equ		00001000b
+PLATFORM_LR			equ		00001001b			;Left Right
+PLATFORM_UD			equ		00001010b			;Up down
+PLATFORM_ONE_TOUCH	equ		00001011b			;One touch
 
-MAX_NUMBER_CHARACTERS	equ		10
+MAX_NUMBER_CHARACTERS	equ		13
 
 
 
-DELAY				equ		5
+DELAY				equ		2
 
 
 

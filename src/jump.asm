@@ -131,6 +131,9 @@ main_loop:
 
 		call 	fix_sprite_attribs
 
+		ld		hl,cycle_counter
+		inc		[hl]
+		
 		ld		b,DELAY
 .delay_loop:
 		push	bc
@@ -155,15 +158,17 @@ main_loop:
 
 setup_shiftdown:
 		ld		ix,pl1
+
+		;extra check
+		;ld		a,[ix+PLAYER_STR.y]
+		;cp		80
+		;jr		c,.scroll_emergency_too_high
+
 		ld		a,[ix+PLAYER_STR.velocity]
 		bit		7,a
 		jr		z,.zero_or_positive
+.negative:
 		;negative
-		;extra check
-		;ld		a,[ix+PLAYER_STR.y]
-		;cp		120
-		;jr		nc,.zero_or_positive
-		
 		ld		a,1
 		ld		[shiftDown],a
 		ret
@@ -171,6 +176,13 @@ setup_shiftdown:
 		xor		a
 		ld		[shiftDown],a
 		ret
+
+;.scroll_emergency_too_high
+;		xor		a
+;		ld		[samePlatform],a
+;		jr		.negative
+
+
 
 
 
@@ -339,18 +351,27 @@ checkPlayerBounds:
 		ld		ix,pl1
 		;check X
 		ld		a,[ix+PLAYER_STR.x]
-		cp		255-30
+		cp		255-32
 		jr		nc,.fix_x_to_lower
 		cp		2
 		jr		c,.fix_x_to_higher
 		;check Y
 		ld		a,[ix+PLAYER_STR.y]
+		cp		8
+		jr		c,.fix_y_to_min		
+		
+		ld		a,[ix+PLAYER_STR.y]
 		cp		211-32
-		jr		nc,.fix_y_to_min		
+		jr		nc,.fix_y_to_max
 		ret
 
 
 .fix_y_to_min:
+		ld		a,8
+		ld		[ix+PLAYER_STR.y],a
+		ret
+
+.fix_y_to_max:
 		ld		a,211-32
 		ld		[ix+PLAYER_STR.y],a
 		ret
@@ -363,7 +384,7 @@ checkPlayerBounds:
 
 
 .fix_x_to_lower:
-		ld		a,0
+		ld		a,4
 		ld		[ix+PLAYER_STR.x],a
 		ret
 
@@ -475,6 +496,12 @@ update_all_elements_on_list:
 		ld		a,[ix+PLATFORM_STR.type]
 		cp		PLATFORM_REGULAR
 		jr.		z,.process_platform_regular
+		cp		PLATFORM_LR
+		jr.		z,.process_platform_lr
+		cp		PLATFORM_UD
+		jr.		z,.process_platform_ud
+		cp		PLATFORM_ONE_TOUCH
+		jr.		z,.process_platform_one_touch
 		
 		
 		
@@ -494,6 +521,38 @@ update_all_elements_on_list:
 
 .end:		
 		ret
+		
+		
+		
+.process_platform_lr:
+.process_platform_ud:
+.process_platform_one_touch:
+
+		ld		a,[ix+PLATFORM_STR.hv]
+		bit		7,a		;negative?
+		jr		z,.lr_positive
+		;lr_negative
+		ld		a,[ix+PLATFORM_STR.x]
+		add		a,[ix+PLATFORM_STR.hv]
+		ld		[ix+PLATFORM_STR.x],a
+		cp		4
+		jr		nc,.process_platform_regular
+		ld		a,[ix+PLATFORM_STR.hv]
+		neg
+		ld		[ix+PLATFORM_STR.hv],a			;change direction
+		jr.		.process_platform_regular
+		
+.lr_positive:		
+		ld		a,[ix+PLATFORM_STR.x]
+		add		a,[ix+PLATFORM_STR.hv]
+		ld		[ix+PLATFORM_STR.x],a
+		cp		255-36
+		jr		c,.process_platform_regular
+		ld		a,[ix+PLATFORM_STR.hv]
+		neg
+		ld		[ix+PLATFORM_STR.hv],a			;change direction
+
+
 
 .process_platform_regular:		
 		;b index
@@ -522,7 +581,7 @@ update_all_elements_on_list:
 		inc		hl
 		ld		[score],hl				;inc score		;TODO:temporary code!!
 
-.cont1:		
+.cont1:	
 		;if platform moves off bottom of screen, create new platform
 		;bottom is between 212<y<240 (not inclusive!)
 		ld		a,[ix+PLATFORM_STR.y]
@@ -555,25 +614,30 @@ update_all_elements_on_list:
 		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
 		ld		a,[number_platforms]
 		cp		MAX_NUMBER_CHARACTERS
-		jr.		nc,.cont2							;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
-		
+		jr.		nc,.no_creation_so_carry_on								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
+		/*
 		ld		a,[creationCounter]
 		ld		c,a
 		call	rand
 		and		00001111b
 		cp		c
 		;if creation counter greater ,,,
-		jr		nc,.cont2			
+		jr		nc,.no_creation_so_carry_on			
 		;remove platform
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
+		*/
 		;creation counter greater
 		xor		a
 		ld		[creationCounter],a					;reset creation counter
 		;generate live platform		
+		ld		a,[cycle_counter]
+		and		00000011b
+		;a holds platform type (0-3)
 		call	create_random_live_platform
 		ld		hl,number_platforms
 		inc		[hl]								;update number of platforms		
-		
+
+.no_creation_so_carry_on:		
 		ld		a,[render_sprite]
 		or		a
 		jr.		z,.list_item_processed				;if not render , it's not on list.. .so skip
@@ -803,7 +867,7 @@ update_player_sprites_attribs:
 init_reset_game:
 
 		;init vars
-		ld		a,-7
+		ld		a,-8
 		ld		[SDV],a
 		ld		a,1
 		ld		[DSDS],a
@@ -818,6 +882,7 @@ init_reset_game:
 		ld		[number_sprites_used_prev],a
 		ld		[number_platforms],a
 		ld		[controller_status],a
+		ld		[cycle_counter],a
 
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
@@ -881,18 +946,67 @@ create_random_initial_platform:
 		
 		call	rand
 		ld		[ix+PLATFORM_STR.y],a
+
+		ld		a,PLATFORM_REGULAR	
+		ld		[ix+PLATFORM_STR.type],a		
+		
 		ret
 
 
 
-;live platform y should be between #F0 and #FF
+;live platform y should be between Y=#F0 and #FF
+;a - platform type  0=normal, 1-LR , 2-UD, 3-One touch
 create_random_live_platform:
-
+		push	af
 		call	create_platform
 		
 		call	rand
 		or		#f0		
 		ld		[ix+PLATFORM_STR.y],a
+		pop		af		
+		
+		
+		dec		a
+		jr		z,.type_1_LR
+		dec		a
+		jr		z,.type_2_UD
+		;dec		a
+		;jr		z,.type_0_normal
+		;type  0 for 0 and 3 at the moment.... TODO:!!!!!!!!!!!!!!!!!!!!!!!
+		ld		a,PLATFORM_REGULAR	
+		ld		[ix+PLATFORM_STR.type],a		
+		ret
+.type_1_LR:	
+		ld		a,PLATFORM_LR
+		jr		.cont
+.type_2_UD:
+		ld		a,PLATFORM_UD
+.cont:
+		ld		[ix+PLATFORM_STR.type],a
+		;common code for LR and UD
+		call	rand
+		bit		7,a
+		jr		z,.positive
+		;negativo
+		bit		0,a
+		jr		z,.menosuno
+		;menosdos
+		ld		a,-4
+		jr		.assign_vv_hv
+.menosuno:
+		ld		a,-2
+		jr		.assign_vv_hv		
+.positive:
+		bit		0,a
+		jr		z,.uno
+		;dos
+		ld		a,4
+		jr		.assign_vv_hv
+.uno:	
+		ld		a,2
+.assign_vv_hv:		
+		ld		[ix+PLATFORM_STR.hv],a
+		ld		[ix+PLATFORM_STR.vv],a
 		ret
 
 
@@ -909,9 +1023,6 @@ create_platform:
 		pop		ix
 		inc		ix			;first byte addressed
 		
-		ld		a,PLATFORM_REGULAR	
-		ld		[ix+PLATFORM_STR.type],a
-
 		;entity id is heap block id ... it must be unique!
 		;b holds block id
 		ld		[ix+PLATFORM_STR.id],b

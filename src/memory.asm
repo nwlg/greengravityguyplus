@@ -45,7 +45,7 @@ shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 score					dw		0
 creationCounter			dw		0
-
+cycle_counter			db		0
 
 SDV						db		0
 DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
