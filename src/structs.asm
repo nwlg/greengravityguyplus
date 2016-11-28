@@ -38,10 +38,11 @@ y						byte
 width					byte
 height					byte
 
-stepy					byte
+stepy					byte				;y excess ... pos or negative
 hv						byte
 vv						byte
-vcount					byte
+vcount					byte				;path length counter
+max_vcount				byte
 		ENDSTRUCT
 
 

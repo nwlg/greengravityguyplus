@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.27 - 21:26:38]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.28 - 21:52:22]
 
 memory.asm
 Errors: 0
@@ -50,45 +50,46 @@ Errors: 0
       38.  00:E000                    < width					byte
       39.  00:E000                    < height					byte
       40.  00:E000                    < 
-      41.  00:E000                    < stepy					byte
+      41.  00:E000                    < stepy					byte				;y excess ... pos or negative
       42.  00:E000                    < hv						byte
       43.  00:E000                    < vv						byte
-      44.  00:E000                    < vcount					byte
-      45.  00:E000                    < 		ENDSTRUCT
-      46.  00:E000                      
+      44.  00:E000                    < vcount					byte				;path length counter
+      45.  00:E000                    < max_vcount				byte
+      46.  00:E000                    < 		ENDSTRUCT
       47.  00:E000                      
       48.  00:E000                      
       49.  00:E000                      
-      50.  00:E000                      /*
-      51.  00:E000                    ~ 
+      50.  00:E000                      
+      51.  00:E000                      /*
       52.  00:E000                    ~ 
-      53.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-      54.  00:E000                    ~ 
+      53.  00:E000                    ~ 
+      54.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
       55.  00:E000                    ~ 
-      56.  00:E000                    ~ 		STRUCT G9B_OBJECT
-      57.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
-      58.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
-      59.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
-      60.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
-      61.  00:E000                    ~ width		WORD	    ; Width
-      62.  00:E000                    ~ height	        WORD        ; Height
-      63.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
-      64.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
-      65.  00:E000                    ~ 		ENDS
-      66.  00:E000                    ~ 
+      56.  00:E000                    ~ 
+      57.  00:E000                    ~ 		STRUCT G9B_OBJECT
+      58.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
+      59.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
+      60.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
+      61.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
+      62.  00:E000                    ~ width		WORD	    ; Width
+      63.  00:E000                    ~ height	        WORD        ; Height
+      64.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
+      65.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
+      66.  00:E000                    ~ 		ENDS
       67.  00:E000                    ~ 
       68.  00:E000                    ~ 
       69.  00:E000                    ~ 
       70.  00:E000                    ~ 
-      71.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
-      72.  00:E000                    ~ sourceX         WORD
-      73.  00:E000                    ~ sourceY         WORD    
-      74.  00:E000                    ~ destX           WORD
-      75.  00:E000                    ~ destY           WORD
-      76.  00:E000                    ~ width           WORD
-      77.  00:E000                    ~ height          WORD
-      78.  00:E000                    ~                 ENDS
-      79.  00:E000                    ~ */
+      71.  00:E000                    ~ 
+      72.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
+      73.  00:E000                    ~ sourceX         WORD
+      74.  00:E000                    ~ sourceY         WORD    
+      75.  00:E000                    ~ destX           WORD
+      76.  00:E000                    ~ destY           WORD
+      77.  00:E000                    ~ width           WORD
+      78.  00:E000                    ~ height          WORD
+      79.  00:E000                    ~                 ENDS
+      80.  00:E000                    ~ */
        8   00:E000                      	
        9   00:E000                      	
       10   00:E000                      	org		#e000
@@ -182,7 +183,8 @@ Errors: 0
 00:00000007 X PLATFORM_STR.hv
 00:00000008 X PLATFORM_STR.vv
 00:00000009 X PLATFORM_STR.vcount
-00:0000000A X PLATFORM_STR
+00:0000000A X PLATFORM_STR.max_vcount
+00:0000000B X PLATFORM_STR
 00:0000E000 X slotvar
 00:0000E001 X puntero_g9b
 00:0000E003 X block_size

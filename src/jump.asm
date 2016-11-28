@@ -160,9 +160,9 @@ setup_shiftdown:
 		ld		ix,pl1
 
 		;extra check
-		;ld		a,[ix+PLAYER_STR.y]
-		;cp		80
-		;jr		c,.scroll_emergency_too_high
+		ld		a,[ix+PLAYER_STR.y]
+		cp		16
+		jr		c,.scroll_emergency_too_high
 
 		ld		a,[ix+PLAYER_STR.velocity]
 		bit		7,a
@@ -177,10 +177,10 @@ setup_shiftdown:
 		ld		[shiftDown],a
 		ret
 
-;.scroll_emergency_too_high
-;		xor		a
-;		ld		[samePlatform],a
-;		jr		.negative
+.scroll_emergency_too_high
+		xor		a
+		ld		[samePlatform],a
+		jr		.negative
 
 
 
@@ -521,11 +521,57 @@ update_all_elements_on_list:
 
 .end:		
 		ret
+
+
+
+
+
+
+.process_platform_ud:
+		;first check vv sign 
+		bit		7,[ix+PLATFORM_STR.vv]
+		jr		z,.positive
+		;negative
+		dec		[ix+PLATFORM_STR.vcount]
+		jr		z,.reset_vcount_and_change_direction
+		ld		a,[ix+PLATFORM_STR.y]
+		add		[ix+PLATFORM_STR.vv]
+		ld		[ix+PLATFORM_STR.y],a
+		;ret
+		jr		.process_platform_regular
+
+.positive:
+		dec		[ix+PLATFORM_STR.vcount]
+		jr		z,.reset_vcount_and_change_direction
+		ld		a,[ix+PLATFORM_STR.y]
+		add		[ix+PLATFORM_STR.vv]
+		ld		[ix+PLATFORM_STR.y],a
+		;ret
+		jr		.process_platform_regular
+
+.reset_vcount_and_change_direction:
+		ld		a,[ix+PLATFORM_STR.max_vcount]
+		ld		[ix+PLATFORM_STR.vcount],a
+		ld		a,[ix+PLATFORM_STR.vv]
+		neg
+		ld		[ix+PLATFORM_STR.vv],a
+		;ret
+		jr		.process_platform_regular
+
+
+
+
+
+
+
+
+
+
 		
 		
 		
 .process_platform_lr:
-.process_platform_ud:
+
 .process_platform_one_touch:
 
 		ld		a,[ix+PLATFORM_STR.hv]
@@ -954,6 +1000,9 @@ create_random_initial_platform:
 
 
 
+
+
+
 ;live platform y should be between Y=#F0 and #FF
 ;a - platform type  0=normal, 1-LR , 2-UD, 3-One touch
 create_random_live_platform:
@@ -974,14 +1023,37 @@ create_random_live_platform:
 		;jr		z,.type_0_normal
 		;type  0 for 0 and 3 at the moment.... TODO:!!!!!!!!!!!!!!!!!!!!!!!
 		ld		a,PLATFORM_REGULAR	
+		ld		[ix+PLATFORM_STR.type],a
+		ret
+
+
+.type_2_UD:
+		call	rand
+		bit		0,a
+		ld		a,15
+		jr		z,.short_path
+		;long path
+		add		5
+.short_path:	
+		ld		[ix+PLATFORM_STR.max_vcount],a
+								;UD platforms path max length
+		ld		[ix+PLATFORM_STR.vcount],a
+		xor		a
+		ld		[ix+PLATFORM_STR.stepy],a			;be sure excess is 0
+
+		ld		b,1
+		call	rand
+		bit		0,a
+		jr		z,.cero
+[2]		inc		b
+.cero:	
+		ld		[ix+PLATFORM_STR.vv],b
+		ld		a,PLATFORM_UD
 		ld		[ix+PLATFORM_STR.type],a		
 		ret
+		
 .type_1_LR:	
 		ld		a,PLATFORM_LR
-		jr		.cont
-.type_2_UD:
-		ld		a,PLATFORM_UD
-.cont:
 		ld		[ix+PLATFORM_STR.type],a
 		;common code for LR and UD
 		call	rand
@@ -1006,8 +1078,11 @@ create_random_live_platform:
 		ld		a,2
 .assign_vv_hv:		
 		ld		[ix+PLATFORM_STR.hv],a
-		ld		[ix+PLATFORM_STR.vv],a
+		;ld		[ix+PLATFORM_STR.vv],a
 		ret
+
+
+
 
 
 
@@ -1029,7 +1104,7 @@ create_platform:
 
 		ld		a,32
 		ld		[ix+PLATFORM_STR.width],a
-		ld		a,8
+		ld		a,12
 		ld		[ix+PLATFORM_STR.height],a
 		xor		a
 		ld		[ix+PLATFORM_STR.vcount],a
