@@ -84,6 +84,16 @@ BEGIN:
 		;call	carga_grafico_g9b
 	
 	
+;;;;;;;;;;;;;;;;;;;;;;;planeB
+		ld		iyl,4
+		ld		de,#0000
+		ld		a,2		;Palette pointer
+		ld		ix,planeB_file
+		call	carga_grafico_g9b
+	
+
+	
+	
 ;;;;;;;;;;;;;;;;;;;;;;;;sprites	
 	
 		G9kWriteReg G9K_PAT_GEN_TABLE,#02		;P1 sprite generator table at #8000
@@ -110,7 +120,14 @@ BEGIN:
 
 main_loop:
 
-		call	render_sprites
+		call	render_sprites	
+		ld		a,[scroll_B_updated]
+		or		a
+		jr		z,.no_scroll_b
+		call	do_scroll_B_plane
+.no_scroll_b:
+		xor		a
+		ld		[scroll_B_updated],a
 
 
 		ld		hl,character_sprites_attribs
@@ -118,7 +135,7 @@ main_loop:
 		
 		
 		call	setup_shiftdown							;set up shiftdown value
-		
+		call	update_scroll_B
 		
 		call	update_all_elements_on_list
 
@@ -181,6 +198,48 @@ setup_shiftdown:
 		xor		a
 		ld		[samePlatform],a
 		jr		.negative
+
+
+
+
+
+
+update_scroll_B:
+		ld		a,[samePlatform]
+		or		a
+		ret		nz
+		ld		a,[shiftDown]
+		or		a
+		ret		z
+		
+;cutre scroll
+		ld		a,[b_cutre_scroll+2]
+		inc		a
+		and		#03
+		ld		[b_cutre_scroll+2],a
+		jr		z,.scrollit
+		ret	
+.scrollit:
+		ld		hl,[b_cutre_scroll]
+		dec		hl
+		ld		[b_cutre_scroll],hl		
+		
+		ld		a,1
+		ld		[scroll_B_updated],a
+
+		ret
+
+
+
+
+
+do_scroll_B_plane:
+	ld		hl,[b_cutre_scroll]
+	G9kWriteReg	G9K_SCROLL_LOW_Y_B,l
+	G9kWriteReg	G9K_SCROLL_HIGH_Y_B,h
+	ret			
+
+
 
 
 
@@ -767,7 +826,20 @@ update_all_elements_on_list:
 		add		16
 		ld		[iy+4+2],a				;same y
 		;pattern
+		ld		a,[ix+PLATFORM_STR.type]
+		cp		PLATFORM_REGULAR
+		jr.		z,.set_regular
+		cp		PLATFORM_LR
+		jr.		z,.set_lr
+		;else UD
+		ld		a,36
+		jr.		.cont		
+.set_regular:
 		ld		a,32
+		jr.		.cont		
+.set_lr:
+		ld		a,34		
+.cont:
 		ld		[iy+1],a
 		inc		a
 		ld		[iy+4+1],a
@@ -954,7 +1026,9 @@ init_reset_game:
 		ld		[number_sprites_used_prev],a
 		ld		[number_platforms],a
 		ld		[controller_status],a
-		ld		[cycle_counter],a
+		ld		[cycle_counter],a		
+		ld		[b_cutre_scroll],a
+		
 
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
@@ -964,6 +1038,9 @@ init_reset_game:
 		ld		[lastHitPlatform],hl
 		inc		hl
 		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000
+		ld		hl,255
+		ld		[b_cutre_scroll+1],hl			
+		
 		
 		;to start falling
 		ld		a,[SDV]
@@ -971,6 +1048,7 @@ init_reset_game:
 		
 		ld		a,1
 		ld		[samePlatform],a			;true by default
+		ld		[scroll_B_updated],a
 		
 		;init lists
 		ld		hl,list1
@@ -1409,6 +1487,24 @@ setup_nametable_Aplane:
 		
 		
 		
+		
+		
+		
+		
+		
+		
+		
+		
+		
+
+		
+		
+		
+		
+		
+		
+		
+		
 
 
 
@@ -1765,7 +1861,7 @@ setup_graphic_mode_and_blitter:
 	LD      A,G9K_MODE_P1
     LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
 	LD      D,0										; no interlazed (P1 mode doesn't make sense)
-	ld		e,000001100b                           ; Set pallete for layer b on second pallete
+	ld		e,000001000b                           ; Set pallete for layer b on second pallete
 													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
 	CALL    G9kSetScreenMode	
 	
@@ -2274,6 +2370,8 @@ sprites_file:
 	incbin		"bin/sprites.G9B"
 tiles_file:
 	incbin		"bin/tiles.G9B"
+planeB_file:
+	incbin		"bin/plane_B.G9B"
 
 
 	ds	#c000-$
