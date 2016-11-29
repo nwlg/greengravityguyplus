@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.28 - 21:52:22]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.11.29 - 00:26:28]
 
 memory.asm
 Errors: 0
@@ -36,60 +36,61 @@ Errors: 0
       24.  00:E000                    < hvelocity				byte
       25.  00:E000                    < movement_counter		byte
       26.  00:E000                    < hfacing					byte
-      27.  00:E000                    < acceleration			byte
-      28.  00:E000                    < 		ENDSTRUCT
-      29.  00:E000                      	
+      27.  00:E000                    < previous_hfacing		byte
+      28.  00:E000                    < acceleration			byte
+      29.  00:E000                    < 		ENDSTRUCT
       30.  00:E000                      	
       31.  00:E000                      	
       32.  00:E000                      	
-      33.  00:E000                      		STRUCT PLATFORM_STR
-      34.  00:E000                    < type					byte
-      35.  00:E000                    < id						byte
-      36.  00:E000                    < x						byte
-      37.  00:E000                    < y						byte
-      38.  00:E000                    < width					byte
-      39.  00:E000                    < height					byte
-      40.  00:E000                    < 
-      41.  00:E000                    < stepy					byte				;y excess ... pos or negative
-      42.  00:E000                    < hv						byte
-      43.  00:E000                    < vv						byte
-      44.  00:E000                    < vcount					byte				;path length counter
-      45.  00:E000                    < max_vcount				byte
-      46.  00:E000                    < 		ENDSTRUCT
-      47.  00:E000                      
+      33.  00:E000                      	
+      34.  00:E000                      		STRUCT PLATFORM_STR
+      35.  00:E000                    < type					byte
+      36.  00:E000                    < id						byte
+      37.  00:E000                    < x						byte
+      38.  00:E000                    < y						byte
+      39.  00:E000                    < width					byte
+      40.  00:E000                    < height					byte
+      41.  00:E000                    < 
+      42.  00:E000                    < stepy					byte				;y excess ... pos or negative
+      43.  00:E000                    < hv						byte
+      44.  00:E000                    < vv						byte
+      45.  00:E000                    < vcount					byte				;path length counter
+      46.  00:E000                    < max_vcount				byte
+      47.  00:E000                    < 		ENDSTRUCT
       48.  00:E000                      
       49.  00:E000                      
       50.  00:E000                      
-      51.  00:E000                      /*
-      52.  00:E000                    ~ 
+      51.  00:E000                      
+      52.  00:E000                      /*
       53.  00:E000                    ~ 
-      54.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-      55.  00:E000                    ~ 
+      54.  00:E000                    ~ 
+      55.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
       56.  00:E000                    ~ 
-      57.  00:E000                    ~ 		STRUCT G9B_OBJECT
-      58.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
-      59.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
-      60.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
-      61.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
-      62.  00:E000                    ~ width		WORD	    ; Width
-      63.  00:E000                    ~ height	        WORD        ; Height
-      64.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
-      65.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
-      66.  00:E000                    ~ 		ENDS
-      67.  00:E000                    ~ 
+      57.  00:E000                    ~ 
+      58.  00:E000                    ~ 		STRUCT G9B_OBJECT
+      59.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
+      60.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
+      61.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
+      62.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
+      63.  00:E000                    ~ width		WORD	    ; Width
+      64.  00:E000                    ~ height	        WORD        ; Height
+      65.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
+      66.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
+      67.  00:E000                    ~ 		ENDS
       68.  00:E000                    ~ 
       69.  00:E000                    ~ 
       70.  00:E000                    ~ 
       71.  00:E000                    ~ 
-      72.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
-      73.  00:E000                    ~ sourceX         WORD
-      74.  00:E000                    ~ sourceY         WORD    
-      75.  00:E000                    ~ destX           WORD
-      76.  00:E000                    ~ destY           WORD
-      77.  00:E000                    ~ width           WORD
-      78.  00:E000                    ~ height          WORD
-      79.  00:E000                    ~                 ENDS
-      80.  00:E000                    ~ */
+      72.  00:E000                    ~ 
+      73.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
+      74.  00:E000                    ~ sourceX         WORD
+      75.  00:E000                    ~ sourceY         WORD    
+      76.  00:E000                    ~ destX           WORD
+      77.  00:E000                    ~ destY           WORD
+      78.  00:E000                    ~ width           WORD
+      79.  00:E000                    ~ height          WORD
+      80.  00:E000                    ~                 ENDS
+      81.  00:E000                    ~ */
        8   00:E000                      	
        9   00:E000                      	
       10   00:E000                      	org		#e000
@@ -111,50 +112,51 @@ Errors: 0
       26   00:E00A                      
       27   00:E00A                      
       28   00:E00A                      pl1 					PLAYER_STR
-      28   00:E00A  00 00 00 00 00 00 00 00 00 00 00 
-      29   00:E015  00 00               lastHitPlatform			dw		0
-      30   00:E017                      
-      31   00:E017  00                  controller_status		db		0
-      32   00:E018                      
-      33   00:E018  00                  random_index			db		0
-      34   00:E019  00                  current_list_index		db		0
-      35   00:E01A  00 00               current_list_address	dw		0
-      36   00:E01C  00 00               current_sprite_attrib_list_pointer		dw	0
-      37   00:E01E  00                  number_sprites_used_current				db	0
-      38   00:E01F  00                  number_sprites_used_prev				db	0
-      39   00:E020  00 00               number_bytes_spat_with_ff_to_send		dw	0
-      40   00:E022  00                  number_platforms						db	0
-      41   00:E023  00                  render_sprite			db		0				;0 false, 1 true
-      42   00:E024                      
-      43   00:E024                      
-      44   00:E024  00                  shiftDown				db		0				;0 false, 1 true
-      45   00:E025  00                  samePlatform			db		0				;0 false, 1 true
-      46   00:E026  00 00               score					dw		0
-      47   00:E028  00 00               creationCounter			dw		0
-      48   00:E02A  00                  cycle_counter			db		0
-      49   00:E02B                      
-      50   00:E02B  00                  SDV						db		0
-      51   00:E02C  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
-      52   00:E02D  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
-      53   00:E02E                      
-      54   00:E02E                      ;acceleration			db		0
-      55   00:E02E                      ;velocity				db		0
-      56   00:E02E                      ;movement_counter		db		0
-      57   00:E02E                      
-      58   00:E02E                      
-      59   00:E02E                      
-      60   00:E02E                      
-      61   00:E02E                      
-      62   00:E02E                      
-      63   00:E02E  00 (16)             player_sprites_attribs				ds	4*4	
-      64   00:E03E  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
-      65   00:E222                      
-      66   00:E222  00 (15)             list1								ds		MAX_LIST_SIZE,0
-      67   00:E231                      
-      68   00:E231  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
-      69   00:E411                      
-      70   00:E411                      
-      71   00:E411                      mem_end:
+      28   00:E00A  00 00 00 00 00 00 00 00 00 00 00 00 
+      29   00:E016  00 00               lastHitPlatform			dw		0
+      30   00:E018                      
+      31   00:E018  00                  controller_status		db		0
+      32   00:E019                      
+      33   00:E019  00                  random_index			db		0
+      34   00:E01A  00                  current_list_index		db		0
+      35   00:E01B  00 00               current_list_address	dw		0
+      36   00:E01D  00 00               current_sprite_attrib_list_pointer		dw	0
+      37   00:E01F  00                  number_sprites_used_current				db	0
+      38   00:E020  00                  number_sprites_used_prev				db	0
+      39   00:E021  00 00               number_bytes_spat_with_ff_to_send		dw	0
+      40   00:E023  00                  number_platforms						db	0
+      41   00:E024  00                  render_sprite			db		0				;0 false, 1 true
+      42   00:E025                      
+      43   00:E025                      
+      44   00:E025  00                  shiftDown				db		0				;0 false, 1 true
+      45   00:E026  00                  samePlatform			db		0				;0 false, 1 true
+      46   00:E027  00 00               score					dw		0
+      47   00:E029  00 00               creationCounter			dw		0
+      48   00:E02B  00                  cycle_counter			db		0
+      49   00:E02C                      
+      50   00:E02C                      
+      51   00:E02C  00                  SDV						db		0
+      52   00:E02D  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+      53   00:E02E  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+      54   00:E02F                      
+      55   00:E02F                      ;acceleration			db		0
+      56   00:E02F                      ;velocity				db		0
+      57   00:E02F                      ;movement_counter		db		0
+      58   00:E02F                      
+      59   00:E02F                      
+      60   00:E02F                      
+      61   00:E02F                      
+      62   00:E02F                      
+      63   00:E02F                      
+      64   00:E02F  00 (16)             player_sprites_attribs				ds	4*4	
+      65   00:E03F  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      66   00:E223                      
+      67   00:E223  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      68   00:E232                      
+      69   00:E232  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      70   00:E412                      
+      71   00:E412                      
+      72   00:E412                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -171,8 +173,9 @@ Errors: 0
 00:00000007 X PLAYER_STR.hvelocity
 00:00000008 X PLAYER_STR.movement_counter
 00:00000009 X PLAYER_STR.hfacing
-00:0000000A X PLAYER_STR.acceleration
-00:0000000B X PLAYER_STR
+00:0000000A X PLAYER_STR.previous_hfacing
+00:0000000B X PLAYER_STR.acceleration
+00:0000000C X PLAYER_STR
 00:00000000 X PLATFORM_STR.type
 00:00000001 X PLATFORM_STR.id
 00:00000002 X PLATFORM_STR.x
@@ -202,38 +205,39 @@ Errors: 0
 00:0000E011 X pl1.hvelocity
 00:0000E012 X pl1.movement_counter
 00:0000E013 X pl1.hfacing
-00:0000E014 X pl1.acceleration
-00:0000E015 X lastHitPlatform
-00:0000E017 X controller_status
-00:0000E018 X random_index
-00:0000E019 X current_list_index
-00:0000E01A X current_list_address
-00:0000E01C X current_sprite_attrib_list_pointer
-00:0000E01E X number_sprites_used_current
-00:0000E01F X number_sprites_used_prev
-00:0000E020 X number_bytes_spat_with_ff_to_send
-00:0000E022 X number_platforms
-00:0000E023 X render_sprite
-00:0000E024 X shiftDown
-00:0000E025 X samePlatform
-00:0000E026 X score
-00:0000E028 X creationCounter
-00:0000E02A X cycle_counter
-00:0000E02B X SDV
-00:0000E02C X DSDS
-00:0000E02D X BSDS
-00:0000E02E X player_sprites_attribs
-00:0000E03E X character_sprites_attribs
-00:0000E222 X list1
-00:0000E231 X heap1
-00:0000E411 X mem_end
+00:0000E014 X pl1.previous_hfacing
+00:0000E015 X pl1.acceleration
+00:0000E016 X lastHitPlatform
+00:0000E018 X controller_status
+00:0000E019 X random_index
+00:0000E01A X current_list_index
+00:0000E01B X current_list_address
+00:0000E01D X current_sprite_attrib_list_pointer
+00:0000E01F X number_sprites_used_current
+00:0000E020 X number_sprites_used_prev
+00:0000E021 X number_bytes_spat_with_ff_to_send
+00:0000E023 X number_platforms
+00:0000E024 X render_sprite
+00:0000E025 X shiftDown
+00:0000E026 X samePlatform
+00:0000E027 X score
+00:0000E029 X creationCounter
+00:0000E02B X cycle_counter
+00:0000E02C X SDV
+00:0000E02D X DSDS
+00:0000E02E X BSDS
+00:0000E02F X player_sprites_attribs
+00:0000E03F X character_sprites_attribs
+00:0000E223 X list1
+00:0000E232 X heap1
+00:0000E412 X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 00000411
+  Org: 0000E000  Size: *  Used: 00000412
 
    Address   Length Align   Label
-   0000E000    1041         slotvar
+   0000E000    1042         slotvar

@@ -880,15 +880,41 @@ update_player_sprites_attribs:
 		ld		[iy+4+2],a
 		ld		[iy+12+2],a
 
+
+		
 		;pattern
+		ld		a,[ix+PLAYER_STR.hfacing]
+		ld		b,a								;used later
+		or		a
+		jr		nz,.check_current_facing
+		;current hfacing is 0 , let's use previous
+		ld		a,[ix+PLAYER_STR.previous_hfacing]
+		ld		b,a								;overwrite invalid b (it was 0 and never should be 0)
+.check_current_facing:
+		bit		7,a
+		jr		z,.right
+		;left	
+		ld		a,4
+		jr.		.cont
+.right:
 		xor		a
+.cont:
+		bit		7,[ix+PLAYER_STR.velocity]
+		jr		nz,.going_up
+		;going down
+		add		2
+.going_up:
+		
 		ld		[iy+1],a
 		inc		a
 		ld		[iy+4+1],a
-		ld		a,16
+		add		15
 		ld		[iy+8+1],a
 		inc		a
 		ld		[iy+12+1],a
+		
+		ld		[ix+PLAYER_STR.previous_hfacing],b			;save for later
+
 
 		;attribs
 		ld		a,01000000b
@@ -965,6 +991,8 @@ init_reset_game:
 		ld		a,32
 		ld		[ix+PLAYER_STR.width],a
 		ld		[ix+PLAYER_STR.height],a
+		ld		a,1				;starts facing right
+		ld		[ix+PLAYER_STR.previous_hfacing],a
 		
 		
 		

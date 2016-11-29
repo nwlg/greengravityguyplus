@@ -14,7 +14,7 @@ MAX_NUMBER_CHARACTERS	equ		13
 
 
 
-DELAY				equ		2
+DELAY				equ		1
 
 
 

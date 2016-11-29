@@ -24,6 +24,7 @@ velocity				byte
 hvelocity				byte
 movement_counter		byte
 hfacing					byte
+previous_hfacing		byte
 acceleration			byte
 		ENDSTRUCT
 	
