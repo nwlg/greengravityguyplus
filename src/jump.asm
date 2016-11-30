@@ -58,8 +58,6 @@ BEGIN:
 
 		CALL    G9kReset
 
-
-
 		call	setup_graphic_mode_and_blitter
 
 		ei
@@ -194,16 +192,19 @@ setup_shiftdown:
 		ld		a,[samePlatform]				;maybe it's going to scroll platforms
 		or		a
 		ret		nz								;ret if sameplatform true (it's not going to advance platforms)
+		
+		
+		ld		a,[maxCreationCounter]			;get ready for later
+		ld		c,a								;c ready (*)
 		;update	creationCounter and friends!
 		ld		a,[BSDS]		;how many y pixels platforms are pushed!
 		ld		b,a
 		ld		a,[creationCounter]
-		add		b
+		add		b		
 		ld		[creationCounter],a
-		
-		
+			
 		;compare 2 16 bits number
-		cp		30*3				;from 30*1 to 30*3 or a little bit more
+		cp		c				;from 30*1 to 30*3 or a little bit more   (*)
 		jr		c,.skip
 
 		;shall we create a new one?
@@ -231,7 +232,19 @@ setup_shiftdown:
 		ld		hl,number_platforms
 		inc		[hl]								;update number of platforms		
 		
-
+		ld		hl,[score]
+		inc		hl
+		ld		[score],hl				;inc score		;TODO:temporary code!!
+		ld		a,l
+		and		00000011b
+		;or		a
+		ret		nz
+		ld		a,[maxCreationCounter]
+		cp		30*3							;maximun... more than this could make the game impossible
+		ret		z
+		inc		a
+		ld		[maxCreationCounter],a
+		
 
 .skip:
 
@@ -755,10 +768,6 @@ update_all_elements_on_list:
 		add		a,[ix+PLATFORM_STR.y]	;y=y+BSDS
 		ld		[ix+PLATFORM_STR.y],a	;save new Y
 		
-		ld		hl,[score]
-		inc		hl
-		ld		[score],hl				;inc score		;TODO:temporary code!!
-
 .cont1:	
 		;if platform moves off bottom of screen, create new platform
 		;bottom is between 212<y<240 (not inclusive!)
@@ -1062,8 +1071,7 @@ init_reset_game:
 		ld		[BSDS],a
 		xor		a
 		
-		ld		[score],a
-		ld		[score+1],a
+
 		ld		[number_sprites_used_current],a
 		;ld		a,0
 		ld		[number_sprites_used_prev],a
@@ -1082,12 +1090,13 @@ init_reset_game:
 		ld		[lastHitPlatform],hl		
 		inc		hl
 		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000		
+		ld		[score],hl
 		ld		hl,255
 		ld		[b_cutre_scroll+1],hl			
 
 		ld		a,30
-		ld		[creationCounter],hl
-		
+		ld		[creationCounter],a
+		ld		[maxCreationCounter],a
 		
 		;to start falling
 		ld		a,[SDV]

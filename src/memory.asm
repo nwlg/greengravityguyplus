@@ -45,6 +45,7 @@ shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 score					dw		0
 creationCounter			db		0
+maxCreationCounter		db		0				;threshold ... game difficulty depends on this ... from 30*1 to 30*4
 cycle_counter			db		0
 
 up_key_down				db		0
