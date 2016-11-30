@@ -47,6 +47,8 @@ score					dw		0
 creationCounter			dw		0
 cycle_counter			db		0
 
+up_key_down				db		0
+
 
 SDV						db		0
 DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)

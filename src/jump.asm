@@ -151,9 +151,12 @@ main_loop:
 		ld		hl,cycle_counter
 		inc		[hl]
 		
+		
+		
 		ld		b,DELAY
 .delay_loop:
 		push	bc
+
 		G9kWaitVsync
 		pop		bc
 		djnz	.delay_loop
@@ -226,7 +229,7 @@ update_scroll_B:
 		
 		ld		a,1
 		ld		[scroll_B_updated],a
-
+		
 		ret
 
 
@@ -254,7 +257,7 @@ check_on_controller_p1:
 		call	overrideLR
 		
 		call	update_controllers_status
-		; a holds xx2TRDUL			;2 means trigger2 (M on keyboard)
+		; a holds 0P2TRLDU			;2 means trigger2 (M on keyboard)
 
 		;up
 		;left
@@ -266,7 +269,13 @@ check_on_controller_p1:
 		jr.		nz,.p1_right
 .cont_after_key_cursor_right:
 	
-	
+		;up
+		ld		a,[controller_status]
+		bit		0,a
+		jr.		nz,.p1_up
+.cont_after_key_cursor_up:
+		xor		a
+		ld		[up_key_down],a
 		ret
 
 
@@ -282,16 +291,25 @@ check_on_controller_p1:
 
 
 
-
-
+.p1_up:
+		ld		a,[up_key_down]
+		or		a
+		ret		nz
+		;jr.		nz,.cont_after_key_cursor_up
+		ld		ix,pl1
+		ld		a,[SDV]
+		ld		[ix+PLAYER_STR.velocity],a
+		ld		a,1
+		ld		[up_key_down],a
+		;jr.		.cont_after_key_cursor_up
+		ret
 
 
 ;a = -1 , 1 or 0
 overrideLR:
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.hfacing],a
-
-		ret
+		jr.		check_on_controller_p1.cont_after_key_cursor_right
 
 
 
@@ -391,12 +409,13 @@ move_player:
 		and		a
 		ret		nz				;out!
 		
-		
 		ld		a,[DSDS]
 		add		[ix+PLAYER_STR.y]
 [2]		inc		a
 		ld		[ix+PLAYER_STR.y],a				;scroll down player
 		
+		ld		hl,creationCounter
+		inc		[hl]		
 		
 		ret
 		
@@ -565,6 +584,13 @@ update_all_elements_on_list:
 		
 		
 .list_item_processed:	
+
+
+		ld		hl,creationCounter
+		inc		[hl]
+
+
+
 		ld		a,[current_list_index]
 		inc		a
 		ld		[current_list_index],a
@@ -579,6 +605,43 @@ update_all_elements_on_list:
 
 
 .end:		
+
+		;shall we create a new one?
+		;
+		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
+		ld		a,[number_platforms]
+		cp		MAX_NUMBER_PLATFORMS
+		jr.		nc,.skip								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
+		
+		ld		a,[creationCounter]
+		cp		60
+		jr		c,.skip
+		;ld		c,a
+		call	rand
+		and		00001111b
+		;cp		4
+		;if creation counter greater ,,,
+		jr.		nz,.skip
+		;remove platform
+		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
+		
+		;creation counter greater
+		xor		a
+		ld		[creationCounter],a					;reset creation counter
+		;generate live platform		
+		ld		a,[cycle_counter]
+		and		00000011b
+		;a holds platform type (0-3)
+		call	create_random_live_platform
+		ld		hl,number_platforms
+		inc		[hl]								;update number of platforms		
+
+
+
+.skip:
+
+
+
 		ret
 
 
@@ -713,24 +776,22 @@ update_all_elements_on_list:
 
 
 		
-		
-		;shall we create a new one?
-		;
-		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
 		ld		a,[number_platforms]
-		cp		MAX_NUMBER_CHARACTERS
-		jr.		nc,.no_creation_so_carry_on								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
-		/*
+		cp		MAX_NUMBER_PLATFORMS
+		jr.		nc,.skip								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
+		
 		ld		a,[creationCounter]
-		ld		c,a
+		cp		10
+		jr		c,.no_creation_so_carry_on
+		;ld		c,a
 		call	rand
-		and		00001111b
-		cp		c
+		and		00000011b
+		;cp		4
 		;if creation counter greater ,,,
-		jr		nc,.no_creation_so_carry_on			
+		jr.		nz,.no_creation_so_carry_on
 		;remove platform
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
-		*/
+		
 		;creation counter greater
 		xor		a
 		ld		[creationCounter],a					;reset creation counter
@@ -740,7 +801,7 @@ update_all_elements_on_list:
 		;a holds platform type (0-3)
 		call	create_random_live_platform
 		ld		hl,number_platforms
-		inc		[hl]								;update number of platforms		
+		inc		[hl]		
 
 .no_creation_so_carry_on:		
 		ld		a,[render_sprite]
@@ -1018,7 +1079,7 @@ init_reset_game:
 		ld		a,4;5
 		ld		[BSDS],a
 		xor		a
-		ld		[creationCounter],a
+		
 		ld		[score],a
 		ld		[score+1],a
 		ld		[number_sprites_used_current],a
@@ -1028,16 +1089,20 @@ init_reset_game:
 		ld		[controller_status],a
 		ld		[cycle_counter],a		
 		ld		[b_cutre_scroll],a
+		ld		[up_key_down],a
 		
+
+		ld		a,30
+		ld		[creationCounter],a
 
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
 		ld		[ix+PLAYER_STR.movement_counter],a
 		
 		ld		hl,#ffff
-		ld		[lastHitPlatform],hl
+		ld		[lastHitPlatform],hl		
 		inc		hl
-		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000
+		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000		
 		ld		hl,255
 		ld		[b_cutre_scroll+1],hl			
 		
@@ -1120,6 +1185,7 @@ create_random_live_platform:
 		ld		[ix+PLATFORM_STR.y],a
 		pop		af		
 		
+		ld		a,1			;HACK!!!!
 		
 		dec		a
 		jr		z,.type_1_LR
