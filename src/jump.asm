@@ -191,16 +191,71 @@ setup_shiftdown:
 		;negative
 		ld		a,1
 		ld		[shiftDown],a
+		ld		a,[samePlatform]				;maybe it's going to scroll platforms
+		or		a
+		ret		nz								;ret if sameplatform true (it's not going to advance platforms)
+		;update	creationCounter and friends!
+		ld		a,[BSDS]		;how many y pixels platforms are pushed!
+		ld		b,a
+		ld		a,[creationCounter]
+		add		b
+		ld		[creationCounter],a
+		
+		
+		;compare 2 16 bits number
+		cp		30*3				;from 30*1 to 30*3 or a little bit more
+		jr		c,.skip
+
+		;shall we create a new one?
+		;
+		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
+		ld		a,[number_platforms]
+		cp		MAX_NUMBER_PLATFORMS
+		jr.		nc,.skip								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
+	
+		
+		;call	rand
+		;and		00001111b
+		;cp		4
+		;if creation counter greater ,,,
+		;jr.		nz,.skip
+		
+		;creation counter greater
+		xor		a
+		ld		[creationCounter],a					;reset creation counter
+		;generate live platform		
+		ld		a,[cycle_counter]
+		and		00000011b
+		;a holds platform type (0-3)
+		call	create_random_live_platform
+		ld		hl,number_platforms
+		inc		[hl]								;update number of platforms		
+		
+
+
+.skip:
+
+		
+		
 		ret
+		
+		
 .zero_or_positive:
 		xor		a
 		ld		[shiftDown],a
-		ret
+		ret								;it's not going to scroll platforms for sure
 
 .scroll_emergency_too_high
 		xor		a
 		ld		[samePlatform],a
 		jr		.negative
+
+
+
+
+
+
+
 
 
 
@@ -398,7 +453,6 @@ move_player:
             tempDoodle.move();
             if ((shiftDown == true) && (samePlatform == false)) {
                 tempDoodle.changeY(DSDS + 2);
-                creationCounter++;
             }
 */		
 		
@@ -413,9 +467,7 @@ move_player:
 		add		[ix+PLAYER_STR.y]
 [2]		inc		a
 		ld		[ix+PLAYER_STR.y],a				;scroll down player
-		
-		ld		hl,creationCounter
-		inc		[hl]		
+	
 		
 		ret
 		
@@ -586,11 +638,6 @@ update_all_elements_on_list:
 .list_item_processed:	
 
 
-		ld		hl,creationCounter
-		inc		[hl]
-
-
-
 		ld		a,[current_list_index]
 		inc		a
 		ld		[current_list_index],a
@@ -605,43 +652,6 @@ update_all_elements_on_list:
 
 
 .end:		
-
-		;shall we create a new one?
-		;
-		;first check if too many platforms already (MAX_NUMBER_CHARACTERS)
-		ld		a,[number_platforms]
-		cp		MAX_NUMBER_PLATFORMS
-		jr.		nc,.skip								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
-		
-		ld		a,[creationCounter]
-		cp		60
-		jr		c,.skip
-		;ld		c,a
-		call	rand
-		and		00001111b
-		;cp		4
-		;if creation counter greater ,,,
-		jr.		nz,.skip
-		;remove platform
-		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
-		
-		;creation counter greater
-		xor		a
-		ld		[creationCounter],a					;reset creation counter
-		;generate live platform		
-		ld		a,[cycle_counter]
-		and		00000011b
-		;a holds platform type (0-3)
-		call	create_random_live_platform
-		ld		hl,number_platforms
-		inc		[hl]								;update number of platforms		
-
-
-
-.skip:
-
-
-
 		ret
 
 
@@ -774,35 +784,7 @@ update_all_elements_on_list:
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
 
-
 		
-		ld		a,[number_platforms]
-		cp		MAX_NUMBER_PLATFORMS
-		jr.		nc,.skip								;nc->number_platforms>MAX_NUMBER_CHARACTERS -> don't build more
-		
-		ld		a,[creationCounter]
-		cp		10
-		jr		c,.no_creation_so_carry_on
-		;ld		c,a
-		call	rand
-		and		00000011b
-		;cp		4
-		;if creation counter greater ,,,
-		jr.		nz,.no_creation_so_carry_on
-		;remove platform
-		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; !!!!!!!!!!!!!!!!!!!
-		
-		;creation counter greater
-		xor		a
-		ld		[creationCounter],a					;reset creation counter
-		;generate live platform		
-		ld		a,[cycle_counter]
-		and		00000011b
-		;a holds platform type (0-3)
-		call	create_random_live_platform
-		ld		hl,number_platforms
-		inc		[hl]		
-
 .no_creation_so_carry_on:		
 		ld		a,[render_sprite]
 		or		a
@@ -1092,9 +1074,6 @@ init_reset_game:
 		ld		[up_key_down],a
 		
 
-		ld		a,30
-		ld		[creationCounter],a
-
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
 		ld		[ix+PLAYER_STR.movement_counter],a
@@ -1105,6 +1084,9 @@ init_reset_game:
 		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000		
 		ld		hl,255
 		ld		[b_cutre_scroll+1],hl			
+
+		ld		a,30
+		ld		[creationCounter],hl
 		
 		
 		;to start falling
@@ -1185,7 +1167,7 @@ create_random_live_platform:
 		ld		[ix+PLATFORM_STR.y],a
 		pop		af		
 		
-		ld		a,1			;HACK!!!!
+		;ld		a,0			;HACK!!!!
 		
 		dec		a
 		jr		z,.type_1_LR
