@@ -85,7 +85,7 @@ BEGIN:
 ;;;;;;;;;;;;;;;;;;;;;;;planeB
 		ld		iyl,4
 		ld		de,#0000
-		ld		a,2		;Palette pointer
+		ld		a,3		;Palette pointer
 		ld		ix,planeB_file
 		call	carga_grafico_g9b
 	
@@ -101,14 +101,26 @@ BEGIN:
 
 		ld		iyl,0
 		ld		de,#8000
-		ld		a,1		;Palette pointer
+		ld		a,0		;Palette pointer
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-		
+		;palette 0 , sprites 0
+		;palette 1,  sprites 1
+		;palette 2,  sprites 2
+		;palette 3,  plane A & B 3
+		ld		a,16
+		ld		hl,pal2_file			;palette start
+		ld		c,1
+		call	carga_paleta_g9b	
 
+		ld		a,16
+		ld		hl,pal3_file			;palette start
+		ld		c,2
+		call	carga_paleta_g9b	
 
-
+		;no more pink borders
+		call	set_border_color_to_pitch_black
 
 
 		call	init_reset_game
@@ -179,7 +191,7 @@ setup_shiftdown:
 
 		;extra check
 		ld		a,[ix+PLAYER_STR.y]
-		cp		16
+		cp		32
 		jr		c,.scroll_emergency_too_high
 
 		ld		a,[ix+PLAYER_STR.velocity]
@@ -187,6 +199,36 @@ setup_shiftdown:
 		jr		z,.zero_or_positive
 .negative:
 		;negative
+		
+		;generate enemy?
+		ld		hl,[last_score_enemy_rendered]
+		ex		de,hl
+		ld		hl,[score]
+		ld		a,d
+		cp		h
+		jr		nz,.maybe_generate_enemy
+		ld		a,e
+		cp		l
+		jr		z,.dont_generate_enemy			;so last_score_enemy_rendered == score
+		;so 	last_score_enemy_rendered != score
+.maybe_generate_enemy:
+		;check on l reg ... if and with something ...generate it!
+		ld		a,l
+		and		00000111b			;every 64?
+		jr		nz,.dont_generate_enemy
+		call	rand
+		and		00000011b
+		call	generate_enemy
+
+		ld		hl,[score]
+		ld		[last_score_enemy_rendered],hl
+		
+		
+		
+		
+		
+.dont_generate_enemy:		
+		;generate plaform?
 		ld		a,1
 		ld		[shiftDown],a
 		ld		a,[samePlatform]				;maybe it's going to scroll platforms
@@ -314,6 +356,39 @@ do_scroll_B_plane:
 
 
 
+;ix	- ENEMY_STR
+move_enemy:
+		ld		a,[ix+ENEMY_STR.velocity]
+		bit		7,a		;negative?
+		jr		z,.lr_positive
+		;lr_negative
+		ld		a,[ix+ENEMY_STR.x]
+		add		a,[ix+ENEMY_STR.velocity]
+		ld		[ix+ENEMY_STR.x],a
+		cp		6
+		;jr		nc,.process_platform_regular
+		ret		nc
+		ld		a,[ix+ENEMY_STR.velocity]
+		neg
+		ld		[ix+ENEMY_STR.velocity],a			;change direction
+		;jr.		.process_platform_regular
+		ret
+		
+.lr_positive:		
+		ld		a,[ix+ENEMY_STR.x]
+		add		a,[ix+ENEMY_STR.velocity]
+		ld		[ix+PLATFORM_STR.x],a
+		cp		255-37
+		;jr		c,.process_platform_regular
+		ret		c
+		ld		a,[ix+ENEMY_STR.velocity]
+		neg
+		ld		[ix+ENEMY_STR.velocity],a			;change direction
+
+		ret
+
+
+
 
 
 
@@ -369,6 +444,14 @@ check_on_controller_p1:
 		ld		[ix+PLAYER_STR.velocity],a
 		ld		a,1
 		ld		[up_key_down],a
+		ld		a,MAX_PACK_SCENE_COUNTDOWN
+		ld		[ix+PLAYER_STR.pack_countdown],a
+		ld		a,MAX_PACK_SCENE_DELAY
+		ld		[ix+PLAYER_STR.pack_delay],a
+		ld		a,1
+		ld		[ix+PLAYER_STR.pack_scene],a
+		
+		
 		;jr.		.cont_after_key_cursor_up
 		ret
 
@@ -645,7 +728,16 @@ update_all_elements_on_list:
 		jr.		z,.process_platform_ud
 		cp		PLATFORM_ONE_TOUCH
 		jr.		z,.process_platform_one_touch
-		
+		bit		4,a
+		jr.		nz,.process_enemy
+		;cp		ENEMY_0
+		;jr.		z,.process_enemy0
+		;cp		ENEMY_1
+		;jr.		z,.process_enemy1
+		;cp		ENEMY_2
+		;jr.		z,.process_enemy2
+		;cp		ENEMY_3
+		;jr.		z,.process_enemy0
 		
 		
 .list_item_processed:	
@@ -666,6 +758,30 @@ update_all_elements_on_list:
 
 .end:		
 		ret
+
+
+
+
+
+.process_enemy:
+		call	move_enemy
+		jr.	.process_platform_regular
+	
+
+;.process_enemy0:
+;		call	move_enemy
+;		jr	.list_item_processed
+
+;.process_enemy1:
+;		call	move_enemy
+;		jr	.list_item_processed
+		
+;.process_enemy2:
+;		call	move_enemy
+;		jr	.list_item_processed
+
+
+
 
 
 
@@ -769,7 +885,7 @@ update_all_elements_on_list:
 		ld		[ix+PLATFORM_STR.y],a	;save new Y
 		
 .cont1:	
-		;if platform moves off bottom of screen, create new platform
+		;if platform moves off bottom of screen
 		;bottom is between 212<y<240 (not inclusive!)
 		ld		a,[ix+PLATFORM_STR.y]
 		cp		213
@@ -790,6 +906,10 @@ update_all_elements_on_list:
 		ld		[current_list_address],hl			;fix list address
 		xor		a
 		ld		[render_sprite],a					;don't render this sprite
+		
+		ld		a,[ix+PLATFORM_STR.type]
+		bit		4,a
+		jr.		nz,.no_creation_so_carry_on			;skip platform number update if it's not a platform
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
 
@@ -801,6 +921,13 @@ update_all_elements_on_list:
 
 
 .cont2:
+		
+		;first check if platform or enemy
+		ld		a,[ix+PLATFORM_STR.type]
+		bit		4,a
+		jr.		nz,.process_enemy_last_logic
+		
+		
 		
 		;check if platform hit
 		ld		iy,pl1
@@ -884,19 +1011,25 @@ update_all_elements_on_list:
 		cp		PLATFORM_LR
 		jr.		z,.set_lr
 		;else UD
-		ld		a,36
+		ld		a,01000000b				;palete bits 7 and 6 pal
+		push	af
+		ld		a,34
 		jr.		.cont		
 .set_regular:
+		ld		a,01000000b				;palete bits 7 and 6 
+		push	af
 		ld		a,32
 		jr.		.cont		
 .set_lr:
-		ld		a,34		
+		ld		a,00000000b				;palete bits 7 and 6 
+		push	af
+		ld		a,48		
 .cont:
 		ld		[iy+1],a
 		inc		a
 		ld		[iy+4+1],a
 		;attribs
-		ld		a,01000000b				;palete
+		pop		af						;recover palette		
 		ld		[iy+3],a
 		ld		[iy+4+3],a
 		;done
@@ -909,6 +1042,122 @@ update_all_elements_on_list:
 [2]		inc		[hl]					;two sprites more!
 
 		jr.		.list_item_processed
+
+
+
+
+
+
+
+
+.process_enemy_last_logic:
+		ld		a,[render_sprite]
+		and		a
+		jr.		z,.list_item_processed			;skip if render_sprite=false
+
+		;check collision  TODO:
+		
+		;get sprites ready to render
+		;it's 4 sprites
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;Y
+		ld		a,[ix+ENEMY_STR.y]
+		ld		[iy],a
+		ld		[iy+4],a				;same y
+		add		16
+		ld		[iy+8],a
+		ld		[iy+12],a				;same y
+		
+		;X
+		ld		a,[ix+ENEMY_STR.x]
+		ld		[iy+2],a
+		ld		[iy+8+2],a
+		add		16
+		ld		[iy+4+2],a				;same x
+		ld		[iy+12+2],a				;same x
+		
+		;pattern
+		ld		a,[ix+PLATFORM_STR.type]
+		cp		ENEMY_1
+		jr.		z,.set_enemy1_base_pattern
+		cp		ENEMY_2
+		jr.		z,.set_enemy2_base_pattern
+		;else ENEMY 0 or 3
+		ld		a,10000000b
+		push	af								;(**) save sprite attribs byte for later (palette)
+		ld		a,72
+		jr		.cont_enemy_sprite_pattern
+.set_enemy1_base_pattern:
+		ld		a,10000000b
+		push	af								;(**) save sprite attribs byte for later (palette)
+		ld		a,96
+		jr		.cont_enemy_sprite_pattern
+.set_enemy2_base_pattern:
+		ld		a,01000000b
+		push	af								;(**) save sprite attribs byte for later (palette)
+		ld		a,104
+
+.cont_enemy_sprite_pattern:
+		ld		b,a								;save base for later
+		ld		a,[ix+ENEMY_STR.velocity]
+		bit		7,a				;pos or neg ... so facin left or right? right postive Z
+		ld		a,b								;restore scene base
+		jr		z,.enemy_facing_set
+		;negative
+		add		4
+.enemy_facing_set:
+		push	af				;save for the time being   (*)
+
+		;scene?		
+		dec		[ix+ENEMY_STR.scene_delay_change]
+		jr		nz,.dont_change_scene
+		;scene change
+		ld		a,MAX_ENEMY_SCENE_DELAY
+		ld		[ix+ENEMY_STR.scene_delay_change],a		;reset counter
+		ld		a,[ix+ENEMY_STR.scene]
+		neg
+		ld		[ix+ENEMY_STR.scene],a					;just two scenes!		
+.dont_change_scene:		
+		pop		bc										;(*)		b holds the right value
+		;update scene sprite attrib 
+		ld		a,[ix+ENEMY_STR.scene]
+		bit		7,a				;sign (-1 or 1)
+		jr		z,.update_enemy_scene_attrib
+[2]		inc		b
+.update_enemy_scene_attrib:		
+		ld		a,b
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+4+1],a
+		add		15
+		ld		[iy+8+1],a
+		inc		a
+		ld		[iy+12+1],a
+		
+		;attribs
+		pop		af										; (**) restore paletted attribs
+		ld		[iy+3],a
+		ld		[iy+4+3],a
+		ld		[iy+8+3],a
+		ld		[iy+12+3],a
+		
+		
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,16
+		add		iy,bc					;next two sprites attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+[4]		inc		[hl]					;two sprites more!		
+		
+		jr.		.list_item_processed
+
+
+
+
+
+
 
 
 
@@ -1008,17 +1257,17 @@ update_player_sprites_attribs:
 		
 		;pattern
 		ld		a,[ix+PLAYER_STR.hfacing]
-		ld		b,a								;used later
+		ld		c,a								;used later (***)
 		or		a
 		jr		nz,.check_current_facing
 		;current hfacing is 0 , let's use previous
 		ld		a,[ix+PLAYER_STR.previous_hfacing]
-		ld		b,a								;overwrite invalid b (it was 0 and never should be 0)
+		ld		c,a								;overwrite invalid b (it was 0 and never should be 0)
 .check_current_facing:
 		bit		7,a
 		jr		z,.right
 		;left	
-		ld		a,4
+		ld		a,8
 		jr.		.cont
 .right:
 		xor		a
@@ -1027,8 +1276,38 @@ update_player_sprites_attribs:
 		jr		nz,.going_up
 		;going down
 		add		2
+		jr.		.assign_scene_attribs
 .going_up:
+		ld		b,a					;save for later
+		ld		a,[ix+PLAYER_STR.pack_countdown]
+		or		a		;not active?
+		ld		a,b							;if pack scene is not needed ...
+		jr		z,.assign_scene_attribs		;regular sprites
+		dec		[ix+PLAYER_STR.pack_countdown]
+		;b				still holds current_scene
+		;jetpac scene
+		ld		a,[ix+PLAYER_STR.pack_delay]
+		dec		a
+		jr		nz,.dont_reset_delay
+		ld		a,[ix+PLAYER_STR.pack_scene]
+		neg
+		ld		[ix+PLAYER_STR.pack_scene],a		;change scene
+		ld		a,MAX_PACK_SCENE_DELAY				;reset delay counter
+.dont_reset_delay:
+		ld		[ix+PLAYER_STR.pack_delay],a
+		bit		7,[ix+PLAYER_STR.pack_scene]
+		ld		a,b									;restore current scene
 		
+		;now apply the right scene
+		jr		z,.first_jet_scene
+		;scecond jet scene
+		add		2									;will be +4+2 next instrucction
+.first_jet_scene:
+		add		4									;+4 or +6 depending on the scene
+		;done!!
+		
+		
+.assign_scene_attribs:
 		ld		[iy+1],a
 		inc		a
 		ld		[iy+4+1],a
@@ -1037,11 +1316,11 @@ update_player_sprites_attribs:
 		inc		a
 		ld		[iy+12+1],a
 		
-		ld		[ix+PLAYER_STR.previous_hfacing],b			;save for later
+		ld		[ix+PLAYER_STR.previous_hfacing],c			;save for later (***)
 
 
 		;attribs
-		ld		a,01000000b
+		ld		a,00000000b			;last two bits, palette number
 		ld		[iy+3],a
 		ld		[iy+4+3],a
 		ld		[iy+8+3],a
@@ -1148,6 +1427,73 @@ init_reset_game:
 
 
 
+
+
+
+
+;a - type		0,1,2,3		... right now 0 and 3 are the same
+generate_enemy:
+		push	af
+		
+		ld		hl,list1
+		ld		de,heap1
+		call	add_element_list	
+		;hl block start address or 0xFFFF if not more space
+		;b block number
+		push	hl
+		pop		ix
+		inc		ix			;first byte addressed		
+	
+		pop		af
+		;entity id is heap block id ... it must be unique!
+		;b holds block id
+		ld		[ix+ENEMY_STR.id],b
+		
+		or		ENEMY_0					;we will get ENEMY_0,ENEMY_1,ENEMY_2,ENEMY_3  ...3 will be 0 too
+		ld		[ix+ENEMY_STR.type],a
+
+		ld		a,32
+		ld		[ix+ENEMY_STR.width],a
+		ld		a,30
+		ld		[ix+ENEMY_STR.height],a		
+
+		ld		a,1
+		ld		[ix+ENEMY_STR.scene],a
+
+		;X
+		call	rand
+		;quick fix to avoid >255-32
+		and		11011111b
+		ld		[ix+ENEMY_STR.x],a		
+		bit		7,a
+		push	af
+		and		00000010b		
+		inc		a				;3 or 1						
+		ld		b,a
+		pop		af
+		ld		a,b
+		jr		z,.set_veloc
+		;neg veloc
+		neg	
+		jr.		.set_veloc	
+.set_veloc:		
+		
+		ld		[ix+ENEMY_STR.velocity],a	
+
+		ld		a,#f0							;enemy initial Y coord is always #f0
+		ld		[ix+ENEMY_STR.y],a
+		ld		a,MAX_ENEMY_SCENE_DELAY
+		ld		[ix+ENEMY_STR.scene_delay_change],a
+
+		ret
+
+
+
+
+
+
+
+
 create_random_initial_platform:
 
 		call	create_platform
@@ -1157,6 +1503,7 @@ create_random_initial_platform:
 
 		ld		a,PLATFORM_REGULAR	
 		ld		[ix+PLATFORM_STR.type],a		
+		
 		
 		ret
 
@@ -1880,6 +2227,7 @@ G9K_MODE_TABLE
 
 
 
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; g9klib bits END
 
 
@@ -1918,7 +2266,7 @@ setup_graphic_mode_and_blitter:
 	LD      A,G9K_MODE_P1
     LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
 	LD      D,0										; no interlazed (P1 mode doesn't make sense)
-	ld		e,000001000b                           ; Set pallete for layer b on second pallete
+	ld		e,000001111b                           ; Set pallete for layer b on second pallete
 													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
 	CALL    G9kSetScreenMode	
 	
@@ -1994,6 +2342,21 @@ carga_grafico_g9b:
 
 
 
+
+
+
+set_border_color_to_pitch_black:
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	xor		a
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+	out	[c],a
+	out	[c],a
+	out	[c],a
+
+	ret
 
 
 
@@ -2429,7 +2792,10 @@ tiles_file:
 	incbin		"bin/tiles.G9B"
 planeB_file:
 	incbin		"bin/plane_B.G9B"
-
+pal2_file:
+	incbin		"bin/pal2.bin"
+pal3_file:
+	incbin		"bin/pal3.bin"
 
 	ds	#c000-$
 

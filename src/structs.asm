@@ -26,6 +26,9 @@ movement_counter		byte
 hfacing					byte
 previous_hfacing		byte
 acceleration			byte
+pack_countdown			byte		;pack_animation
+pack_delay				byte		;pack animation delay
+pack_scene				byte		;-1 or 1
 		ENDSTRUCT
 	
 	
@@ -45,6 +48,26 @@ vv						byte
 vcount					byte				;path length counter
 max_vcount				byte
 		ENDSTRUCT
+
+
+
+
+
+		STRUCT ENEMY_STR
+type					byte
+id						byte
+x						byte
+y						byte
+width					byte
+height					byte
+
+velocity				byte			;positive and negative
+scene					byte
+scene_delay_change		byte
+
+		ENDSTRUCT
+
+
 
 
 

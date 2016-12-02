@@ -40,6 +40,8 @@ number_bytes_spat_with_ff_to_send		dw	0
 number_platforms						db	0
 render_sprite			db		0				;0 false, 1 true
 
+last_score_enemy_rendered	dw		0
+
 
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
