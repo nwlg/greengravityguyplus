@@ -29,6 +29,7 @@ acceleration			byte
 pack_countdown			byte		;pack_animation
 pack_delay				byte		;pack animation delay
 pack_scene				byte		;-1 or 1
+jetpac_available		byte		;0 available !=0 cooling down
 		ENDSTRUCT
 	
 	

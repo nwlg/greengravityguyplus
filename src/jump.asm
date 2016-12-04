@@ -143,6 +143,7 @@ main_loop:
 		ld		hl,character_sprites_attribs
 		ld		[current_sprite_attrib_list_pointer],hl
 		
+		call	update_jetpac_available
 		
 		call	setup_shiftdown							;set up shiftdown value
 		call	update_scroll_B
@@ -154,7 +155,7 @@ main_loop:
 		
 		call	move_player
 		call	update_player_sprites_attribs
-
+		
 
 		call 	fix_sprite_attribs
 
@@ -179,6 +180,46 @@ main_loop:
 
 
 
+
+
+update_jetpac_available:
+		ld		ix,pl1
+		ld		a,[ix+PLAYER_STR.jetpac_available]
+		or		a		
+		jr		z,.available
+		;not available at the moment
+		dec		a
+		ld		[ix+PLAYER_STR.jetpac_available],a
+		ld		b,69				;greyed out
+		ld		c,01000000b			;palette
+		jr		.cont
+.available:		
+		ld		b,68				;jetpac on
+		ld		c,0					;palette
+.cont:		
+		;update sprite attribs
+		;it's 1 sprite only
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;Y
+		xor		a
+		ld		[iy],a
+		;X
+		ld		a,255-16
+		ld		[iy+2],a
+		;pattern
+		ld		[iy+1],b
+		;attribs
+		ld		[iy+3],c
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,4
+		add		iy,bc					;next two sprites attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+		inc		[hl]					;one sprite more!
+
+		ret
 
 
 
@@ -214,7 +255,7 @@ setup_shiftdown:
 .maybe_generate_enemy:
 		;check on l reg ... if and with something ...generate it!
 		ld		a,l
-		and		00000111b			;every 64?
+		and		00000001b			;every 64?
 		jr		nz,.dont_generate_enemy
 		call	rand
 		and		00000011b
@@ -435,11 +476,18 @@ check_on_controller_p1:
 
 
 .p1_up:
+		ld		ix,pl1
+		ld		a,[ix+PLAYER_STR.jetpac_available]
+		or		a
+		ret		nz
+		ld		a,MAX_PAC_COOLDOWN
+		ld		[ix+PLAYER_STR.jetpac_available],a					;not available
+		
 		ld		a,[up_key_down]
 		or		a
 		ret		nz
 		;jr.		nz,.cont_after_key_cursor_up
-		ld		ix,pl1
+		
 		ld		a,[SDV]
 		ld		[ix+PLAYER_STR.velocity],a
 		ld		a,1
@@ -710,10 +758,9 @@ update_all_elements_on_list:
 		cp		LIST_NULL
 		jr.		z,.end						;or retz , we will see
 
-
 		ld		ix,heap1
 		call	locate_block_in_heap		
-				
+
 		inc		ix			;skip first byte on block
 		;ix block offset
 		;b  index
@@ -1350,7 +1397,7 @@ init_reset_game:
 		ld		[BSDS],a
 		xor		a
 		
-
+		
 		ld		[number_sprites_used_current],a
 		;ld		a,0
 		ld		[number_sprites_used_prev],a
@@ -1360,10 +1407,12 @@ init_reset_game:
 		ld		[b_cutre_scroll],a
 		ld		[up_key_down],a
 		
+		
 
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
 		ld		[ix+PLAYER_STR.movement_counter],a
+		ld		[ix+PLAYER_STR.jetpac_available],a
 		
 		ld		hl,#ffff
 		ld		[lastHitPlatform],hl		
@@ -1384,6 +1433,7 @@ init_reset_game:
 		ld		a,1
 		ld		[samePlatform],a			;true by default
 		ld		[scroll_B_updated],a
+		
 		
 		;init lists
 		ld		hl,list1
@@ -1462,10 +1512,25 @@ generate_enemy:
 
 		;X
 		call	rand
+		push	af
+		ld		iy,pl1
+		ld		a,[iy+PLAYER_STR.x]
+		cp		128
+		jr.		nc,.big_X
+		;low X
+		pop		af
+		or		10000000b	;enemy X greater or equal than 128
+		jr		.cont		
+.big_X:
+		pop		af
+		and		01111111b	;enemy X smaller than 128	
+.cont:			
 		;quick fix to avoid >255-32
 		and		11011111b
 		ld		[ix+ENEMY_STR.x],a		
-		bit		7,a
+		
+		
+		bit		6,a
 		push	af
 		and		00000010b		
 		inc		a				;3 or 1						
