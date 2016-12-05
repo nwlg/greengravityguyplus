@@ -20,7 +20,7 @@ source_length:			dw	0		; length of source string
 
 
 scroll_B_updated		db	0		;0 false, 1 true
-b_cutre_scroll			ds	0
+b_cutre_scroll			ds	3
 vram_first_pattern_name	dw	0
 
 

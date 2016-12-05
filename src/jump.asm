@@ -125,7 +125,8 @@ BEGIN:
 
 		call	init_reset_game
 		
-
+		;we may sync here 
+		call	clean_sprites
 
 
 main_loop:
@@ -1615,11 +1616,12 @@ init_reset_game:
 		ld		[number_platforms],a
 		ld		[controller_status],a
 		ld		[cycle_counter],a		
-		ld		[b_cutre_scroll],a
+		
 		ld		[up_key_down],a
 		ld		[its_player_dead],a
 		
-		
+		ld		a,#ff
+		ld		[b_cutre_scroll],a
 
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.acceleration],a		
@@ -1631,7 +1633,7 @@ init_reset_game:
 		inc		hl
 		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000		
 		ld		[score],hl
-		ld		hl,255
+		ld		hl,0
 		ld		[b_cutre_scroll+1],hl			
 
 		ld		a,30
@@ -1671,7 +1673,8 @@ init_reset_game:
 		ld		[ix+PLAYER_STR.height],a
 		ld		a,1				;starts facing right
 		ld		[ix+PLAYER_STR.previous_hfacing],a
-		
+		xor		a
+		ld		[ix+PLAYER_STR.jetpac_available],a
 		
 		
 		;init first platforms
@@ -1688,6 +1691,26 @@ init_reset_game:
 		ret
 
 
+
+
+clean_sprites:		
+		ld		e,#3
+		ld		hl,#FE00	;#3fe00 SPAT
+		CALL	G9kSetVramWrite
+
+
+		ld	hl,125*4
+		ld	C,G9K_VRAM
+		
+.loop:
+		ld	a,#ff
+		out	[c],a
+		dec	hl
+		ld	a,h
+		cp	l
+		jr	nz,.loop
+
+		ret
 
 
 
