@@ -41,6 +41,7 @@ number_platforms						db	0
 render_sprite			db		0				;0 false, 1 true
 its_player_dead			db		0			;0 false, 1 true
 enemy_generation_mask	db		0
+falling_counter			db		0
 
 last_score_enemy_rendered	dw		0
 

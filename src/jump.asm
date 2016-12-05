@@ -143,7 +143,10 @@ main_loop:
 		ld		hl,character_sprites_attribs
 		ld		[current_sprite_attrib_list_pointer],hl
 		
+		call	process_dead_scene
 		call	update_jetpac_available
+		
+		
 		
 		call	setup_shiftdown							;set up shiftdown value
 		call	update_scroll_B
@@ -174,6 +177,38 @@ main_loop:
 		
 		
 		jp				main_loop
+
+
+
+
+
+
+process_dead_scene:
+		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
+		;if so triggers the falling down scene
+
+		ld		a,[its_player_dead]
+		or		a
+		ret		z
+		;ok...this guy is dead... Is he already falling?
+		ld		hl,falling_counter
+		dec		[hl]
+		ld		a,[hl]
+		cp		200
+		jr		z,.end
+		
+		ld		hl,[b_cutre_scroll]
+[4]		inc		hl
+		ld		[b_cutre_scroll],hl		
+		
+		ld		a,1
+		ld		[scroll_B_updated],a		
+		ret
+
+.end:
+		jr		$
+		
+
 
 
 
@@ -395,6 +430,10 @@ setup_shiftdown:
 
 
 update_scroll_B:
+		ld		a,[its_player_dead]
+		or		a
+		ret		nz
+		
 		ld		a,[samePlatform]
 		or		a
 		ret		nz
@@ -410,9 +449,22 @@ update_scroll_B:
 		jr		z,.scrollit
 		ret	
 .scrollit:
+
 		ld		hl,[b_cutre_scroll]
 		dec		hl
-		ld		[b_cutre_scroll],hl		
+		ld		a,h
+		and		00000001b						;ATENCION!!! DIFERENCIA CON OPENMSX .... SIN ESTO SE VUELVE LOCO!!!! no pude tener bits que no valgan ... estrictamente de 0-511
+		ld		h,a
+		or		l
+		jr		nz,.no_reset
+		ld		hl,512
+.no_reset:	
+		ld		[b_cutre_scroll],hl
+
+
+		;ld		hl,[b_cutre_scroll]
+		;dec		hl
+		;ld		[b_cutre_scroll],hl		
 		
 		ld		a,1
 		ld		[scroll_B_updated],a
@@ -473,6 +525,10 @@ move_enemy:
 
 
 check_on_controller_p1:
+		ld		a,[its_player_dead]
+		or		a
+		ret		nz						;if dead , controller is not read
+		
 		xor		a
 		call	overrideLR
 		
@@ -554,6 +610,14 @@ overrideLR:
 move_player:
 		ld		ix,pl1
 
+		ld		a,[ix+PLAYER_STR.y]
+		cp		211
+		jr		c,.cont
+		ld		a,212
+		ld		[ix+PLAYER_STR.y],a
+		ret
+
+.cont:
 		ld		a,1
 		ld		[ix+PLAYER_STR.acceleration],a
 		
@@ -663,7 +727,7 @@ checkPlayerBounds:
 		ld		a,[ix+PLAYER_STR.x]
 		cp		255-32
 		jr		nc,.fix_x_to_lower
-		cp		2
+		cp		4
 		jr		c,.fix_x_to_higher
 		;check Y
 		ld		a,[ix+PLAYER_STR.y]
@@ -671,7 +735,7 @@ checkPlayerBounds:
 		jr		c,.fix_y_to_min		
 		
 		ld		a,[ix+PLAYER_STR.y]
-		cp		211-32
+		cp		211
 		jr		nc,.fix_y_to_max
 		ret
 
@@ -682,19 +746,21 @@ checkPlayerBounds:
 		ret
 
 .fix_y_to_max:
-		ld		a,211-32
+		ld		a,212
 		ld		[ix+PLAYER_STR.y],a
 		ret
 
 
 .fix_x_to_higher:
-		ld		a,255-32
+		;ld		a,255-32
+		ld		a,4
 		ld		[ix+PLAYER_STR.x],a
 		ret
 
 
 .fix_x_to_lower:
-		ld		a,4
+		;ld		a,4
+		ld		a,255-32
 		ld		[ix+PLAYER_STR.x],a
 		ret
 
@@ -852,11 +918,13 @@ update_all_elements_on_list:
 		ld		iy,pl1
 		call	checkHitEnemy
 		or		a
-		jr		nz,.end_test
-		jr.	.process_platform_regular
+		jr		nz,.end_because_of_enemy
+		jr.		.process_platform_regular
 	
-.end_test:
-		jr		$
+.end_because_of_enemy:
+		ld	a,DEAD_BECAUSE_OF_ENEMY
+		ld	[its_player_dead],a
+		jr.	.process_platform_regular
 	
 
 ;.process_enemy0:
@@ -975,7 +1043,21 @@ update_all_elements_on_list:
 		add		a,[ix+PLATFORM_STR.y]	;y=y+BSDS
 		ld		[ix+PLATFORM_STR.y],a	;save new Y
 		
+		
+		
 .cont1:	
+
+		;scroll up everything if player is dying
+		ld		a,[falling_counter]
+		or		a
+		jr		z,.cont1_1				;jump if not falling
+		
+		
+		ld		a,[ix+PLATFORM_STR.y]	;y=y+constant
+		sub		8
+		ld		[ix+PLATFORM_STR.y],a	;save new Y
+
+.cont1_1:
 		;if platform moves off bottom of screen
 		;bottom is between 212<y<240 (not inclusive!)
 		ld		a,[ix+PLATFORM_STR.y]
@@ -1273,6 +1355,10 @@ Player this
 		return false;
 */
 checkHitPlatform:
+		ld		a,[its_player_dead]
+		or		a
+		jr		nz,.ret_false
+		
 		ld		a,[iy+PLAYER_STR.x]
 		add		a,PLAYER_COLLISION_X_OFFSET+2
 		add		a,PLAYER_COLLISION_X_WIDTH-4	
@@ -1428,6 +1514,22 @@ update_player_sprites_attribs:
 .right:
 		xor		a
 .cont:
+		;check if dead scene
+		push	af
+		ld		a,[its_player_dead]
+		or		a
+		jr.		z,.its_not_dead_yet
+		;player dying 
+		;b is 0 or 8 here .. should be 64 or 66
+		;so 
+		pop		af		;restore stack
+[2]		sra		a		;/4 -->  0 or 2
+		add		64		;done!
+
+		jr.		.assign_scene_attribs
+		
+.its_not_dead_yet:
+		pop		af
 		bit		7,[ix+PLAYER_STR.velocity]
 		jr		nz,.going_up
 		;going down
