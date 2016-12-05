@@ -1,8 +1,8 @@
 proc update_overlay {} {
 	
 	osd configure barbarian_p1_x -text [peek 0xE02B]
-	osd configure barbarian_p2_x -text [peek 0xE028]
-	osd configure barbarian_p3_x -text [peek 0xE029]
+	osd configure barbarian_p2_x -text [peek 0xE030]
+	osd configure barbarian_p3_x -text [peek 0xE031]
 
 
 	after frame update_overlay

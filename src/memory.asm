@@ -39,6 +39,8 @@ number_sprites_used_prev				db	0
 number_bytes_spat_with_ff_to_send		dw	0
 number_platforms						db	0
 render_sprite			db		0				;0 false, 1 true
+its_player_dead			db		0			;0 false, 1 true
+enemy_generation_mask	db		0
 
 last_score_enemy_rendered	dw		0
 

@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.04 - 22:39:25]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.05 - 11:58:07]
 
 memory.asm
 Errors: 0
@@ -150,42 +150,44 @@ Errors: 0
       39   00:E026  00 00               number_bytes_spat_with_ff_to_send		dw	0
       40   00:E028  00                  number_platforms						db	0
       41   00:E029  00                  render_sprite			db		0				;0 false, 1 true
-      42   00:E02A                      
-      43   00:E02A  00 00               last_score_enemy_rendered	dw		0
+      42   00:E02A  00                  its_player_dead			db		0			;0 false, 1 true
+      43   00:E02B  00                  enemy_generation_mask	db		0
       44   00:E02C                      
-      45   00:E02C                      
-      46   00:E02C  00                  shiftDown				db		0				;0 false, 1 true
-      47   00:E02D  00                  samePlatform			db		0				;0 false, 1 true
-      48   00:E02E  00 00               score					dw		0
-      49   00:E030  00                  creationCounter			db		0
-      50   00:E031  00                  maxCreationCounter		db		0				;threshold ... game difficulty depends on this ... from 30*1 to 30*4
-      51   00:E032  00                  cycle_counter			db		0
-      52   00:E033                      
-      53   00:E033  00                  up_key_down				db		0
-      54   00:E034                      
-      55   00:E034                      
-      56   00:E034  00                  SDV						db		0
-      57   00:E035  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
-      58   00:E036  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
-      59   00:E037                      
-      60   00:E037                      ;acceleration			db		0
-      61   00:E037                      ;velocity				db		0
-      62   00:E037                      ;movement_counter		db		0
-      63   00:E037                      
-      64   00:E037                      
-      65   00:E037                      
-      66   00:E037                      
-      67   00:E037                      
-      68   00:E037                      
-      69   00:E037  00 (16)             player_sprites_attribs				ds	4*4	
-      70   00:E047  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
-      71   00:E22B                      
-      72   00:E22B  00 (15)             list1								ds		MAX_LIST_SIZE,0
-      73   00:E23A                      
-      74   00:E23A  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
-      75   00:E41A                      
-      76   00:E41A                      
-      77   00:E41A                      mem_end:
+      45   00:E02C  00 00               last_score_enemy_rendered	dw		0
+      46   00:E02E                      
+      47   00:E02E                      
+      48   00:E02E  00                  shiftDown				db		0				;0 false, 1 true
+      49   00:E02F  00                  samePlatform			db		0				;0 false, 1 true
+      50   00:E030  00 00               score					dw		0
+      51   00:E032  00                  creationCounter			db		0
+      52   00:E033  00                  maxCreationCounter		db		0				;threshold ... game difficulty depends on this ... from 30*1 to 30*4
+      53   00:E034  00                  cycle_counter			db		0
+      54   00:E035                      
+      55   00:E035  00                  up_key_down				db		0
+      56   00:E036                      
+      57   00:E036                      
+      58   00:E036  00                  SDV						db		0
+      59   00:E037  00                  DSDS					db		0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+      60   00:E038  00                  BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+      61   00:E039                      
+      62   00:E039                      ;acceleration			db		0
+      63   00:E039                      ;velocity				db		0
+      64   00:E039                      ;movement_counter		db		0
+      65   00:E039                      
+      66   00:E039                      
+      67   00:E039                      
+      68   00:E039                      
+      69   00:E039                      
+      70   00:E039                      
+      71   00:E039  00 (16)             player_sprites_attribs				ds	4*4	
+      72   00:E049  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      73   00:E22D                      
+      74   00:E22D  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      75   00:E23C                      
+      76   00:E23C  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      77   00:E41C                      
+      78   00:E41C                      
+      79   00:E41C                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -267,29 +269,31 @@ Errors: 0
 00:0000E026 X number_bytes_spat_with_ff_to_send
 00:0000E028 X number_platforms
 00:0000E029 X render_sprite
-00:0000E02A X last_score_enemy_rendered
-00:0000E02C X shiftDown
-00:0000E02D X samePlatform
-00:0000E02E X score
-00:0000E030 X creationCounter
-00:0000E031 X maxCreationCounter
-00:0000E032 X cycle_counter
-00:0000E033 X up_key_down
-00:0000E034 X SDV
-00:0000E035 X DSDS
-00:0000E036 X BSDS
-00:0000E037 X player_sprites_attribs
-00:0000E047 X character_sprites_attribs
-00:0000E22B X list1
-00:0000E23A X heap1
-00:0000E41A X mem_end
+00:0000E02A X its_player_dead
+00:0000E02B X enemy_generation_mask
+00:0000E02C X last_score_enemy_rendered
+00:0000E02E X shiftDown
+00:0000E02F X samePlatform
+00:0000E030 X score
+00:0000E032 X creationCounter
+00:0000E033 X maxCreationCounter
+00:0000E034 X cycle_counter
+00:0000E035 X up_key_down
+00:0000E036 X SDV
+00:0000E037 X DSDS
+00:0000E038 X BSDS
+00:0000E039 X player_sprites_attribs
+00:0000E049 X character_sprites_attribs
+00:0000E22D X list1
+00:0000E23C X heap1
+00:0000E41C X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 0000041A
+  Org: 0000E000  Size: *  Used: 0000041C
 
    Address   Length Align   Label
-   0000E000    1050         slotvar
+   0000E000    1052         slotvar

@@ -233,11 +233,11 @@ setup_shiftdown:
 		;extra check
 		ld		a,[ix+PLAYER_STR.y]
 		cp		32
-		jr		c,.scroll_emergency_too_high
+		jr.		c,.scroll_emergency_too_high
 
 		ld		a,[ix+PLAYER_STR.velocity]
 		bit		7,a
-		jr		z,.zero_or_positive
+		jr.		z,.zero_or_positive
 .negative:
 		;negative
 		
@@ -253,9 +253,11 @@ setup_shiftdown:
 		jr		z,.dont_generate_enemy			;so last_score_enemy_rendered == score
 		;so 	last_score_enemy_rendered != score
 .maybe_generate_enemy:
+		ld		a,[enemy_generation_mask]
+		ld		b,a								;mask on b
 		;check on l reg ... if and with something ...generate it!
 		ld		a,l
-		and		00000001b			;every 64?
+		and		b;00000001b			;every 64?	;apply mask
 		jr		nz,.dont_generate_enemy
 		call	rand
 		and		00000011b
@@ -318,7 +320,39 @@ setup_shiftdown:
 		ld		hl,[score]
 		inc		hl
 		ld		[score],hl				;inc score		;TODO:temporary code!!
-		ld		a,l
+		
+		ld		a,h
+		or		a
+		ld		a,l						;(******)
+		jr		nz,.carry_on			;mask will never be updated if score is more than 255					
+		cp		250
+		jr		nc,.more_than_250
+		cp		175
+		jr		nc,.more_than_175
+		cp		128
+		jr		nc,.more_than_128	
+		cp		75
+		jr		nc,.more_than_75
+		;don't change mask
+		jr.		.carry_on
+.more_than_250:
+		ld		a,00000000b
+		jr.		.assign_new_mask
+.more_than_175:
+		ld		a,00000001b
+		jr.		.assign_new_mask
+.more_than_128:
+		ld		a,00000011b
+		jr.		.assign_new_mask
+.more_than_75:
+		ld		a,00000111b
+.assign_new_mask:		
+		ld		[enemy_generation_mask],a
+		
+		
+.carry_on:		
+		;(******) USED here ... 
+		;l reg holds the right value
 		and		00000011b
 		;or		a
 		ret		nz
@@ -328,6 +362,8 @@ setup_shiftdown:
 		inc		a
 		ld		[maxCreationCounter],a
 		
+		
+
 
 .skip:
 
@@ -344,7 +380,7 @@ setup_shiftdown:
 .scroll_emergency_too_high
 		xor		a
 		ld		[samePlatform],a
-		jr		.negative
+		jr.		.negative
 
 
 
@@ -812,7 +848,15 @@ update_all_elements_on_list:
 
 .process_enemy:
 		call	move_enemy
+		;ix enemy str
+		ld		iy,pl1
+		call	checkHitEnemy
+		or		a
+		jr		nz,.end_test
 		jr.	.process_platform_regular
+	
+.end_test:
+		jr		$
 	
 
 ;.process_enemy0:
@@ -1268,6 +1312,65 @@ checkHitPlatform:
 
 
 
+;ix - platform struct
+;iy - player struct
+; ret
+;	a - 0 false, 1 true
+;Similar to the previous routine but with several differences
+checkHitEnemy:
+		ld		a,[iy+PLAYER_STR.x]
+		;add		a,[iy+PLAYER_STR.width]				;getX()+getWidth()
+		add		a,PLAYER_COLLISION_X_OFFSET
+		add		a,PLAYER_COLLISION_X_WIDTH
+		ld		c,a
+		ld		a,[ix+ENEMY_STR.x]					
+		add		a,ENEMY_COLLISION_X_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+		;true at the moment
+			
+		ld		a,[ix+ENEMY_STR.x]
+		add		ENEMY_COLLISION_X_OFFSET
+		add		a,ENEMY_COLLISION_X_WIDTH;[ix+ENEMY_STR.width]			;other.getX()+other.getWidth()
+		ld		c,a
+		ld		a,[iy+PLAYER_STR.x]					;getX()
+		add		PLAYER_COLLISION_X_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+
+		ld		a,[iy+PLAYER_STR.y]					
+		add		a,PLAYER_COLLISION_Y_OFFSET
+		add		a,PLAYER_COLLISION_Y_HEIGHT;[iy+PLAYER_STR.height]			;getY()+getHeight()
+		ld		c,a
+		ld		a,[ix+ENEMY_STR.y]				;other.getY()
+		add		ENEMY_COLLISION_Y_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+		
+;THIS BIT IS DIFFERENT TO THE PLATORM COLLISION ROUTINE
+		ld		a,[iy+PLAYER_STR.y]
+		add		PLAYER_COLLISION_Y_OFFSET
+		ld		b,a
+		;add		a,[iy+PLAYER_STR.height]			;getY()+getHeight()
+		;ld		b,a
+		ld		a,[ix+ENEMY_STR.y]
+		add		ENEMY_COLLISION_Y_OFFSET
+		add		a,ENEMY_COLLISION_Y_HEIGHT;[ix+ENEMY_STR.height]			;other.getY()+other.getHeight()
+		cp		b
+		jr		c,.ret_false
+		
+		ld		a,1		;true
+		ret
+		
+.ret_false:
+		xor		a		;false
+		ret
 
 
 
@@ -1406,6 +1509,7 @@ init_reset_game:
 		ld		[cycle_counter],a		
 		ld		[b_cutre_scroll],a
 		ld		[up_key_down],a
+		ld		[its_player_dead],a
 		
 		
 
@@ -1425,6 +1529,9 @@ init_reset_game:
 		ld		a,30
 		ld		[creationCounter],a
 		ld		[maxCreationCounter],a
+		
+		ld		a,INIT_ENEMY_CREATION_MASK
+		ld		[enemy_generation_mask],a
 		
 		;to start falling
 		ld		a,[SDV]
@@ -1544,8 +1651,9 @@ generate_enemy:
 .set_veloc:		
 		
 		ld		[ix+ENEMY_STR.velocity],a	
-
-		ld		a,#f0							;enemy initial Y coord is always #f0
+		call	rand
+		or		#f0
+		;ld		a,#f0							;enemy initial Y coord is always #f0
 		ld		[ix+ENEMY_STR.y],a
 		ld		a,MAX_ENEMY_SCENE_DELAY
 		ld		[ix+ENEMY_STR.scene_delay_change],a
