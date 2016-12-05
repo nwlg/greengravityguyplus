@@ -1274,7 +1274,9 @@ Player this
 */
 checkHitPlatform:
 		ld		a,[iy+PLAYER_STR.x]
-		add		a,[iy+PLAYER_STR.width]				;getX()+getWidth()											
+		add		a,PLAYER_COLLISION_X_OFFSET+2
+		add		a,PLAYER_COLLISION_X_WIDTH-4	
+		;add		a,[iy+PLAYER_STR.width]				;getX()+getWidth()											
 		;ld		b,[ix+PLATFORM_STR.x]				;other.getX()
 		cp		[ix+PLATFORM_STR.x]					;Ab nc cont         ab nc cont   	 aB C out
 		jr		c,.ret_false
@@ -1282,7 +1284,11 @@ checkHitPlatform:
 			
 		ld		a,[ix+PLATFORM_STR.x]
 		add		a,[ix+PLATFORM_STR.width]			;other.getX()+other.getWidth()
-		ld		b,[iy+PLAYER_STR.x]					;getX()
+		ld		c,a
+		ld		a,[iy+PLAYER_STR.x]					;getX()
+		add		a,PLAYER_COLLISION_X_OFFSET+2
+		ld		b,a
+		ld		a,c
 		cp		b
 		jr		c,.ret_false
 
