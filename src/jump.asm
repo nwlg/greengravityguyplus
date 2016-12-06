@@ -62,7 +62,7 @@ BEGIN:
 
 		ei
 		halt	
-		CALL    G9kDisplayEnable
+		CALL    G9kDisplayDisable		
 
 		call	clean_pattern_model_table
 
@@ -119,15 +119,20 @@ BEGIN:
 		ld		c,2
 		call	carga_paleta_g9b	
 
+
+		;we may sync here 
+		call	clean_sprites
+
 		;no more pink borders
 		call	set_border_color_to_pitch_black
 
 
 		call	init_reset_game
 		
-		;we may sync here 
-		call	clean_sprites
 
+
+		CALL    G9kDisplayEnable
+		G9kWaitVsync
 
 main_loop:
 
@@ -185,13 +190,17 @@ main_loop:
 
 
 process_dead_scene:
+
+
 		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
 		;if so triggers the falling down scene
 
 		ld		a,[its_player_dead]
 		or		a
-		ret		z
+		jr		z,.check_if_very_low
 		;ok...this guy is dead... Is he already falling?
+		cp		DEAD_BECAUSE_OF_FALLING
+		jr		z,.end							;die straight away
 		ld		hl,falling_counter
 		dec		[hl]
 		ld		a,[hl]
@@ -207,8 +216,32 @@ process_dead_scene:
 		ret
 
 .end:
-		jr		$
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.restart
+		jr		.end
 		
+
+.restart:
+		pop		af				;reset stack
+		jp		BEGIN
+
+
+
+.check_if_very_low:
+		;if player y very low ...dead!
+		ld		ix,pl1
+		ld		a,[ix+PLAYER_STR.y]
+		cp		212
+		ret		nz
+		ld		a,DEAD_BECAUSE_OF_FALLING
+		ld		[its_player_dead],a
+		ret				;next time wont come here
+
+
+
+
 
 
 
@@ -1675,6 +1708,18 @@ init_reset_game:
 		ld		[ix+PLAYER_STR.previous_hfacing],a
 		xor		a
 		ld		[ix+PLAYER_STR.jetpac_available],a
+		
+		
+		;clean player sprites attribs
+		ld		hl,player_sprites_attribs
+		push	hl
+		pop		de
+		inc		de
+		ld		a,#ff
+		ld		[hl],a
+		ld		bc,4*4
+		ldir
+		
 		
 		
 		;init first platforms
