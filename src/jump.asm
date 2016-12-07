@@ -130,6 +130,15 @@ BEGIN:
 		call	init_reset_game
 		
 
+		ld		hl,score_text
+		call	update_text_on_plane_A
+		ld		hl,#c000
+		call	print_text_on_plane_A
+
+		ld		a,1
+		ld		[update_score_request],a
+		call	check_if_update_score
+
 
 		CALL    G9kDisplayEnable
 		G9kWaitVsync
@@ -145,6 +154,15 @@ main_loop:
 		xor		a
 		ld		[scroll_B_updated],a
 
+		
+		ld		a,[update_score_request]
+		or		a
+		jr		z,.dont_update_score
+		xor		a
+		ld		[update_score_request],a		;remove request
+		ld		hl,#c000+8*2+2
+		call	print_text_on_plane_A
+.dont_update_score:
 
 		ld		hl,character_sprites_attribs
 		ld		[current_sprite_attrib_list_pointer],hl
@@ -167,6 +185,8 @@ main_loop:
 		
 
 		call 	fix_sprite_attribs
+		
+		call	check_if_update_score
 
 		ld		hl,cycle_counter
 		inc		[hl]
@@ -189,8 +209,119 @@ main_loop:
 
 
 
-process_dead_scene:
 
+;updates text_buffer_to_set_on_VRAM with the current score
+check_if_update_score:
+		ld		a,[update_score_request]
+		or		a
+		ret		z
+		
+		;current_score is BCD we need to move it as ASCII
+		ld		ix,current_score
+		ld		iy,text_buffer_to_set_on_VRAM		
+		ld		a,8				;4 tiles, 4 double tiles names
+		ld		[iy],a
+		inc		iy
+	
+		repeat	4
+		ld		[iy+1],#07
+		ld		a,[ix]		
+		add		(#a0-32)+'0'		
+		ld		[iy],a
+[2]		inc		iy
+		inc		ix
+		endrepeat
+		
+		ret
+
+
+
+
+
+;b- value to add
+;c - position  
+add_score:
+	ld a,b
+	ld hl,current_score - 2560
+	ld b,10
+	add hl,bc
+	add (hl)
+	ld (hl),a
+	sub b
+	ret c
+	ld (hl),a
+	inc c
+.add_loop:
+	dec c
+	ret z
+	dec hl		;; You can test the value in C here to determine when to increment lives (eg. ld a,c:cp 2:call z,inc_lives)
+	inc (hl)
+	ld a,(hl)
+	sub b
+	ret nz
+	ld (hl),a
+	jr .add_loop  
+
+
+
+
+
+
+
+
+;hl - text to print on text_buffer_to_set_on_VRAM. text should end with 0
+;updates text_buffer_to_set_on_VRAM with the right tiles names
+update_text_on_plane_A:
+		ld		b,0			;set counter to 0
+		ld		iy,text_buffer_to_set_on_VRAM+1			;pointing to first byte
+.loop:
+		ld		a,[hl]
+		cp		0
+		jr		z,.set_number_of_bytes
+		ld		[iy+1],#07					;first character ' ' is pattern #07a0
+		;32->a0, 33->a1 ...
+		add		(#a0-32)
+		ld		[iy],a
+		inc		hl
+[2]		inc		iy		
+[2]		inc		b
+		jr.		.loop
+
+.set_number_of_bytes:
+		ld		a,b
+		ld		[text_buffer_to_set_on_VRAM],a
+		;done, updated
+		ret
+
+
+
+
+
+
+
+
+;hl - the whole vram address is 7CXXX ... the 7 is gonna be on always, so hl=CXXX
+;			text_buffer_to_set_on_VRAM must be up to date
+print_text_on_plane_A:
+
+		ld		e,#7
+		;ld		hl,#C000
+		CALL	G9kSetVramWrite
+
+		ld		C,G9K_VRAM
+		ld		a,[text_buffer_to_set_on_VRAM]
+		ld		b,a					;number of bytes set
+		ld		hl,text_buffer_to_set_on_VRAM+1		;skip number of bytes 
+		otir		
+
+		ret
+
+
+
+
+
+
+process_dead_scene:
 
 		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
 		;if so triggers the falling down scene
@@ -260,11 +391,11 @@ update_jetpac_available:
 		dec		a
 		ld		[ix+PLAYER_STR.jetpac_available],a
 		ld		b,69				;greyed out
-		ld		c,01000000b			;palette
+		ld		c,01100000b			;palette
 		jr		.cont
 .available:		
 		ld		b,68				;jetpac on
-		ld		c,0					;palette
+		ld		c,00100000b					;palette
 .cont:		
 		;update sprite attribs
 		;it's 1 sprite only
@@ -386,9 +517,16 @@ setup_shiftdown:
 		ld		hl,number_platforms
 		inc		[hl]								;update number of platforms		
 		
+
+        ld		bc,#0103							;score ... 1 points
+        call	add_score		
+		ld		a,1
+		ld		[update_score_request],a
+
 		ld		hl,[score]
 		inc		hl
 		ld		[score],hl				;inc score		;TODO:temporary code!!
+		
 		
 		ld		a,h
 		or		a
@@ -1218,17 +1356,17 @@ update_all_elements_on_list:
 		cp		PLATFORM_LR
 		jr.		z,.set_lr
 		;else UD
-		ld		a,01000000b				;palete bits 7 and 6 pal
+		ld		a,01100000b				;palete bits 7 and 6 pal
 		push	af
 		ld		a,34
 		jr.		.cont		
 .set_regular:
-		ld		a,01000000b				;palete bits 7 and 6 
+		ld		a,01100000b				;palete bits 7 and 6 
 		push	af
 		ld		a,32
 		jr.		.cont		
 .set_lr:
-		ld		a,00000000b				;palete bits 7 and 6 
+		ld		a,00100000b				;palete bits 7 and 6 
 		push	af
 		ld		a,48		
 .cont:
@@ -1290,17 +1428,17 @@ update_all_elements_on_list:
 		cp		ENEMY_2
 		jr.		z,.set_enemy2_base_pattern
 		;else ENEMY 0 or 3
-		ld		a,10000000b
+		ld		a,10100000b
 		push	af								;(**) save sprite attribs byte for later (palette)
 		ld		a,72
 		jr		.cont_enemy_sprite_pattern
 .set_enemy1_base_pattern:
-		ld		a,10000000b
+		ld		a,10100000b
 		push	af								;(**) save sprite attribs byte for later (palette)
 		ld		a,96
 		jr		.cont_enemy_sprite_pattern
 .set_enemy2_base_pattern:
-		ld		a,01000000b
+		ld		a,01100000b
 		push	af								;(**) save sprite attribs byte for later (palette)
 		ld		a,104
 
@@ -1612,7 +1750,7 @@ update_player_sprites_attribs:
 
 
 		;attribs
-		ld		a,00000000b			;last two bits, palette number
+		ld		a,00100000b			;last two bits, palette number
 		ld		[iy+3],a
 		ld		[iy+4+3],a
 		ld		[iy+8+3],a
@@ -1640,15 +1778,15 @@ init_reset_game:
 		ld		[DSDS],a
 		ld		a,4;5
 		ld		[BSDS],a
+		
 		xor		a
-		
-		
 		ld		[number_sprites_used_current],a
 		;ld		a,0
 		ld		[number_sprites_used_prev],a
 		ld		[number_platforms],a
 		ld		[controller_status],a
-		ld		[cycle_counter],a		
+		ld		[cycle_counter],a	
+		ld		[update_score_request],a	
 		
 		ld		[up_key_down],a
 		ld		[its_player_dead],a
@@ -1668,6 +1806,10 @@ init_reset_game:
 		ld		[score],hl
 		ld		hl,0
 		ld		[b_cutre_scroll+1],hl			
+		ld		[current_score],hl
+		ld		[current_score+2],hl
+		
+
 
 		ld		a,30
 		ld		[creationCounter],a
@@ -3119,6 +3261,13 @@ read_joy_0:
 
 
 
+
+enemy_waving_offset_table:
+			db		0,4,2,1,0,-1,-2,-4,#ff
+
+
+score_text:
+		db		"Score",0
 
 
 

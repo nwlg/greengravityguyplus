@@ -35,8 +35,11 @@ up_key_down: equ 0000E039h
 SDV: equ 0000E03Ah
 DSDS: equ 0000E03Bh
 BSDS: equ 0000E03Ch
-player_sprites_attribs: equ 0000E03Dh
-character_sprites_attribs: equ 0000E04Dh
-list1: equ 0000E231h
-heap1: equ 0000E240h
-mem_end: equ 0000E420h
+update_score_request: equ 0000E03Dh
+current_score: equ 0000E03Eh
+text_buffer_to_set_on_VRAM: equ 0000E042h
+player_sprites_attribs: equ 0000E083h
+character_sprites_attribs: equ 0000E093h
+list1: equ 0000E277h
+heap1: equ 0000E286h
+mem_end: equ 0000E466h

@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.07 - 10:02:03]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.07 - 13:44:18]
 
 memory.asm
 Errors: 0
@@ -175,20 +175,22 @@ Errors: 0
       64   00:E03D                      ;velocity				db		0
       65   00:E03D                      ;movement_counter		db		0
       66   00:E03D                      
-      67   00:E03D                      
-      68   00:E03D                      
-      69   00:E03D                      
-      70   00:E03D                      
-      71   00:E03D                      
-      72   00:E03D  00 (16)             player_sprites_attribs				ds	4*4	
-      73   00:E04D  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
-      74   00:E231                      
-      75   00:E231  00 (15)             list1								ds		MAX_LIST_SIZE,0
-      76   00:E240                      
-      77   00:E240  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
-      78   00:E420                      
-      79   00:E420                      
-      80   00:E420                      mem_end:
+      67   00:E03D  00                  update_score_request			db		0		;0 false, 1 true
+      68   00:E03E  00 (4)              current_score					ds		4,0
+      69   00:E042  00 (65)             text_buffer_to_set_on_VRAM		ds		65		;max 32 characters , first byte: number of bytes to send, next bytes: pairs with the right tile number
+      70   00:E083                      
+      71   00:E083                      
+      72   00:E083                      
+      73   00:E083                      
+      74   00:E083  00 (16)             player_sprites_attribs				ds	4*4	
+      75   00:E093  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      76   00:E277                      
+      77   00:E277  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      78   00:E286                      
+      79   00:E286  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      80   00:E466                      
+      81   00:E466                      
+      82   00:E466                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -284,18 +286,21 @@ Errors: 0
 00:0000E03A X SDV
 00:0000E03B X DSDS
 00:0000E03C X BSDS
-00:0000E03D X player_sprites_attribs
-00:0000E04D X character_sprites_attribs
-00:0000E231 X list1
-00:0000E240 X heap1
-00:0000E420 X mem_end
+00:0000E03D X update_score_request
+00:0000E03E X current_score
+00:0000E042 X text_buffer_to_set_on_VRAM
+00:0000E083 X player_sprites_attribs
+00:0000E093 X character_sprites_attribs
+00:0000E277 X list1
+00:0000E286 X heap1
+00:0000E466 X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 00000420
+  Org: 0000E000  Size: *  Used: 00000466
 
    Address   Length Align   Label
-   0000E000    1056         slotvar
+   0000E000    1126         slotvar

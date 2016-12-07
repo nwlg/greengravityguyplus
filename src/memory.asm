@@ -64,7 +64,9 @@ BSDS					db		0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
 ;velocity				db		0
 ;movement_counter		db		0
 
-
+update_score_request			db		0		;0 false, 1 true
+current_score					ds		4,0
+text_buffer_to_set_on_VRAM		ds		65		;max 32 characters , first byte: number of bytes to send, next bytes: pairs with the right tile number
 
 
 
