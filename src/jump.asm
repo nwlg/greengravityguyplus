@@ -117,7 +117,7 @@ BEGIN:
 		call	set_border_color_to_pitch_black
 				
 		call	setup_presentation		
-		call	do_presentation
+		call	do_presentation		
 
 .end:
 		call	update_controllers_status	
@@ -127,6 +127,14 @@ BEGIN:
 		jr		.end
 
 .cont:
+
+		;restore A scroll
+		ld		l,0
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
+		G9kWaitVsync
+
+
 		ld		e,000001111b
 		call	setup_graphic_mode_and_blitter
 		call	setup_nametable
@@ -256,7 +264,8 @@ do_presentation:
 
 		xor		a
 		ld		[number_sprites_used_prev],a
-		ld		[number_bytes_spat_with_ff_to_send],a		
+		ld		hl,0
+		ld		[number_bytes_spat_with_ff_to_send],hl
 		
 
 		;heap1 will store current X as temporary var
@@ -281,6 +290,59 @@ do_presentation:
 
 		pop		bc
 		djnz	.loop_waiting
+		
+		
+		
+		xor		a				;UFO x
+		ld		[heap1+2],a
+			
+		ld		a,2
+		ld		[number_sprites_used_prev],a		
+		;ld		[number_bytes_spat_with_ff_to_send],a			
+		
+		
+		ld		b,39
+.loop_ufo1
+		push	bc
+
+		ld		hl,UFO_scene
+		ld		de,character_sprites_attribs
+		ld		bc,4*2
+		ldir
+		
+		ld		a,[heap1+2]
+		add		6
+		ld		[heap1+2],a
+		ld		b,a
+		ld		a,[character_sprites_attribs+2]
+		add		b
+		ld		[character_sprites_attribs+2],a
+		add		16
+		ld		[character_sprites_attribs+2+4],a
+
+		call	render_sprites
+		
+		ld		b,5
+.loop_delay_ufo
+		G9kWaitVsync
+		djnz		.loop_delay_ufo
+
+		pop		bc
+		djnz	.loop_ufo1
+		
+		
+		xor		a
+		ld		[number_sprites_used_prev],a
+		ld		hl,4*2
+		ld		[number_bytes_spat_with_ff_to_send],hl
+		
+		
+		ld		hl,character_sprites_attribs
+		ld		a,#ff
+		ld		[hl],a
+		ld		de,character_sprites_attribs+1
+		ld		bc,7
+		ldir
 		
 
 
@@ -407,6 +469,18 @@ do_presentation:
 
 		ld		l,0
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWaitVsync
+
+		ld		l,#40
+		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
+		ld		l,#FF
+.logo_scroll_loop2:
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWaitVsync
+		dec		l
+		ld		a,l
+		cp		#d0
+		jr		nz,.logo_scroll_loop2
 
 		ret
 
@@ -506,7 +580,8 @@ green_guy_flying_scene1:
 		db		BASE_Y,4+2,0,0,  BASE_Y,5+2,16,0,  BASE_Y+16,4+16+2,0,0,  BASE_Y+16,5+16+2,16,0
 
 
-
+UFO_scene:
+		db		0,84,0,0, 0,85,16,0
 
 
 
