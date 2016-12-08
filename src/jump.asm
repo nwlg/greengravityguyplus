@@ -68,9 +68,6 @@ BEGIN:
 		call	clean_pattern_model_table
 
 
-		call	setup_nametable
-
-
 		;LD	A,18
 		;OUT	(G9K_REG_SELECT),A
 		;ld		a,1								;visible page
@@ -115,9 +112,24 @@ BEGIN:
 		
 		
 		
-		
+
+		;no more pink borders
+		call	set_border_color_to_pitch_black
+				
 		call	setup_presentation		
-		
+		call	do_presentation
+
+.end:
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.cont
+		jr		.end
+
+.cont:
+		ld		e,000001111b
+		call	setup_graphic_mode_and_blitter
+		call	setup_nametable
 		
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		;palette 0 , sprites 0
@@ -132,7 +144,12 @@ BEGIN:
 		ld		a,16
 		ld		hl,pal3_file			;palette start
 		ld		c,2
-		call	carga_paleta_g9b	
+		call	carga_paleta_g9b			
+		
+		ld		a,16
+		ld		hl,planeB_file+#10			;palette start
+		ld		c,3
+		call	carga_paleta_g9b		
 
 
 		;we may sync here 
@@ -228,6 +245,268 @@ main_loop:
 
 
 
+do_presentation:
+;el tio esperando como 3 sg o asi cambio de escena cada 0.5 sg
+
+		;hide logo
+		ld		l,#60
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		ld		h,#39
+		G9kWriteReg	G9K_SCROLL_HIGH_X,h
+
+		xor		a
+		ld		[number_sprites_used_prev],a
+		ld		[number_bytes_spat_with_ff_to_send],a		
+		
+
+		;heap1 will store current X as temporary var
+		ld		a,16
+		ld		[heap1],a
+		
+
+
+		ld		b,4
+.loop_waiting:
+		push	bc
+		
+		;wait 0
+		ld		hl,green_guy_standingup_scene0
+		ld		b,1*30
+		call	update_presentation_scene
+		
+		;wait 1
+		ld		hl,green_guy_standingup_scene1
+		ld		b,1*30
+		call	update_presentation_scene
+
+		pop		bc
+		djnz	.loop_waiting
+		
+
+
+;walking
+		ld		b,8
+.loop_walking:		
+		push	bc
+
+		ld		a,[heap1]
+		add		6
+		ld		[heap1],a
+		
+		;walking 0
+		ld		hl,green_guy_walking_scene0
+		ld		b,1*8
+		call	update_presentation_scene
+
+
+		ld		a,[heap1]
+		add		6
+		ld		[heap1],a
+
+
+		;walking 1
+		ld		hl,green_guy_walking_scene1
+		ld		b,1*8
+		call	update_presentation_scene
+
+
+		ld		a,[heap1]
+		add		6
+		ld		[heap1],a
+
+
+		;walking 2
+		ld		hl,green_guy_walking_scene2
+		ld		b,1*8
+		call	update_presentation_scene
+
+
+		ld		a,[heap1]
+		add		6
+		ld		[heap1],a
+
+
+		;walking 3
+		ld		hl,green_guy_walking_scene3
+		ld		b,1*8
+		call	update_presentation_scene
+
+		pop		bc
+		djnz	.loop_walking
+
+
+
+;flying!
+		ld		b,3
+		ld		a,-2
+		ld		[heap1+1],a
+.loop_flying:
+		push	bc
+
+		ld		hl,green_guy_flying_scene0
+		ld		de,player_sprites_attribs
+		ld		bc,4*4
+		ldir	
+		
+		ld		a,[heap1+1]
+		add		a,a
+		ld		[heap1+1],a
+		call	update_y_coord_for_animation	
+		ld		a,[heap1]
+		add		4
+		ld		[heap1],a		
+		call	update_x_coord_for_animation	
+		call	render_sprites
+
+		ld		b,10
+.loop_1
+		G9kWaitVsync
+		djnz		.loop_1
+				
+
+		ld		hl,green_guy_flying_scene1
+		ld		de,player_sprites_attribs
+		ld		bc,4*4
+		ldir	
+
+
+		ld		a,[heap1+1]
+		add		a,a
+		ld		[heap1+1],a
+		call	update_y_coord_for_animation	
+		ld		a,[heap1]
+		add		4
+		ld		[heap1],a		
+		call	update_x_coord_for_animation	
+		call	render_sprites
+
+		ld		b,10
+.loop_2
+		G9kWaitVsync
+		djnz		.loop_2
+
+		
+		pop		bc
+		djnz	.loop_flying
+
+
+		
+		call	clean_sprites	
+		G9kWaitVsync
+
+		;show logo
+		ld		l,#6f
+		;ld		h,0
+.logo_scroll_loop:
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		;G9kWriteReg	G9K_SCROLL_HIGH_X,h
+		G9kWaitVsync
+		dec		l
+		
+		jr		nz,.logo_scroll_loop
+
+		ld		l,0
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+
+		ret
+
+
+
+
+
+;a - delta y
+update_y_coord_for_animation:
+		ld		ix,player_sprites_attribs
+		ld		b,a
+		ld		a,[ix]			;x
+		add		b
+		ld		[ix],a
+		ld		a,[ix+4]			;x
+		add		b
+		ld		[ix+4],a
+		ld		a,[ix+8]			;x
+		add		b
+		ld		[ix+8],a
+		ld		a,[ix+12]			;x
+		add		b
+		ld		[ix+12],a
+		ret
+
+
+
+update_x_coord_for_animation:
+		ld		ix,player_sprites_attribs
+		ld		a,[heap1]
+		ld		b,a
+		ld		a,[ix+2]			;x
+		add		b
+		ld		[ix+2],a
+		ld		a,[ix+2+4]			;x
+		add		b
+		ld		[ix+2+4],a
+		ld		a,[ix+2+8]			;x
+		add		b
+		ld		[ix+2+8],a
+		ld		a,[ix+2+12]			;x
+		add		b
+		ld		[ix+2+12],a
+		ret
+
+
+
+
+
+
+;b - delay
+;hl- scene
+update_presentation_scene:
+		push	bc
+		;ld		hl,green_guy_walking_scene3
+		ld		de,player_sprites_attribs
+		ld		bc,4*4
+		ldir	
+		
+		call	update_x_coord_for_animation	
+		call	render_sprites
+
+		pop		bc
+		;ld		b,1*10
+.loop
+		G9kWaitVsync
+		djnz		.loop
+
+		ret
+
+
+
+
+
+BASE_Y		equ		132
+
+
+
+;Will be copied to RAM because of X update
+green_guy_standingup_scene0:
+		db		BASE_Y,36,0,0,  BASE_Y,37,16,0,  BASE_Y+16,36+16,0,0,  BASE_Y+16,37+16,16,0
+green_guy_standingup_scene1:
+		db		BASE_Y,36+2,0,0,  BASE_Y,37+2,16,0,  BASE_Y+16,36+16+2,0,0,  BASE_Y+16,37+16+2,16,0
+		
+green_guy_walking_scene0:
+		db		BASE_Y,36+4,0,0,  BASE_Y,37+4,16,0,  BASE_Y+16,36+16+4,0,0,  BASE_Y+16,37+16+4,16,0
+green_guy_walking_scene1:
+		db		BASE_Y,36+4+2,0,0,  BASE_Y,37+4+2,16,0,  BASE_Y+16,36+16+4+2,0,0,  BASE_Y+16,37+16+4+2,16,0
+green_guy_walking_scene2:
+		db		BASE_Y,36+4+4,0,0,  BASE_Y,37+4+4,16,0,  BASE_Y+16,36+16+4+4,0,0,  BASE_Y+16,37+16+4+4,16,0
+green_guy_walking_scene3:
+		db		BASE_Y,36+4+6,0,0,  BASE_Y,37+4+6,16,0,  BASE_Y+16,36+16+4+6,0,0,  BASE_Y+16,37+16+4+6,16,0
+
+green_guy_flying_scene0:
+		db		BASE_Y,4,0,0,  BASE_Y,5,16,0,  BASE_Y+16,4+16,0,0,  BASE_Y+16,5+16,16,0
+green_guy_flying_scene1:
+		db		BASE_Y,4+2,0,0,  BASE_Y,5+2,16,0,  BASE_Y+16,4+16+2,0,0,  BASE_Y+16,5+16+2,16,0
+
+
+
 
 
 
@@ -270,10 +549,10 @@ setup_presentation:
 		call	write_gamelogo_on_Aplane
 
 
+		call	clean_sprites	
+		G9kWaitVsync
 
 		CALL    G9kDisplayEnable
-
-		jr		$
 
 		ret
 
@@ -1105,7 +1384,7 @@ checkPlayerBounds:
 
 
 
-
+;number_sprites_used_prev and number_bytes_spat_with_ff_to_send must be up to date
 render_sprites:
 
 		ld		e,#3
