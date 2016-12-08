@@ -58,6 +58,7 @@ BEGIN:
 
 		CALL    G9kReset
 
+		ld		e,000001111b
 		call	setup_graphic_mode_and_blitter
 
 		ei
@@ -65,6 +66,7 @@ BEGIN:
 		CALL    G9kDisplayDisable		
 
 		call	clean_pattern_model_table
+
 
 		call	setup_nametable
 
@@ -82,15 +84,21 @@ BEGIN:
 		;call	carga_grafico_g9b
 	
 	
-;;;;;;;;;;;;;;;;;;;;;;;planeB
+;;;;;;;;;;;;;;;;;;;;;;;planeB , game
 		ld		iyl,4
 		ld		de,#0000
 		ld		a,3		;Palette pointer
 		ld		ix,planeB_file
 		call	carga_grafico_g9b
 	
+;;;;;;;;;;;;;;;;;;;;;;;planeB background , presentation
+		ld		iyl,5
+		ld		de,#0000
+		ld		a,3		;Palette pointer
+		ld		ix,title_background_B_file
+		call	carga_grafico_g9b
 
-	
+
 	
 ;;;;;;;;;;;;;;;;;;;;;;;;sprites	
 	
@@ -104,6 +112,13 @@ BEGIN:
 		ld		a,0		;Palette pointer
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
+		
+		
+		
+		
+		call	setup_presentation		
+		
+		
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		;palette 0 , sprites 0
 		;palette 1,  sprites 1
@@ -203,6 +218,154 @@ main_loop:
 		
 		
 		jp				main_loop
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+;from #50000 B plane background tiles
+;sprites already loaded with game logo from #8000
+setup_presentation:
+		;setup pals
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+		;palette 0 , sprites 0			;fixed during the whole game
+		;palette 1,  sprites 1
+		;palette 2,  sprites 2
+		;palette 3,  plane A & B 3		
+
+
+		ld		e,000001101b						;plane A palette 1, Plane B palette 3 (main sprites always palette 0 during the game)
+		call	setup_graphic_mode_and_blitter
+		
+		;LOGO palette (plane A)
+		ld		a,16
+		ld		hl,pal_title_logo_file			;palette start
+		ld		c,1
+		call	carga_paleta_g9b	
+		
+		;background palette (plane B)
+		ld		a,16
+		ld		hl,title_background_B_file+#10			;palette start
+		ld		c,3
+		call	carga_paleta_g9b	
+
+		;setup tiles on PNT (A & B)
+		
+		;first B plane
+		;[vram_first_pattern_name] - first pattern name	
+		ld		hl,2048
+		ld		[vram_first_pattern_name],hl
+		call	setup_nametable_Bplane
+
+		call	clean_A_name_table
+		call	write_gamelogo_on_Aplane
+
+
+
+		CALL    G9kDisplayEnable
+
+		jr		$
+
+		ret
+
+
+
+
+
+;with tile 0
+clean_A_name_table:
+		ld		e,#7
+		ld		hl,#c000			
+		CALL	G9kSetVramWrite
+
+		ld		de,#2000
+
+		LD		C,G9K_VRAM	
+.loop:
+		xor		a
+		out		[c],a
+		dec		de
+		ld		a,d
+		or		e
+		jr		nz,.loop
+
+		ret
+
+
+
+
+
+
+write_gamelogo_on_Aplane:
+;those tiles where loaded with the sprite image, but we are not going to use them as sprites. It will be a bunch of tiles, easier to scroll
+;tile Y=18 to 28 (10 rows) , width 20 tiles (from 0 to 19)
+;sprites pic is loaded at #8000 on the VRAM so, first tile there is 1024 
+;18*32 tiles per row = 576 
+;1024+576=1600 it's the first tile for this big square
+
+		ld		e,#7
+		ld		hl,#c000			
+		push	hl
+		CALL	G9kSetVramWrite
+
+		;LD		C,G9K_VRAM	
+		ld		hl,#640
+
+		ld		b,11				;rows
+.row_loop:
+		push	bc
+		ld		b,20				;tiles per row		
+		LD		C,G9K_VRAM	
+.loop:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop
+
+		ld		d,0
+		ld		e,32-20			
+		add		hl,de
+		ld		[vram_first_pattern_name],hl
+
+		pop		bc
+
+		pop		hl
+		ld		d,0
+		ld		e,32*2*2 ;(2 bytes per tile and right side plane *2) = #80
+		add		hl,de
+		
+		ld		e,#7
+		;ld		hl,#c000			
+		CALL	G9kSetVramWrite
+
+		push	hl
+
+
+		ld		hl,[vram_first_pattern_name]	;next tile number
+
+		djnz	.row_loop
+
+
+
+		pop		hl		;leave stack ok
+
+		ret
+
+
+
+
 
 
 
@@ -2384,6 +2547,60 @@ setup_nametable_Aplane:
 		
 		
 		
+;[vram_first_pattern_name] - first pattern name	
+setup_nametable_Bplane:
+		
+		ld		e,#7
+		ld		hl,#e000			;form #c000 to #d000
+		CALL	G9kSetVramWrite	
+		push	hl					;(**)
+		
+		ld		b,32
+		
+		ld		hl,[vram_first_pattern_name]
+		LD		C,G9K_VRAM		
+.loop:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop
+		
+		pop		de
+		push	hl				;current counter (*)
+		ld		hl,128;32*2
+		
+		add		hl,de				
+		ld		e,#7		
+		CALL	G9kSetVramWrite	
+
+		push	hl
+		pop		de			;save on de for a while
+
+		pop		hl		;continuamos  (*)
+		push	de		;save for next row (**)
+		
+		ld		b,32
+		LD		C,G9K_VRAM		
+		
+		ld		a,d
+		cp		#00
+		jr		nz,.loop
+		ld		a,e
+		or		a
+		jr		z,.fin
+		jr		.loop
+
+.fin:
+		pop		hl			;(**)
+		ret		
+		
+		
+		
+		
+		
 		
 		
 		
@@ -2751,13 +2968,13 @@ switch_txt:
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-
+;e - ;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
 setup_graphic_mode_and_blitter:
 
 	LD      A,G9K_MODE_P1
     LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
 	LD      D,0										; no interlazed (P1 mode doesn't make sense)
-	ld		e,000001111b                           ; Set pallete for layer b on second pallete
+	;ld		e,000001111b                           ; Set pallete for layer b on second pallete
 													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
 	CALL    G9kSetScreenMode	
 	
@@ -3286,14 +3503,16 @@ random_file:
 	incbin	"bin/randomnumbers.bin"
 sprites_file:
 	incbin		"bin/sprites.G9B"
-tiles_file:
-	incbin		"bin/tiles.G9B"
+title_background_B_file:
+	incbin		"bin/title_background.G9B"
 planeB_file:
 	incbin		"bin/plane_B.G9B"
 pal2_file:
 	incbin		"bin/pal2.bin"
 pal3_file:
 	incbin		"bin/pal3.bin"
+pal_title_logo_file:
+	incbin		"bin/title_logo_pal.bin"
 
 	ds	#c000-$
 
