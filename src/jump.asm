@@ -40,6 +40,7 @@ BEGIN:
 		ld		[CLIKSW],a
 		
 		
+		
 		;screen 0
 		ld		a,0
 		call	#5f
@@ -50,7 +51,11 @@ BEGIN:
 		ld		hl,0
 		call	#56
 		
-		
+
+
+
+
+	
 		
 		CALL    G9kDetect
 		call    nz,v9990_no_detetected
@@ -64,6 +69,15 @@ BEGIN:
 		ei
 		halt	
 		CALL    G9kDisplayDisable		
+
+
+
+
+		
+
+
+		;;;;;;;;;;;;;;;;;;;;;;;;;;call	start_v9990_ints_stop_vdp_ints
+
 
 		call	clean_pattern_model_table
 
@@ -80,25 +94,26 @@ BEGIN:
 		;ld		ix,tiles_file
 		;call	carga_grafico_g9b
 	
-	
+	di
 ;;;;;;;;;;;;;;;;;;;;;;;planeB , game
 		ld		iyl,4
 		ld		de,#0000
 		ld		a,3		;Palette pointer
 		ld		ix,planeB_file
 		call	carga_grafico_g9b
-	
+	ei
+	di
 ;;;;;;;;;;;;;;;;;;;;;;;planeB background , presentation
 		ld		iyl,5
 		ld		de,#0000
 		ld		a,3		;Palette pointer
 		ld		ix,title_background_B_file
 		call	carga_grafico_g9b
-
+	ei
 
 	
 ;;;;;;;;;;;;;;;;;;;;;;;;sprites	
-	
+	di
 		G9kWriteReg G9K_PAT_GEN_TABLE,#02		;P1 sprite generator table at #8000
 
 		call	G9kSpritesEnable
@@ -109,16 +124,19 @@ BEGIN:
 		ld		a,0		;Palette pointer
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
-		
+	ei	
 		
 		
 
 		;no more pink borders
 		call	set_border_color_to_pitch_black
-				
-		call	setup_presentation		
-		call	do_presentation		
 
+		di
+		call	setup_presentation		
+		ei
+		di
+		call	do_presentation		
+		ei
 .end:
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
@@ -127,18 +145,19 @@ BEGIN:
 		jr		.end
 
 .cont:
-
+		di
 		;restore A scroll
 		ld		l,0
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
 		G9kWaitVsync
-
+		ei
 
 		ld		e,000001111b
 		call	setup_graphic_mode_and_blitter
+		di
 		call	setup_nametable
-		
+		di
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		;palette 0 , sprites 0
 		;palette 1,  sprites 1
@@ -159,22 +178,22 @@ BEGIN:
 		ld		c,3
 		call	carga_paleta_g9b		
 
-
+	di
 		;we may sync here 
 		call	clean_sprites
-
+	ei
 		;no more pink borders
 		call	set_border_color_to_pitch_black
 
-
+	
 		call	init_reset_game
 		
-
+	di
 		ld		hl,score_text
 		call	update_text_on_plane_A
 		ld		hl,#c000
 		call	print_text_on_plane_A
-
+	ei
 		ld		a,1
 		ld		[update_score_request],a
 		call	check_if_update_score
@@ -183,14 +202,48 @@ BEGIN:
 		CALL    G9kDisplayEnable
 		G9kWaitVsync
 
-main_loop:
 
-		call	render_sprites	
+		di
+
+
+		;--- place replayer on hook
+		ld	a,0xc3
+		ld	hl,isr
+		ld	(0xFD9A),a
+		ld	(0xFD9B),hl	
+		
+		;--- initialise replayer
+		call	replay_init
+		;call	ttsfx_init
+
+
+		;--- initialise demo song
+		ld	hl,demo_song
+		call	replay_loadsong
+
+		ei
+
+
+		call	start_v9990_ints_stop_vdp_ints
+
+
+
+main_loop:
+		
+		
 		ld		a,[scroll_B_updated]
 		or		a
 		jr		z,.no_scroll_b
+	di
 		call	do_scroll_B_plane
+	ei
 .no_scroll_b:
+
+	di
+		call	render_sprites	
+	ei
+
+
 		xor		a
 		ld		[scroll_B_updated],a
 
@@ -200,8 +253,10 @@ main_loop:
 		jr		z,.dont_update_score
 		xor		a
 		ld		[update_score_request],a		;remove request
-		ld		hl,#c000+8*2+2
+	di
+		ld		hl,#c000+8*2+2		
 		call	print_text_on_plane_A
+	ei
 .dont_update_score:
 
 		ld		hl,character_sprites_attribs
@@ -233,16 +288,73 @@ main_loop:
 		
 		
 		
+
+
 		ld		b,DELAY
 .delay_loop:
+		ei
 		push	bc
 
-		G9kWaitVsync
+		
+.loop_int:
+		ld		a,[int_flag]
+		or		a
+		jr		nz,.loop_int
+
+		di
+		ld		a,1
+		ei
+		ld		[int_flag],a
+
+		di
+
+
+
+		;G9kWaitVsync
+		IN      A,(G9K_STATUS)
+		AND     A,G9K_STATUS_VR
+		JR	Z,$-4			
+
 		pop		bc
 		djnz	.delay_loop
+
 		
-		
+				
 		jp				main_loop
+
+
+
+
+
+
+
+
+isr:
+	in	a,(0x99)
+	
+	in		a,[#66]
+	and		7
+	out		[#66],a
+		
+	bit		0,a
+	jr.		z,.no_update		
+		
+	xor		a
+	ld		[int_flag],a		
+	
+	call	replay_route		; first outout data
+	call	replay_play			; calculate next output	
+	;call	ttsfx_play
+	
+.no_update:
+	
+	ret
+
+
+
+
+
+
 
 
 
@@ -3833,6 +3945,26 @@ read_joy_0:
 
 
 
+
+
+start_v9990_ints_stop_vdp_ints:
+	di
+	G9kWriteReg	G9K_INT_ENABLE,1			;activate v9990 interrupts!
+	;y aqui desactivamos las interrupciones del vdp del MSX (ya no nos importa que fuese a 50Hz o 60Hz)
+	ld	a,[RG1SAV]
+	and	11011111b					;disables interrupt
+	ld	[RG1SAV],a
+	out	(#99),a
+	ld	A,1+128
+	ei
+	out	(#99),a	
+	ret
+
+
+
+
+
+
 enemy_waving_offset_table:
 			db		0,4,2,1,0,-1,-2,-4,#ff
 
@@ -3848,6 +3980,12 @@ score_text:
 	include		"lists.asm"
 
 
+	include	"./music/ttreplay.asm"
+	include	"./music/ttreplayDAT.asm"
+	;include	"./music/ttsfxplay.asm"
+
+demo_song:
+	include	"./music/demosong.asm"
 
 
 

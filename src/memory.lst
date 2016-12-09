@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.08 - 18:12:13]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.09 - 02:16:15]
 
 memory.asm
 Errors: 0
@@ -180,17 +180,191 @@ Errors: 0
       69   00:E042  00 (65)             text_buffer_to_set_on_VRAM		ds		65		;max 32 characters , first byte: number of bytes to send, next bytes: pairs with the right tile number
       70   00:E083                      
       71   00:E083                      
-      72   00:E083                      
-      73   00:E083                      
-      74   00:E083  00 (16)             player_sprites_attribs				ds	4*4	
-      75   00:E093  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
-      76   00:E277                      
-      77   00:E277  00 (15)             list1								ds		MAX_LIST_SIZE,0
-      78   00:E286                      
-      79   00:E286  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
-      80   00:E466                      
-      81   00:E466                      
-      82   00:E466                      mem_end:
+      72   00:E083  00                  int_flag						db		0
+      73   00:E084                      
+      74   00:E084  00 (16)             player_sprites_attribs				ds	4*4	
+      75   00:E094  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+      76   00:E278                      
+      77   00:E278                      
+      78   00:E278  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      79   00:E287                      
+      80   00:E287  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+      81   00:E467                      
+      82   00:E467                      
+      83   00:E467                      
+      84   00:E467                      ;-------------------------------------------------------------------
+      85   00:E467                      ;TTReplayer
+      86   00:E467                      ;================================
+      87   00:E467                      ; The new replayer.
+      88   00:E467                      ;
+      89   00:E467                      ; Persistent RAM unswappable
+      90   00:E467                      ;
+      91   00:E467                      ;================================
+      92   00:E467                      
+      93   00:E467  (00:FFFFFFEF)       TRACK_Instrument		equ 0-17
+      94   00:E467  (00:FFFFFFF0)       TRACK_Command		equ 1-17
+      95   00:E467  (00:FFFFFFF1)       TRACK_MacroPointer	equ 2-17
+      96   00:E467  (00:FFFFFFF3)       TRACK_MacroStart		equ 4-17
+      97   00:E467  (00:FFFFFFF5)       TRACK_MacroRestart 	equ 6-17		; no longer needed
+      98   00:E467  (00:FFFFFFF6)       TRACK_Note			equ 7-17
+      99   00:E467  (00:FFFFFFF7)       TRACK_Volume		equ 8-17
+     100   00:E467  (00:FFFFFFF8)       TRACK_Waveform		equ 9-17
+     101   00:E467  (00:FFFFFFF9)       TRACK_Flags			equ 10-17
+     102   00:E467                      	; 0 = note trigger
+     103   00:E467                      	; 1 = note active
+     104   00:E467                      	; 4 = morph active		;-< for SCC when 1 then waveform is following morph buffer
+     105   00:E467                      	; 3 = command trigger
+     106   00:E467                      	; 2 = envelope trigger
+     107   00:E467                      	; 5 = instrument trigger
+     108   00:E467                      	; 6 = waveform trigger
+     109   00:E467                      	; 7 = PSG/SCC
+     110   00:E467  (00:FFFFFFFA)       TRACK_empty			equ 11-17		; needed for pushing 0 at note start
+     111   00:E467  (00:FFFFFFFB)       TRACK_ToneAdd		equ 12-17		; reset after note set
+     112   00:E467  (00:FFFFFFFD)       TRACK_VolumeAdd		equ 14-17		; reset after note set
+     113   00:E467  (00:FFFFFFFE)       TRACK_Noise			equ 15-17		; reset after note set
+     114   00:E467  (00:FFFFFFFF)       TRACK_cmd_VolumeAdd	equ 16-17		; reset after note set
+     115   00:E467  (00:0000)           TRACK_cmd_ToneSlideAdd	equ 17-17		; reset after note set
+     116   00:E467  (00:0002)           TRACK_cmd_ToneAdd		equ 19-17		; reset after note set
+     117   00:E467                      
+     118   00:E467  (00:0004)           TRACK_cmd_detune		equ 21-17
+     119   00:E467  (00:0005)           TRACK_cmd_0			equ 22-17
+     120   00:E467  (00:0006)           TRACK_cmd_1			equ 23-17
+     121   00:E467  (00:0007)           TRACK_cmd_2			equ 24-17
+     122   00:E467  (00:0008)           TRACK_cmd_3			equ 25-17
+     123   00:E467  (00:0009)           TRACK_cmd_4_depth		equ 26-17
+     124   00:E467  (00:000A)           TRACK_cmd_4_step		equ 27-17
+     125   00:E467  (00:000B)           TRACK_cmd_NoteAdd		equ 28-17		;x reset after note set
+     126   00:E467  (00:000C)           TRACK_cmd_A			equ 29-17		
+     127   00:E467  (00:000D)           TRACK_cmd_B			equ 30-17		
+     128   00:E467  (00:000E)           TRACK_cmd_E			equ 31-17
+     129   00:E467  (00:000F)           TRACK_Timer			equ 32-17		; used for timing by all cmd's
+     130   00:E467  (00:0010)           TRACK_Step			equ 33-17		; only for VIBRATO???
+     131   00:E467  (00:0011)           TRACK_Delay			equ 34-17		; rows to wait till next data
+     132   00:E467  (00:0012)           TRACK_Retrig		equ 35-17		; rows to retrigger command
+     133   00:E467  (00:0013)           TRACK_prevDelay		equ 36-17
+     134   00:E467  (00:0014)           TRACK_cmd_A_add		equ 37-17	;<< Still in use???
+     135   00:E467                      
+     136   00:E467  (00:0026)           TRACK_REC_SIZE		equ 38
+     137   00:E467                      
+     138   00:E467                      
+     139   00:E467  (00:0000)           B_TRGNOT			equ 0			; note trigger
+     140   00:E467  (00:0001)           B_ACTNOT			equ 1			; note active
+     141   00:E467  (00:0002)           B_TRGENV			equ 2			; envelope trigger
+     142   00:E467  (00:0003)           B_TRGCMD			equ 3			; command active
+     143   00:E467  (00:0004)           B_ACTMOR			equ 4			; morph active
+     144   00:E467  (00:0005)           B_TRGINS			equ 5			; instrument trigger
+     145   00:E467  (00:0006)           B_TRGWAV			equ 6			; waveform trigger
+     146   00:E467  (00:0007)           B_PSGSCC			equ 7			; chip type (PSG or SCC)
+     147   00:E467                      
+     148   00:E467                      
+     149   00:E467  00 (2)              _SP_Storage			ds 2			; to store the SP
+     150   00:E469                      
+     151   00:E469  00 (1)              replay_trigger		ds 1			; trigger byte.
+     152   00:E46A  00 (2)              replay_mainPSGvol		ds 2			; volume mixer for PSG SCC balance
+     153   00:E46C  00 (2)              replay_mainSCCvol		ds 2			; volume mixer for PSG SCC balance
+     154   00:E46E                      ;replay_songbase:		ds 2			; pointer to song data
+     155   00:E46E  00 (2)              replay_wavebase:		ds 2			; pointer to waveform data
+     156   00:E470  00 (2)              replay_insbase:		ds 2			; pointer to instrument data
+     157   00:E472  00 (2)              replay_orderpointer:	ds 2			; pointer to the order track list pointers
+     158   00:E474                      
+     159   00:E474  00 (1)              replay_speed 		ds 1			; speed to replay (get from song)
+     160   00:E475  00 (1)              replay_speed_subtimer 	ds 1			; counter for finer speed
+     161   00:E476  00 (1)              replay_speed_timer 	ds 1 			; counter for speed
+     162   00:E477  00 (1)              replay_mode 		ds 1			; Replayer status
+     163   00:E478                      ; mode 0  = no sound output
+     164   00:E478                      ; mode 1  = replay song 
+     165   00:E478  00 (1)              replay_fade			ds 1			; Fade active (value = fade speed)
+     166   00:E479  00 (1)              replay_fade_timer		ds 1			; Timer for fade
+     167   00:E47A  00 (1)              replay_fade_vol		ds 1			; fade volume to lower the channel volume.
+     168   00:E47B                      
+     169   00:E47B                      
+     170   00:E47B  00 (1)              replay_previous_note	ds 1			; previous note played
+     171   00:E47C  00 (2)              replay_mainvol		ds 2			; the volume correction.
+     172   00:E47E                      
+     173   00:E47E  00 (2)              replay_vib_table		ds 2			; pointer to the vibrato table
+     174   00:E480  00 (2)              replay_Tonetable		ds 2			; ToneTable (affected by transpose);
+     175   00:E482                      
+     176   00:E482  00 (1)              replay_morph_active	ds 1			; flag to indicate morphing is active
+     177   00:E483                      ;replay_morph_update	ds 1			; flag to indicate a new waveform is ready
+     178   00:E483  00 (1)              replay_morph_timer	ds 1			; step timer between morphs
+     179   00:E484  00 (1)              replay_morph_speed	ds 1 
+     180   00:E485  00 (1)              replay_morph_counter	ds 1			; counter till end morph
+     181   00:E486  00 (64)             replay_morph_buffer	ds 64			; interleaved buffer with morphed waveform and morph delta values
+     182   00:E4C6  00 (1)              replay_morph_waveform	ds 1 			; waveform we are morphing to.
+     183   00:E4C7                      
+     184   00:E4C7                      
+     185   00:E4C7  00 (38)             TRACK_Chan1			ds TRACK_REC_SIZE
+     186   00:E4ED  00 (38)             TRACK_Chan2			ds TRACK_REC_SIZE
+     187   00:E513  00 (38)             TRACK_Chan3			ds TRACK_REC_SIZE
+     188   00:E539  00 (38)             TRACK_Chan4			ds TRACK_REC_SIZE
+     189   00:E55F  00 (38)             TRACK_Chan5			ds TRACK_REC_SIZE
+     190   00:E585  00 (38)             TRACK_Chan6			ds TRACK_REC_SIZE
+     191   00:E5AB  00 (38)             TRACK_Chan7			ds TRACK_REC_SIZE
+     192   00:E5D1  00 (38)             TRACK_Chan8			ds TRACK_REC_SIZE
+     193   00:E5F7                      
+     194   00:E5F7  00 (2)              TRACK_pointer1		ds 2
+     195   00:E5F9  00 (2)              TRACK_pointer2		ds 2
+     196   00:E5FB  00 (2)              TRACK_pointer3		ds 2
+     197   00:E5FD  00 (2)              TRACK_pointer4		ds 2
+     198   00:E5FF  00 (2)              TRACK_pointer5		ds 2
+     199   00:E601  00 (2)              TRACK_pointer6		ds 2
+     200   00:E603  00 (2)              TRACK_pointer7		ds 2
+     201   00:E605  00 (2)              TRACK_pointer8		ds 2
+     202   00:E607                      
+     203   00:E607                      
+     204   00:E607                      ;--- AY SPECIFIC
+     205   00:E607  00 (0)              AY_registers		ds 0 
+     206   00:E607  00 (2)              AY_regToneA 		ds 2	; Tone A freq low (8bit)
+     207   00:E609                      					; Tone A freq high (4bit)
+     208   00:E609  00 (2)              AY_regToneB 		ds 2	; Tone B freq low
+     209   00:E60B                      					; Tone B freq high
+     210   00:E60B  00 (2)              AY_regToneC 		ds 2	; Tone C freq low
+     211   00:E60D                      					; Tone C freq high
+     212   00:E60D  00 (1)              AY_regNOISE 		ds 1	; Noise freq (5bit)
+     213   00:E60E  00 (1)              AY_regMIXER 		ds 1	;0x38	;x3f	; Mixer control (1 = off, 0 = on)
+     214   00:E60F  00 (1)              AY_regVOLA 			ds 1	; Chan A volume
+     215   00:E610  00 (1)              AY_regVOLB 			ds 1	; Chan B volume
+     216   00:E611  00 (1)              AY_regVOLC  		ds 1	; Chan C volume
+     217   00:E612  00 (1)              AY_regEnvL 			ds 1	; Volume Env Freq low (8bit)	
+     218   00:E613  00 (1)              AY_regEnvH 			ds 1	; Volume Env Freq high (4bit)
+     219   00:E614  00 (1)              AY_regEnvShape 		ds 1	; Volume Env Shape (4bit)
+     220   00:E615                      
+     221   00:E615                      ;--- SCC SPECIFIC
+     222   00:E615                      
+     223   00:E615  00 (32)             _0x9800:	ds 32			; Waveform data
+     224   00:E635  00 (32)             _0x9820:	ds 32
+     225   00:E655  00 (32)             _0x9840:	ds 32
+     226   00:E675  00 (32)             _0x9860:	ds 32
+     227   00:E695  00 (0)              SCC_registers 		ds 0
+     228   00:E695  00 (2)              SCC_regToneA 		ds 2	; Tone A freq low (8bit)
+     229   00:E697                      					; Tone A freq high (4bit)
+     230   00:E697  00 (2)              SCC_regToneB 		ds 2	; Tone B freq low
+     231   00:E699                      					; Tone B freq high
+     232   00:E699  00 (2)              SCC_regToneC 		ds 2	; Tone C freq low
+     233   00:E69B                      					; Tone C freq high
+     234   00:E69B  00 (2)              SCC_regToneD 		ds 2	; Tone D freq low
+     235   00:E69D                      					; Tone D freq high
+     236   00:E69D  00 (2)              SCC_regToneE 		ds 2	; Tone E freq low
+     237   00:E69F                      					; Tone E freq high
+     238   00:E69F  00 (1)              SCC_regVOLA 		ds 1	; Chan A volume
+     239   00:E6A0  00 (1)              SCC_regVOLB 		ds 1	; Chan B volume
+     240   00:E6A1  00 (1)              SCC_regVOLC  		ds 1	; Chan C volume
+     241   00:E6A2  00 (1)              SCC_regVOLD 		ds 1	; Chan D volume
+     242   00:E6A3  00 (1)              SCC_regVOLE  		ds 1	; Chan E volume
+     243   00:E6A4  00 (1)              SCC_regMIXER 		ds 1	; x3f	; Mixer control (1 = off, 0 = on)
+     244   00:E6A5                      
+     245   00:E6A5                      
+     246   00:E6A5                      ;/// see to remove this.
+     247   00:E6A5                      ;-- SCC registers
+     248   00:E6A5  00 (144)            oldregs:	ds (32*4)+(3*5)+1		; a way to int the SCC
+     249   00:E735                      
+     250   00:E735                      
+     251   00:E735                      
+     252   00:E735                      
+     253   00:E735                      
+     254   00:E735                      
+     255   00:E735                      
+     256   00:E735                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -289,18 +463,130 @@ Errors: 0
 00:0000E03D X update_score_request
 00:0000E03E X current_score
 00:0000E042 X text_buffer_to_set_on_VRAM
-00:0000E083 X player_sprites_attribs
-00:0000E093 X character_sprites_attribs
-00:0000E277 X list1
-00:0000E286 X heap1
-00:0000E466 X mem_end
+00:0000E083 X int_flag
+00:0000E084 X player_sprites_attribs
+00:0000E094 X character_sprites_attribs
+00:0000E278 X list1
+00:0000E287 X heap1
+00:FFFFFFEF X TRACK_Instrument
+00:FFFFFFF0 X TRACK_Command
+00:FFFFFFF1 X TRACK_MacroPointer
+00:FFFFFFF3 X TRACK_MacroStart
+00:FFFFFFF5 X TRACK_MacroRestart
+00:FFFFFFF6 X TRACK_Note
+00:FFFFFFF7 X TRACK_Volume
+00:FFFFFFF8 X TRACK_Waveform
+00:FFFFFFF9 X TRACK_Flags
+00:FFFFFFFA X TRACK_empty
+00:FFFFFFFB X TRACK_ToneAdd
+00:FFFFFFFD X TRACK_VolumeAdd
+00:FFFFFFFE X TRACK_Noise
+00:FFFFFFFF X TRACK_cmd_VolumeAdd
+00:00000000 X TRACK_cmd_ToneSlideAdd
+00:00000002 X TRACK_cmd_ToneAdd
+00:00000004 X TRACK_cmd_detune
+00:00000005 X TRACK_cmd_0
+00:00000006 X TRACK_cmd_1
+00:00000007 X TRACK_cmd_2
+00:00000008 X TRACK_cmd_3
+00:00000009 X TRACK_cmd_4_depth
+00:0000000A X TRACK_cmd_4_step
+00:0000000B X TRACK_cmd_NoteAdd
+00:0000000C X TRACK_cmd_A
+00:0000000D X TRACK_cmd_B
+00:0000000E X TRACK_cmd_E
+00:0000000F X TRACK_Timer
+00:00000010 X TRACK_Step
+00:00000011 X TRACK_Delay
+00:00000012 X TRACK_Retrig
+00:00000013 X TRACK_prevDelay
+00:00000014 X TRACK_cmd_A_add
+00:00000026   TRACK_REC_SIZE
+00:00000000 X B_TRGNOT
+00:00000001 X B_ACTNOT
+00:00000002 X B_TRGENV
+00:00000003 X B_TRGCMD
+00:00000004 X B_ACTMOR
+00:00000005 X B_TRGINS
+00:00000006 X B_TRGWAV
+00:00000007 X B_PSGSCC
+00:0000E467 X _SP_Storage
+00:0000E469 X replay_trigger
+00:0000E46A X replay_mainPSGvol
+00:0000E46C X replay_mainSCCvol
+00:0000E46E X replay_wavebase
+00:0000E470 X replay_insbase
+00:0000E472 X replay_orderpointer
+00:0000E474 X replay_speed
+00:0000E475 X replay_speed_subtimer
+00:0000E476 X replay_speed_timer
+00:0000E477 X replay_mode
+00:0000E478 X replay_fade
+00:0000E479 X replay_fade_timer
+00:0000E47A X replay_fade_vol
+00:0000E47B X replay_previous_note
+00:0000E47C X replay_mainvol
+00:0000E47E X replay_vib_table
+00:0000E480 X replay_Tonetable
+00:0000E482 X replay_morph_active
+00:0000E483 X replay_morph_timer
+00:0000E484 X replay_morph_speed
+00:0000E485 X replay_morph_counter
+00:0000E486 X replay_morph_buffer
+00:0000E4C6 X replay_morph_waveform
+00:0000E4C7 X TRACK_Chan1
+00:0000E4ED X TRACK_Chan2
+00:0000E513 X TRACK_Chan3
+00:0000E539 X TRACK_Chan4
+00:0000E55F X TRACK_Chan5
+00:0000E585 X TRACK_Chan6
+00:0000E5AB X TRACK_Chan7
+00:0000E5D1 X TRACK_Chan8
+00:0000E5F7 X TRACK_pointer1
+00:0000E5F9 X TRACK_pointer2
+00:0000E5FB X TRACK_pointer3
+00:0000E5FD X TRACK_pointer4
+00:0000E5FF X TRACK_pointer5
+00:0000E601 X TRACK_pointer6
+00:0000E603 X TRACK_pointer7
+00:0000E605 X TRACK_pointer8
+00:0000E607 X AY_registers
+00:0000E607 X AY_regToneA
+00:0000E609 X AY_regToneB
+00:0000E60B X AY_regToneC
+00:0000E60D X AY_regNOISE
+00:0000E60E X AY_regMIXER
+00:0000E60F X AY_regVOLA
+00:0000E610 X AY_regVOLB
+00:0000E611 X AY_regVOLC
+00:0000E612 X AY_regEnvL
+00:0000E613 X AY_regEnvH
+00:0000E614 X AY_regEnvShape
+00:0000E615 X _0x9800
+00:0000E635 X _0x9820
+00:0000E655 X _0x9840
+00:0000E675 X _0x9860
+00:0000E695 X SCC_registers
+00:0000E695 X SCC_regToneA
+00:0000E697 X SCC_regToneB
+00:0000E699 X SCC_regToneC
+00:0000E69B X SCC_regToneD
+00:0000E69D X SCC_regToneE
+00:0000E69F X SCC_regVOLA
+00:0000E6A0 X SCC_regVOLB
+00:0000E6A1 X SCC_regVOLC
+00:0000E6A2 X SCC_regVOLD
+00:0000E6A3 X SCC_regVOLE
+00:0000E6A4 X SCC_regMIXER
+00:0000E6A5 X oldregs
+00:0000E735 X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 00000466
+  Org: 0000E000  Size: *  Used: 00000735
 
    Address   Length Align   Label
-   0000E000    1126         slotvar
+   0000E000    1845         slotvar

@@ -56,8 +56,8 @@ PSG_A	equ	0a0h	;reg address
 PSG_W	equ	0a1h	;reg data WR
 PSG_R	equ	0a2h	;reg data
 
-;RG1SAV			equ	#F3E0
-;RG9SAV			equ	#FFE8
+RG1SAV			equ	#F3E0
+RG9SAV			equ	#FFE8
 
 ;g9k_base: 		equ 0x60
 
