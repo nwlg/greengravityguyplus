@@ -1527,15 +1527,15 @@ checkPlayerBounds:
 		;check X
 		ld		a,[ix+PLAYER_STR.x]
 		cp		255-32
-		jr		nc,.fix_x_to_lower
+		jr		nc,.fix_x_to_lower		
 		cp		4
 		jr		c,.fix_x_to_higher
+		
 		;check Y
+.after_fix_x_to_higher:
 		ld		a,[ix+PLAYER_STR.y]
 		cp		8
-		jr		c,.fix_y_to_min		
-		
-		ld		a,[ix+PLAYER_STR.y]
+		jr		c,.fix_y_to_min			
 		cp		211
 		jr		nc,.fix_y_to_max
 		ret
@@ -1556,14 +1556,14 @@ checkPlayerBounds:
 		;ld		a,255-32
 		ld		a,4
 		ld		[ix+PLAYER_STR.x],a
-		ret
+		jr.		.after_fix_x_to_higher
 
 
 .fix_x_to_lower:
 		;ld		a,4
 		ld		a,255-32
 		ld		[ix+PLAYER_STR.x],a
-		ret
+		jr.		.after_fix_x_to_higher
 
 
 
@@ -2742,7 +2742,8 @@ create_platform:
 		;X
 		call	rand
 		;quick fix to avoid >255-32
-		and		11011111b
+		and		11011100b
+		add		3								;if to close to 0 some LR platforms start getting through screen edges X-D
 		ld		[ix+PLATFORM_STR.x],a
 
 
