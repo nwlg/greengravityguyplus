@@ -130,7 +130,7 @@ BEGIN:
 
 		;no more pink borders
 		call	set_border_color_to_pitch_black
-
+restart_game:
 		di
 		call	setup_presentation		
 		ei
@@ -145,6 +145,9 @@ BEGIN:
 		jr		.end
 
 .cont:
+		CALL    G9kDisplayDisable
+		G9kWaitVsync
+		
 		di
 		;restore A scroll
 		ld		l,0
@@ -221,6 +224,8 @@ BEGIN:
 		ld	hl,demo_song
 		call	replay_loadsong
 
+		ld	a,2
+		ld  (0x9000),a
 		ei
 
 
@@ -345,7 +350,9 @@ isr:
 	call	replay_route		; first outout data
 	call	replay_play			; calculate next output	
 	;call	ttsfx_play
-	
+
+	ld	a,2
+	ld  (0x9000),a
 .no_update:
 	
 	ret
@@ -736,6 +743,10 @@ setup_presentation:
 		call	write_gamelogo_on_Aplane
 
 
+		ld		hl,0
+		ld		[b_cutre_scroll],hl
+		call	do_scroll_B_plane
+
 		call	clean_sprites	
 		G9kWaitVsync
 
@@ -985,7 +996,20 @@ process_dead_scene:
 
 .restart:
 		pop		af				;reset stack
-		jp		BEGIN
+		
+		call	replay_pause
+		CALL    G9kDisplayDisable
+		G9kWaitVsync
+		di
+		;int restore to nothing
+		ld	a,0xc3
+		ld	(0xFD9A),a
+		
+		ei
+		
+		
+		
+		jp		restart_game ;BEGIN
 
 
 
