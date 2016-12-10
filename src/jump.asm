@@ -60,7 +60,9 @@ BEGIN:
 		ld		hl,0
 		call	#56
 		
-
+		xor		a
+		ld		[cheat],a
+		call	look_for_other_bitvision_carts_inserted
 
 
 
@@ -1475,12 +1477,20 @@ check_on_controller_p1:
 
 
 .p1_up:
+		ld		a,[cheat]
+		or		a
+		jr.		nz,.jetpac_available			;cheat... jetpack always available
+		
 		ld		ix,pl1
 		ld		a,[ix+PLAYER_STR.jetpac_available]
 		or		a
 		ret		nz
+
+		
 		ld		a,MAX_PAC_COOLDOWN
 		ld		[ix+PLAYER_STR.jetpac_available],a					;not available
+
+.jetpac_available:
 		
 		ld		a,[up_key_down]
 		or		a
@@ -4154,6 +4164,7 @@ bitvision_year:
 
 ;code includes
 	include		"lists.asm"
+	include		"search_cart.asm"
 
 
 	include	"./music/ttreplay.asm"

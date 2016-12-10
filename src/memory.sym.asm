@@ -153,6 +153,7 @@ sfx_SCC_WAVE: equ 0000E743h
 sfx_SCC_VOLUME: equ 0000E744h
 sfx_SCC_BALANCE: equ 0000E745h
 mem_end: equ 0000E747h
+cheat: equ 0000E747h
 TRACK_Instrument: equ 0FFFFFFEFh
 TRACK_Command: equ 0FFFFFFF0h
 TRACK_MacroPointer: equ 0FFFFFFF1h

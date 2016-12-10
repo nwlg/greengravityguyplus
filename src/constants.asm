@@ -50,7 +50,7 @@ DELAY				equ		2
 ENASLT:   		equ 024h
 RSLREG: 		equ 0138h
 CLIKSW:			equ 0xF3DB
-
+RDSLT:			equ	#000C
 
 PSG_A	equ	0a0h	;reg address
 PSG_W	equ	0a1h	;reg data WR

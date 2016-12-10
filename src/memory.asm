@@ -11,7 +11,6 @@ LIST_BLOCK_SIZE		equ		32
 		
 	
 slotvar					db	0
-
 puntero_g9b				dw	0
 block_size				dw	0
 blocks					db	0
@@ -275,3 +274,5 @@ sfx_SCC_BALANCE:		ds	2			; Pointer to the volume table
 
 
 mem_end:
+
+cheat					db	0
