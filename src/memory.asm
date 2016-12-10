@@ -252,5 +252,26 @@ oldregs:	ds (32*4)+(3*5)+1		; a way to int the SCC
 
 
 
+		; --- TT sfx player v0.1 ---
+
+		; --- THIS FILE MUST BE COMPILED IN RAM ---
+
+sfx_PSG_PRIORITY:		ds	1			; Current sfx_PSG stream priority
+sfx_PSG_POINTER:		ds	2			; Pointer to the current sfx_PSG stream
+sfx_PSG_TONE:	    	ds	2			; Current tone of the sfx_PSG stream
+sfx_PSG_NOISE:	    	ds	1			; Current noise of the sfx_PSG stream
+sfx_PSG_VOLUME:			ds	1			; Current volume of the sfx_PSG stream
+sfx_PSG_BALANCE:		ds	2			; Pointer to the volume table
+
+sfx_SCC_PRIORITY:		ds	1			; Current sfx_SCC stream priority
+sfx_SCC_POINTER:		ds	2			; Pointer to the current sfx_SCC stream
+sfx_SCC_TONE:	    	ds	2			; Current tone of the sfx_SCC stream
+sfx_SCC_WAVE:	    	ds	1			; Current waveform of the sfx_SCC stream
+sfx_SCC_VOLUME:			ds	1			; Current volume of the sfx_SCC stream
+sfx_SCC_BALANCE:		ds	2			; Pointer to the volume table
+
+
+
+
 
 mem_end:

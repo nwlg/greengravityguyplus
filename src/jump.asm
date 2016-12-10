@@ -1,4 +1,4 @@
-	output "jump.rom"
+	output "ggg.rom"
 
 
 	include		"memory.sym.asm"
@@ -15,6 +15,10 @@ romheader:
 		word BEGIN
 		word 0,0,0,0,0,0
 		
+		db	"GREEN GRAVITY GUY "
+		db	"BITVISION 2016 "
+		db	"BTV-003"
+		db	3						;btv-02		
 		
 clean_mem:		
 		xor		a
@@ -154,17 +158,33 @@ restart_game:
 		ld		hl,#c000+#80*13+2*8
 		call	print_text_on_plane_A
 
-
+.reset_palette_round:
+		ld		hl,logo_glowing_effect
+		ld		b,14
+		;ld		c,#4c			;color start
 .end:
+		push	bc
+		push	hl
 		call	update_controllers_status	
+		pop		hl
 		;a holds  0P2TRLDU
 		bit		4,a
 		jr.		nz,.cont
 		
-		di
-		ei
+		ld		b,3*3
+		ld		c,#4c			;color start
+		call	load_palette_from_color
+
+		pop		bc
+		dec		b
+		jr.		z,.reset_palette_round
+		
+		G9kWaitVsync
 		
 		jr		.end
+
+
+
 
 .cont:
 		CALL    G9kDisplayDisable
@@ -239,15 +259,15 @@ restart_game:
 		
 		;--- initialise replayer
 		call	replay_init
-		;call	ttsfx_init
+		call	ttsfx_init
 
 
 		;--- initialise demo song
-		ld	hl,demo_song
+		ld		hl,demo_song
 		call	replay_loadsong
 
-		ld	a,2
-		ld  (0x9000),a
+		ld		a,2
+		ld  	(0x9000),a
 		ei
 
 
@@ -371,7 +391,7 @@ isr:
 	
 	call	replay_route		; first outout data
 	call	replay_play			; calculate next output	
-	;call	ttsfx_play
+	call	ttsfx_play
 
 	ld	a,2
 	ld  (0x9000),a
@@ -640,7 +660,6 @@ do_presentation:
 		ld		a,l
 		cp		#d9
 		jr		nz,.logo_scroll_loop4
-
 
 
 		ret
@@ -1046,10 +1065,18 @@ process_dead_scene:
 
 .restart:
 		pop		af				;reset stack
-		
+		ei
 		call	replay_pause
 		CALL    G9kDisplayDisable
 		G9kWaitVsync
+		di
+		call	replay_route		; first outout data
+		call	replay_play			; calculate next output			
+		ei
+		ld		a,2
+		ld  	(0x9000),a
+
+		
 		di
 		;int restore to nothing
 		ld	a,0xc3
@@ -1071,6 +1098,10 @@ process_dead_scene:
 		ret		nz
 		ld		a,DEAD_BECAUSE_OF_FALLING
 		ld		[its_player_dead],a
+		
+		ld		bc,$0201			;
+		call	ttsfx_scc_start		
+		
 		ret				;next time wont come here
 
 
@@ -1456,6 +1487,11 @@ check_on_controller_p1:
 		ret		nz
 		;jr.		nz,.cont_after_key_cursor_up
 		
+		
+		ld		bc,$0101				;2  ... 3 empty? 4jump
+		;call	ttsfx_scc_start
+		call	ttsfx_psg_start
+		
 		ld		a,[SDV]
 		ld		[ix+PLAYER_STR.velocity],a
 		ld		a,1
@@ -1800,6 +1836,10 @@ update_all_elements_on_list:
 .end_because_of_enemy:
 		ld	a,DEAD_BECAUSE_OF_ENEMY
 		ld	[its_player_dead],a
+		
+		ld		bc,$0001			;
+		call	ttsfx_scc_start		
+		
 		jr.	.process_platform_regular
 	
 
@@ -1991,6 +2031,10 @@ update_all_elements_on_list:
 		or		a
 		jr		z,.update_platform_sprites_attribs		;not hitting, false , skip
 		;hitting platform
+		
+		ld		bc,$0301			;
+		call	ttsfx_scc_start
+		
 		;set new velocity
 		ld		a,[SDV]
 		ld		[iy+PLAYER_STR.velocity],a
@@ -3652,6 +3696,34 @@ carga_paleta_g9b:
 
 
 
+;hl - pointer to palette RGB . 
+;c - color start (0-255) ... first palette from #00 to #3F , next #40 to #7F and so...
+;b - number of bytes (regardless that 0)
+load_palette_from_color:
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	ld	a,c
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+.loop:
+	outi
+	outi
+	outi
+	;extra 0			;NOT NEEDED!!
+	;xor	a
+	;out	[c],a
+
+	ld	a,b
+	or	a
+	jr	nz,.loop
+
+	ret
+
+
+
+
+
 
 G9kBitBustLinear:
 	;	LD	HL,CopyRamToVram
@@ -4044,8 +4116,29 @@ start_v9990_ints_stop_vdp_ints:
 
 
 
-enemy_waving_offset_table:
-			db		0,4,2,1,0,-1,-2,-4,#ff
+;enemy_waving_offset_table:
+;			db		0,4,2,1,0,-1,-2,-4,#ff
+
+
+logo_glowing_effect:
+	db	#00,#18,#0C, #00,#1F,#0A, #12,#1F,#1A
+	db	#00,#19,#0C, #00,#1e,#09, #12,#1e,#19
+	db	#00,#1a,#0C, #00,#1d,#08, #12,#1d,#18
+	db	#00,#1b,#0C, #00,#1c,#07, #12,#1c,#17
+	db	#00,#1c,#0C, #00,#1b,#06, #12,#1b,#16
+	db	#00,#1d,#0C, #00,#1a,#05, #12,#1a,#15
+	db	#00,#1e,#0C, #00,#19,#04, #12,#19,#14
+	db	#00,#1f,#0C, #00,#18,#03, #12,#18,#13
+	                    
+	db	#00,#1e,#0C, #00,#19,#04, #12,#19,#14
+	db	#00,#1d,#0C, #00,#1a,#05, #12,#1a,#15
+	db	#00,#1c,#0C, #00,#1b,#06, #12,#1b,#16
+	db	#00,#1b,#0C, #00,#1c,#07, #12,#1c,#17
+	db	#00,#1a,#0C, #00,#1d,#08, #12,#1d,#18
+	db	#00,#19,#0C, #00,#1e,#09, #12,#1e,#19
+
+
+
 
 
 score_text:
@@ -4065,12 +4158,39 @@ bitvision_year:
 
 	include	"./music/ttreplay.asm"
 	include	"./music/ttreplayDAT.asm"
-	;include	"./music/ttsfxplay.asm"
+	include	"./music/ttsfxplay.asm"
+ttsfx_waveforms:
 
 demo_song:
 	include	"./music/demosong.asm"
 
 
+sfx_PSG_STREAMS:
+	dw	sfx0
+	dw	sfx1
+	dw	sfx2
+	dw	sfx3
+	
+sfx_SCC_STREAMS:
+	dw	sfx0
+	dw	sfx1
+	dw	sfx2
+	dw	sfx3
+
+	
+	
+sfx0:
+	db	4*8
+	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/girlyblock_12.afx"
+sfx1:
+	db	3*8
+	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
+sfx2:
+	db	5*8
+	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/druid_5.afx"
+sfx3:
+	db	0;6*8
+	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_1.afx";"./music/menu5.afx"	
 
 
 

@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.10 - 12:25:54]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2016.12.10 - 20:46:28]
 
 memory.asm
 Errors: 0
@@ -363,8 +363,29 @@ Errors: 0
      252   00:E735                      
      253   00:E735                      
      254   00:E735                      
-     255   00:E735                      
-     256   00:E735                      mem_end:
+     255   00:E735                      		; --- TT sfx player v0.1 ---
+     256   00:E735                      
+     257   00:E735                      		; --- THIS FILE MUST BE COMPILED IN RAM ---
+     258   00:E735                      
+     259   00:E735  00 (1)              sfx_PSG_PRIORITY:		ds	1			; Current sfx_PSG stream priority
+     260   00:E736  00 (2)              sfx_PSG_POINTER:		ds	2			; Pointer to the current sfx_PSG stream
+     261   00:E738  00 (2)              sfx_PSG_TONE:	    	ds	2			; Current tone of the sfx_PSG stream
+     262   00:E73A  00 (1)              sfx_PSG_NOISE:	    	ds	1			; Current noise of the sfx_PSG stream
+     263   00:E73B  00 (1)              sfx_PSG_VOLUME:			ds	1			; Current volume of the sfx_PSG stream
+     264   00:E73C  00 (2)              sfx_PSG_BALANCE:		ds	2			; Pointer to the volume table
+     265   00:E73E                      
+     266   00:E73E  00 (1)              sfx_SCC_PRIORITY:		ds	1			; Current sfx_SCC stream priority
+     267   00:E73F  00 (2)              sfx_SCC_POINTER:		ds	2			; Pointer to the current sfx_SCC stream
+     268   00:E741  00 (2)              sfx_SCC_TONE:	    	ds	2			; Current tone of the sfx_SCC stream
+     269   00:E743  00 (1)              sfx_SCC_WAVE:	    	ds	1			; Current waveform of the sfx_SCC stream
+     270   00:E744  00 (1)              sfx_SCC_VOLUME:			ds	1			; Current volume of the sfx_SCC stream
+     271   00:E745  00 (2)              sfx_SCC_BALANCE:		ds	2			; Pointer to the volume table
+     272   00:E747                      
+     273   00:E747                      
+     274   00:E747                      
+     275   00:E747                      
+     276   00:E747                      
+     277   00:E747                      mem_end:
 
     LABELS
 -------------------------------------------------
@@ -579,14 +600,26 @@ Errors: 0
 00:0000E6A3 X SCC_regVOLE
 00:0000E6A4 X SCC_regMIXER
 00:0000E6A5 X oldregs
-00:0000E735 X mem_end
+00:0000E735 X sfx_PSG_PRIORITY
+00:0000E736 X sfx_PSG_POINTER
+00:0000E738 X sfx_PSG_TONE
+00:0000E73A X sfx_PSG_NOISE
+00:0000E73B X sfx_PSG_VOLUME
+00:0000E73C X sfx_PSG_BALANCE
+00:0000E73E X sfx_SCC_PRIORITY
+00:0000E73F X sfx_SCC_POINTER
+00:0000E741 X sfx_SCC_TONE
+00:0000E743 X sfx_SCC_WAVE
+00:0000E744 X sfx_SCC_VOLUME
+00:0000E745 X sfx_SCC_BALANCE
+00:0000E747 X mem_end
 
 
  Output: memory.out
 -------------------------------------------------
 
  Page: 00
-  Org: 0000E000  Size: *  Used: 00000735
+  Org: 0000E000  Size: *  Used: 00000747
 
    Address   Length Align   Label
-   0000E000    1845         slotvar
+   0000E000    1863         slotvar
