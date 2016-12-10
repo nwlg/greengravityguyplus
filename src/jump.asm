@@ -16,6 +16,15 @@ romheader:
 		word 0,0,0,0,0,0
 		
 		
+clean_mem:		
+		xor		a
+		ld		hl,#c000
+		ld		[hl],a
+		ld 		de,#c001
+		ld		bc,(mem_end - #c000) - 1
+		ldir		
+		ret
+		
 		
 BEGIN:
 		di
@@ -24,12 +33,8 @@ BEGIN:
 
 
 ;clean memory
-		xor		a
-		ld		hl,#c000
-		ld		[hl],a
-		ld 		de,#c001
-		ld		bc,(mem_end - #c000) - 1
-		ldir		
+
+		call	clean_mem
 
 
 		;save ram page 2 location	
@@ -63,7 +68,7 @@ BEGIN:
 
 		CALL    G9kReset
 
-		ld		e,000001111b
+		ld		e,000001110b
 		call	setup_graphic_mode_and_blitter
 
 		ei
@@ -137,11 +142,28 @@ restart_game:
 		di
 		call	do_presentation		
 		ei
+
+
+
+		ld		hl,bitvision_text
+		call	update_text_on_plane_A
+		ld		hl,#c000+#80*12;+2*4
+		call	print_text_on_plane_A
+		ld		hl,bitvision_year
+		call	update_text_on_plane_A
+		ld		hl,#c000+#80*13+2*8
+		call	print_text_on_plane_A
+
+
 .end:
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
 		bit		4,a
 		jr.		nz,.cont
+		
+		di
+		ei
+		
 		jr		.end
 
 .cont:
@@ -156,7 +178,7 @@ restart_game:
 		G9kWaitVsync
 		ei
 
-		ld		e,000001111b
+		ld		e,000001110b
 		call	setup_graphic_mode_and_blitter
 		di
 		call	setup_nametable
@@ -194,7 +216,7 @@ restart_game:
 	di
 		ld		hl,score_text
 		call	update_text_on_plane_A
-		ld		hl,#c000
+		ld		hl,#c000 + #80*25 + 2*2
 		call	print_text_on_plane_A
 	ei
 		ld		a,1
@@ -259,7 +281,7 @@ main_loop:
 		xor		a
 		ld		[update_score_request],a		;remove request
 	di
-		ld		hl,#c000+8*2+2		
+		ld		hl,#c000+#80*25+8*2+2		
 		call	print_text_on_plane_A
 	ei
 .dont_update_score:
@@ -576,14 +598,13 @@ do_presentation:
 		G9kWaitVsync
 
 		;show logo
-		ld		l,#6f
+		ld		l,#6c
 		;ld		h,0
 .logo_scroll_loop:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		;G9kWriteReg	G9K_SCROLL_HIGH_X,h
 		G9kWaitVsync
-		dec		l
-		
+[4]		dec		l
 		jr		nz,.logo_scroll_loop
 
 		ld		l,0
@@ -596,12 +617,41 @@ do_presentation:
 .logo_scroll_loop2:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		G9kWaitVsync
-		dec		l
+[4]		dec		l
 		ld		a,l
-		cp		#d0
-		jr		nz,.logo_scroll_loop2
+		cp		#d9
+		jr		nc,.logo_scroll_loop2
+
+
+		;ld		l,#FF
+.logo_scroll_loop3:
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWaitVsync
+[2]		inc		l
+		ld		a,l
+		cp		#e9
+		jr		c,.logo_scroll_loop3
+
+
+.logo_scroll_loop4:
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWaitVsync
+[2]		dec		l
+		ld		a,l
+		cp		#d9
+		jr		nz,.logo_scroll_loop4
+
+
 
 		ret
+
+
+
+
+
+
+
+
 
 
 
@@ -1054,10 +1104,11 @@ update_jetpac_available:
 		;it's 1 sprite only
 		ld		iy,[current_sprite_attrib_list_pointer]
 		;Y
-		xor		a
+		;ld		a,-2;xor		a
+		ld		a,211-16-2
 		ld		[iy],a
 		;X
-		ld		a,255-16
+		ld		a,255-(16*5)
 		ld		[iy+2],a
 		;pattern
 		ld		[iy+1],b
@@ -2423,6 +2474,9 @@ update_player_sprites_attribs:
 
 
 init_reset_game:
+
+
+		call	clean_mem
 
 		;init vars
 		ld		a,-8
@@ -3996,6 +4050,10 @@ enemy_waving_offset_table:
 
 score_text:
 		db		"Score",0
+bitvision_text:
+		db		"Bitvision Software",0
+bitvision_year:
+		db		"2016",0
 
 
 
