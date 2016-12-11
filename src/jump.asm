@@ -1918,8 +1918,6 @@ update_all_elements_on_list:
 		
 .process_platform_lr:
 
-.process_platform_one_touch:
-
 		ld		a,[ix+PLATFORM_STR.hv]
 		bit		7,a		;negative?
 		jr		z,.lr_positive
@@ -1946,6 +1944,7 @@ update_all_elements_on_list:
 
 
 
+.process_platform_one_touch:
 .process_platform_regular:		
 		;b index
 		;ix block start
@@ -2045,6 +2044,30 @@ update_all_elements_on_list:
 		ld		bc,$0301			;
 		call	ttsfx_scc_start
 		
+		
+		;if it's PLATFORM_ONE_TOUCH make it dissapear
+		ld		a,[ix+PLATFORM_STR.type]
+		cp		PLATFORM_ONE_TOUCH
+		jr.		nz,.carry_on_ITS_NOT_ONE_TOUCH_PLATFORM_touched
+		;ONE TOUCH PLATFORM ...TOUCHED!
+		ld		a,[current_list_index]
+		ld		hl,list1
+		ld		de,heap1
+		call	remove_element_list	
+		ld		hl,current_list_index
+		dec		[hl]								;fix list index
+		ld		hl,[current_list_address]			
+		dec		hl
+		ld		[current_list_address],hl			;fix list address
+		xor		a
+		ld		[render_sprite],a					;don't render this sprite
+		
+		ld		hl,number_platforms
+		dec		[hl]								;update number of platforms
+		jr.		z,.list_item_processed				;this guy isn't gonna be rendered
+		
+		
+.carry_on_ITS_NOT_ONE_TOUCH_PLATFORM_touched:		
 		;set new velocity
 		ld		a,[SDV]
 		ld		[iy+PLAYER_STR.velocity],a
@@ -2113,10 +2136,17 @@ update_all_elements_on_list:
 		jr.		z,.set_regular
 		cp		PLATFORM_LR
 		jr.		z,.set_lr
+		cp		PLATFORM_ONE_TOUCH
+		jr.		z,.set_onetouch
 		;else UD
 		ld		a,01100000b				;palete bits 7 and 6 pal
 		push	af
 		ld		a,34
+		jr.		.cont		
+.set_onetouch:
+		ld		a,00100000b				;palete bits 7 and 6 
+		push	af
+		ld		a,50		
 		jr.		.cont		
 .set_regular:
 		ld		a,01100000b				;palete bits 7 and 6 
@@ -2776,14 +2806,17 @@ create_random_live_platform:
 		pop		af		
 		
 		;ld		a,0			;HACK!!!!
-		
+		jr		z,.type_0_normal
 		dec		a
 		jr		z,.type_1_LR
 		dec		a
 		jr		z,.type_2_UD
-		;dec		a
-		;jr		z,.type_0_normal
-		;type  0 for 0 and 3 at the moment.... TODO:!!!!!!!!!!!!!!!!!!!!!!!
+		;3 One touch
+		ld		a,PLATFORM_ONE_TOUCH
+		ld		[ix+PLATFORM_STR.type],a
+		ret
+		
+.type_0_normal:
 		ld		a,PLATFORM_REGULAR	
 		ld		[ix+PLATFORM_STR.type],a
 		ret
