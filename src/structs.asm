@@ -66,6 +66,11 @@ velocity				byte			;positive and negative
 scene					byte
 scene_delay_change		byte
 
+variable_behaviour_type	byte			;0,3 - normal, 1- waving , 2 - stopping
+variable_behaviour_list_pointer		word
+variable_behaviour_before_stopping	byte
+variable_behaviour_delay			byte
+variable_behaviour_delay_moving		byte	;0 false, 1 true
 		ENDSTRUCT
 
 

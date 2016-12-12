@@ -39,7 +39,12 @@ ENEMY_STR.height: equ 00000005h
 ENEMY_STR.velocity: equ 00000006h
 ENEMY_STR.scene: equ 00000007h
 ENEMY_STR.scene_delay_change: equ 00000008h
-ENEMY_STR: equ 00000009h
+ENEMY_STR.variable_behaviour_type: equ 00000009h
+ENEMY_STR.variable_behaviour_list_pointer: equ 0000000Ah
+ENEMY_STR.variable_behaviour_before_stopping: equ 0000000Ch
+ENEMY_STR.variable_behaviour_delay: equ 0000000Dh
+ENEMY_STR.variable_behaviour_delay_moving: equ 0000000Eh
+ENEMY_STR: equ 0000000Fh
 slotvar: equ 0000E000h
 puntero_g9b: equ 0000E001h
 block_size: equ 0000E003h

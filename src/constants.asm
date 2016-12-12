@@ -41,6 +41,10 @@ DEAD_BECAUSE_OF_ENEMY			equ		1
 DEAD_BECAUSE_OF_FALLING			equ		2
 
 
+BEHAVIOUR_ENEMY_HOW_LONG_FOR_DELAY_MAX		equ		60		;number of frames before stoping
+BEHAVIOUR_ENEMY_DELAY_MAX					equ		20		;number of frames stopped
+
+
 DELAY				equ		2
 
 

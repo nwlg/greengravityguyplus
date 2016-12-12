@@ -1396,6 +1396,37 @@ do_scroll_B_plane:
 
 ;ix	- ENEMY_STR
 move_enemy:
+		ld		a,[ix+ENEMY_STR.variable_behaviour_type]
+		cp		2									;stopping enemy
+		jr		nz,.carry_on_because_is_behaviour_type_not_2
+		;type 2
+		ld		a,[ix+ENEMY_STR.variable_behaviour_delay_moving]
+		or		a
+		jr		z,.stopped  ;if delay is 0 ... is on the move
+		;on the move
+		dec		[ix+ENEMY_STR.variable_behaviour_before_stopping]
+		jr		nz,.carry_on_because_is_behaviour_type_not_2			;carry on moving
+		;reset to stopped
+		ld		a,BEHAVIOUR_ENEMY_DELAY_MAX
+		ld		[ix+ENEMY_STR.variable_behaviour_delay],a
+		xor		a														;dont move
+		ld		[ix+ENEMY_STR.variable_behaviour_delay_moving],a	;
+		ret
+.stopped:
+		;update delays
+		dec		[ix+ENEMY_STR.variable_behaviour_delay]
+		ret		nz
+		;reset to moving
+		ld		a,BEHAVIOUR_ENEMY_HOW_LONG_FOR_DELAY_MAX
+		ld		[ix+ENEMY_STR.variable_behaviour_before_stopping],a
+		ld		a,1
+		ld		[ix+ENEMY_STR.variable_behaviour_delay_moving],a	;move
+		ret		
+		
+		
+		
+
+.carry_on_because_is_behaviour_type_not_2:
 		ld		a,[ix+ENEMY_STR.velocity]
 		bit		7,a		;negative?
 		jr		z,.lr_positive
@@ -1405,12 +1436,12 @@ move_enemy:
 		ld		[ix+ENEMY_STR.x],a
 		cp		6
 		;jr		nc,.process_platform_regular
-		ret		nc
+		jr.		nc,.update_Y_if_needed
 		ld		a,[ix+ENEMY_STR.velocity]
 		neg
 		ld		[ix+ENEMY_STR.velocity],a			;change direction
 		;jr.		.process_platform_regular
-		ret
+		jr.		.update_Y_if_needed
 		
 .lr_positive:		
 		ld		a,[ix+ENEMY_STR.x]
@@ -1418,11 +1449,37 @@ move_enemy:
 		ld		[ix+PLATFORM_STR.x],a
 		cp		255-37
 		;jr		c,.process_platform_regular
-		ret		c
+		jr.		c,.update_Y_if_needed
 		ld		a,[ix+ENEMY_STR.velocity]
 		neg
 		ld		[ix+ENEMY_STR.velocity],a			;change direction
 
+
+.update_Y_if_needed:
+		ld		a,[ix+ENEMY_STR.variable_behaviour_type]
+		cp		1									;waving 1
+		ret		nz
+		;waving guy
+		ld		l,[ix+ENEMY_STR.variable_behaviour_list_pointer]
+		ld		h,[ix+ENEMY_STR.variable_behaviour_list_pointer+1]
+		ld		a,[hl]
+		cp		128
+		jr		nz,.carry_on
+		;reset pointer
+		ld		hl,enemy_waving_offset_table
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer],l
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer+1],h
+		ld		a,[hl]
+.carry_on:		
+		ld		b,a
+		ld		a,[ix+ENEMY_STR.y]
+		add		b
+		ld		[ix+ENEMY_STR.y],a					;save new Y
+		;inc and update pointer
+		inc		hl
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer],l
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer+1],h
+		
 		ret
 
 
@@ -2756,16 +2813,36 @@ generate_enemy:
 		jr		z,.set_veloc
 		;neg veloc
 		neg	
-		jr.		.set_veloc	
+		;jr.		.set_veloc	
 .set_veloc:		
 		
 		ld		[ix+ENEMY_STR.velocity],a	
 		call	rand
+		push	af
 		or		#f0
 		;ld		a,#f0							;enemy initial Y coord is always #f0
 		ld		[ix+ENEMY_STR.y],a
 		ld		a,MAX_ENEMY_SCENE_DELAY
 		ld		[ix+ENEMY_STR.scene_delay_change],a
+
+
+;beahviour	
+		pop		af			;random number
+		and		#03			;0-3
+		;ld		a,2			;HACK!
+		ld		[ix+ENEMY_STR.variable_behaviour_type],a
+		;setup everything just in case
+		ld		hl,enemy_waving_offset_table
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer],l
+		ld		[ix+ENEMY_STR.variable_behaviour_list_pointer+1],h
+
+		xor		a
+		ld		[ix+ENEMY_STR.variable_behaviour_delay],a
+		ld		a,BEHAVIOUR_ENEMY_HOW_LONG_FOR_DELAY_MAX
+		ld		[ix+ENEMY_STR.variable_behaviour_before_stopping],a
+		ld		a,1
+		ld		[ix+ENEMY_STR.variable_behaviour_delay_moving],a	;moving
+		
 
 		ret
 
@@ -4159,8 +4236,9 @@ start_v9990_ints_stop_vdp_ints:
 
 
 
-;enemy_waving_offset_table:
-;			db		0,4,2,1,0,-1,-2,-4,#ff
+enemy_waving_offset_table:
+			db		0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0,2,2,0,0,0
+			db		-2,-2,0,0,0,-2,-2,0,0,0,-2,-2,0,0,-2,-2,0,0,0,-2,-2,0,0,0,-2,-2,128			;128 list end
 
 
 logo_glowing_effect:
