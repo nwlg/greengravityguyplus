@@ -141,15 +141,51 @@ BEGIN:
 
 		;no more pink borders
 		call	set_border_color_to_pitch_black
+		
+		
+		
+		call	clean_mem
+		di
+		;--- place replayer on hook
+		ld	a,0xc3
+		ld	hl,isr
+		ld	(0xFD9A),a
+		ld	(0xFD9B),hl	
+		
+		
+		;--- initialise replayer
+		call	replay_init
+		call	ttsfx_init
+
+
+		ei
+
+		call	start_v9990_ints_stop_vdp_ints		
+		
+		
 restart_game:
 		di
 		call	setup_presentation		
 		ei
 		di
 		call	do_presentation		
+	
+
+
+		
+	
+		ld		bc,$0201			;
+		call	ttsfx_scc_start		
+		
+
+		;--- initialise demo song
+		ld		hl,title_song
+		call	replay_loadsong
+
+		ld		a,2
+		ld  	(0x9000),a
+
 		ei
-
-
 
 		ld		hl,bitvision_text
 		call	update_text_on_plane_A
@@ -265,7 +301,7 @@ restart_game:
 
 
 		;--- initialise demo song
-		ld		hl,demo_song
+		ld		hl,main_song
 		call	replay_loadsong
 
 		ld		a,2
@@ -273,7 +309,7 @@ restart_game:
 		ei
 
 
-		call	start_v9990_ints_stop_vdp_ints
+		
 
 
 
@@ -464,6 +500,11 @@ do_presentation:
 		;ld		[number_bytes_spat_with_ff_to_send],a			
 		
 		
+		
+		ld		bc,$0201			;
+		call	ttsfx_psg_start		
+
+		
 		ld		b,39
 .loop_ufo1
 		push	bc
@@ -487,9 +528,11 @@ do_presentation:
 		
 		ld		b,5
 .loop_delay_ufo
+		ei
 		G9kWaitVsync
 		djnz		.loop_delay_ufo
-
+		di
+		
 		pop		bc
 		djnz	.loop_ufo1
 		
@@ -509,6 +552,8 @@ do_presentation:
 		
 
 
+
+
 ;walking
 		ld		b,8
 .loop_walking:		
@@ -517,6 +562,11 @@ do_presentation:
 		ld		a,[heap1]
 		add		6
 		ld		[heap1],a
+		
+		
+		ld		bc,$0502			;
+		call	ttsfx_psg_start	
+		
 		
 		;walking 0
 		ld		hl,green_guy_walking_scene0
@@ -538,6 +588,10 @@ do_presentation:
 		ld		a,[heap1]
 		add		6
 		ld		[heap1],a
+
+
+		ld		bc,$0602			;
+		call	ttsfx_psg_start	
 
 
 		;walking 2
@@ -565,6 +619,9 @@ do_presentation:
 		ld		b,3
 		ld		a,-2
 		ld		[heap1+1],a
+		
+		
+		
 .loop_flying:
 		push	bc
 
@@ -583,11 +640,17 @@ do_presentation:
 		call	update_x_coord_for_animation	
 		call	render_sprites
 
+
+		ld		bc,$0101			;
+		call	ttsfx_psg_start	
+
+
 		ld		b,10
+		ei
 .loop_1
 		G9kWaitVsync
 		djnz		.loop_1
-				
+		di	
 
 		ld		hl,green_guy_flying_scene1
 		ld		de,player_sprites_attribs
@@ -606,10 +669,11 @@ do_presentation:
 		call	render_sprites
 
 		ld		b,10
+		ei
 .loop_2
 		G9kWaitVsync
 		djnz		.loop_2
-
+		di
 		
 		pop		bc
 		djnz	.loop_flying
@@ -617,6 +681,7 @@ do_presentation:
 
 		
 		call	clean_sprites	
+		ei
 		G9kWaitVsync
 
 		;show logo
@@ -663,6 +728,7 @@ do_presentation:
 		cp		#d9
 		jr		nz,.logo_scroll_loop4
 
+		di
 
 		ret
 
@@ -735,9 +801,11 @@ update_presentation_scene:
 
 		pop		bc
 		;ld		b,1*10
+		ei
 .loop
 		G9kWaitVsync
 		djnz		.loop
+		di
 
 		ret
 
@@ -4283,8 +4351,11 @@ bitvision_year:
 	include	"./music/ttsfxplay.asm"
 ttsfx_waveforms:
 
-demo_song:
-	include	"./music/demosong.asm"
+main_song:
+	include	"./music/main_music.asm" ;"./music/demosong.asm"
+
+title_song
+	include	"./music/title_music.asm"
 
 
 sfx_PSG_STREAMS:
@@ -4292,27 +4363,56 @@ sfx_PSG_STREAMS:
 	dw	sfx1
 	dw	sfx2
 	dw	sfx3
+	dw	sfx4
+	dw	sfx5
+	dw	sfx6
+	dw	sfx7
 	
 sfx_SCC_STREAMS:
 	dw	sfx0
 	dw	sfx1
 	dw	sfx2
 	dw	sfx3
+	dw	sfx4
+	dw	sfx5
+	dw	sfx6
+	dw	sfx7
 
 	
 	
 sfx0:
 	db	4*8
-	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/girlyblock_12.afx"
+	incbin	"sfx/girlyblock_12.afx"
 sfx1:
 	db	3*8
-	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
+	incbin	"sfx/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
 sfx2:
 	db	5*8
-	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/druid_5.afx"
+	incbin	"sfx/druid_5.afx"
 sfx3:
 	db	0;6*8
-	incbin	"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_1.afx";"./music/menu5.afx"	
+	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	
+
+sfx4:
+	db	0;6*8
+	incbin	"sfx/clickmania_5.afx";UFO
+	
+sfx5:
+	db	0;6*8
+	incbin	"sfx/step00.afx"
+sfx6:
+	db	0;6*8
+	incbin	"sfx/step01.afx"
+sfx7:
+	db	0;6*8
+	incbin	"sfx/ufo.afx"
+
+
+
+
+
+
+
 
 
 
