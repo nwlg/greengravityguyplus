@@ -11,6 +11,7 @@ LIST_BLOCK_SIZE		equ		32
 		
 	
 slotvar					db	0
+current_skill_level_pointer		dw	0
 puntero_g9b				dw	0
 block_size				dw	0
 blocks					db	0

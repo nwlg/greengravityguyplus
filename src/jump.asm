@@ -1295,7 +1295,7 @@ setup_shiftdown:
 			
 		;compare 2 16 bits number
 		cp		c				;from 30*1 to 30*3 or a little bit more   (*)
-		jr		c,.skip
+		jr.		c,.skip
 
 		;shall we create a new one?
 		;
@@ -1314,11 +1314,20 @@ setup_shiftdown:
 		;creation counter greater
 		xor		a
 		ld		[creationCounter],a					;reset creation counter
+
+
+
 		;generate live platform		
-		ld		a,[cycle_counter]
-		and		00000011b
+		;ld		a,[cycle_counter]
+		;and		00000011b
+		
+		call	plaform_skill_level_generator
+		
 		;a holds platform type (0-3)
 		call	create_random_live_platform
+
+
+
 		ld		hl,number_platforms
 		inc		[hl]								;update number of platforms		
 		
@@ -1333,6 +1342,58 @@ setup_shiftdown:
 		ld		[score],hl				;inc score		;TODO:temporary code!!
 		
 		
+		
+;hl - number to compare
+;[ix] - lower word number
+;[ix+2] - upper word numbe
+		ld		ix,gameplay_level
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+9
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+(2*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+(3*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+(4*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+(5*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+		ld		ix,gameplay_level+(6*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+
+		ld		ix,gameplay_level+(7*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+
+		ld		ix,gameplay_level+(8*9)
+		call	its_between_word
+		or		a
+		jr		nz,.apply_gameplay_level
+
+		
+		jr			$							;ERROR!!
+		
+		
+.apply_gameplay_level:
+		ld		[current_skill_level_pointer],ix
+		ld		a,[ix+4]
+		
+		/*
 		ld		a,h
 		or		a
 		ld		a,l						;(******)
@@ -1358,13 +1419,16 @@ setup_shiftdown:
 		jr.		.assign_new_mask
 .more_than_75:
 		ld		a,00000111b
+*/
 .assign_new_mask:		
+
 		ld		[enemy_generation_mask],a
 		
 		
 .carry_on:		
 		;(******) USED here ... 
-		;l reg holds the right value
+		ld		a,[score]			;score lower byte
+		;l reg holds the right value --- not anymore!
 		and		00000011b
 		;or		a
 		ret		nz
@@ -1399,6 +1463,50 @@ setup_shiftdown:
 
 
 
+
+
+
+;based on current_skill_level_pointer
+;returns a random plaform id (0-3)
+plaform_skill_level_generator:
+
+		call	rand
+		ld		d,a				;save for later
+		
+		ld		ix,[current_skill_level_pointer]
+		
+		ld		b,0
+		ld		c,[ix+5]
+		call	its_between_byte
+		or		a
+		jr		nz,.ret_0
+
+		ld		b,[ix+5]
+		ld		c,[ix+6]
+		ld		a,d
+		call	its_between_byte
+		or		a
+		jr		nz,.ret_1
+
+		ld		b,[ix+6]
+		ld		c,[ix+7]
+		ld		a,d
+		call	its_between_byte
+		or		a
+		jr		nz,.ret_2
+		;ret_3
+		ld		a,3
+		ret
+.ret_0:
+		xor		a
+		ret
+.ret_1:
+		ld		a,1
+		ret
+.ret_2:
+		ld		a,2
+		ret
+	
 
 
 
@@ -2189,8 +2297,9 @@ update_all_elements_on_list:
 		
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
-		jr.		z,.list_item_processed				;this guy isn't gonna be rendered
-		
+		;jr.		z,.list_item_processed				;this guy isn't gonna be rendered
+		xor		a
+		ld		a,[render_sprite]
 		
 .carry_on_ITS_NOT_ONE_TOUCH_PLATFORM_touched:		
 		;set new velocity
@@ -2694,6 +2803,10 @@ init_reset_game:
 		ld		[DSDS],a
 		ld		a,4;5
 		ld		[BSDS],a
+
+		ld		hl,gameplay_level
+		ld		[current_skill_level_pointer],hl
+
 		
 		xor		a
 		ld		[number_sprites_used_current],a
@@ -2950,6 +3063,7 @@ create_random_live_platform:
 		ld		[ix+PLATFORM_STR.y],a
 		pop		af		
 		
+		or		a
 		;ld		a,0			;HACK!!!!
 		jr		z,.type_0_normal
 		dec		a
@@ -4304,6 +4418,70 @@ start_v9990_ints_stop_vdp_ints:
 
 
 
+
+
+
+;a - number to compare
+;b - lower number
+;c - higher number
+; ret
+;	a - 0 false, 1 true
+its_between_byte:
+	cp	b
+	jr	c,.false
+	cp	c
+	jr	nc,.false
+	;true
+	ld	a,1	
+	ret
+.false:
+	xor	a
+	ret
+
+
+
+;hl - number to compare
+;[ix] - lower word number
+;[ix+2] - upper word number
+its_between_word:
+	;high byte
+	ld	a,h	
+	cp	[ix+1]
+	jr	c,.false
+	jr	nz,.next_number
+	;lower byte
+	;if higher is equal
+	ld	a,l
+	cp	[ix]
+	jr	c,.false
+	
+	;next number
+.next_number:	
+	ld	a,h
+	cp	[ix+3]
+	jr	c,.true
+	jr	nz,.false
+	;lower byte
+	ld	a,l
+	cp	[ix+2]
+	jr	nc,.false
+	;true
+.true:	
+	ld	a,1	
+	ret
+.false:
+	xor	a
+	ret
+
+
+
+
+
+
+
+
+
+
 enemy_waving_offset_table:
 			db		0,0,0,3,0,3,0,0,0,3,0,3,0,0,0,3,0,3,0,0,0,3,0,3,0,0,0,3,0,3,0,0,0,3,0,3,0,0,0
 			db		-3,0,-3,0,0,0,-3,0,-3,0,0,0,-3,0,-3,0,0,-3,0,-3,0,0,0,-3,0,-3,0,0,0,-3,0,-3,128			;128 list end
@@ -4325,6 +4503,57 @@ logo_glowing_effect:
 	db	#00,#1b,#0C, #00,#1c,#07, #12,#1c,#17
 	db	#00,#1a,#0C, #00,#1d,#08, #12,#1d,#18
 	db	#00,#19,#0C, #00,#1e,#09, #12,#1e,#19
+
+
+
+
+
+
+
+
+
+
+gameplay_level:
+		;lower_score, higher score. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
+	dw	0,70
+	db	00001111b, 180, 190, 240, 255
+
+	dw	70,120
+	db	00000111b, 170, 180, 240, 255
+
+	dw	120,180
+	db	00000111b, 150, 180, 240, 255
+
+	dw	180,230
+	db	00000011b, 140, 180, 240, 255
+
+	dw	230,290
+	db	00000011b, 100, 150, 230, 255
+
+
+	dw	290,350
+	db	00000001b, 80, 200, 210, 255
+
+
+	dw	350,410
+	db	00000001b, 30, 150, 180, 255
+
+
+	dw	410,500
+	db	00000000b, 20, 180, 200, 255
+
+
+	dw	500,1000
+	db	00000000b, 10, 200, 210, 255
+
+
+
+
+
+
+
+
+
 
 
 
