@@ -1,5 +1,6 @@
+	output "main.rom"
 	defpage	0,0x4000, 0x8000		; page 0 contains main code + far call routines
-
+	
 ; -----------------------------
 ; TT-replayer example
 ; 
@@ -130,7 +131,8 @@ ttsfx_waveforms:
 	
 	
 demo_song:
-	include	".\demosong.asm"
+	;include	".\demosong.asm"
+	include "/home/bitvision/GAMES/MSX/V9990/DEV/JUMP/src/music/title_music.asm"
 	
 sfx_PSG_STREAMS:
 sfx_SCC_STREAMS:

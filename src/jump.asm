@@ -145,12 +145,16 @@ BEGIN:
 		
 		
 		call	clean_mem
-		di
+		;di  ; already does it
+		call	setIM2tableAndHook
+		;still di
+		
+		
 		;--- place replayer on hook
-		ld	a,0xc3
-		ld	hl,isr
-		ld	(0xFD9A),a
-		ld	(0xFD9B),hl	
+		;ld	a,0xc3
+		;ld	hl,isr
+		;ld	(0xFD9A),a
+		;ld	(0xFD9B),hl	
 		
 		
 		;--- initialise replayer
@@ -158,9 +162,11 @@ BEGIN:
 		call	ttsfx_init
 
 
+		call	start_v9990_ints_stop_vdp_ints
+
 		ei
 
-		call	start_v9990_ints_stop_vdp_ints		
+				
 		
 		
 restart_game:
@@ -193,8 +199,11 @@ restart_game:
 		call	print_text_on_plane_A
 		ld		hl,bitvision_year
 		call	update_text_on_plane_A
-		ld		hl,#c000+#80*13+2*8
+		ld		hl,#c000+#80*13+2*8-2
 		call	print_text_on_plane_A
+
+		;ld		hl,#500
+		;ld		[palette_delay],a
 
 .reset_palette_round:
 		ld		hl,logo_glowing_effect
@@ -208,32 +217,133 @@ restart_game:
 		;a holds  0P2TRLDU
 		bit		4,a
 		jr.		nz,.cont
+/*
+		bit		0,a
+		jr.		nz,.delay_up
+
+		bit		1,a
+		jr.		nz,.delay_down
+
+		bit		2,a
+		jr.		nz,.delay_down_100
+
+		bit		3,a
+		jr.		nz,.delay_up_100
+
+		bit		5,a
+		jr.		nz,.show_info
+*/
+.after_keyboard
+		;G9kWaitVsync
+		
+
+		call	myG9KVSync
+		
+		
+		push	hl
+		call	delay_palette_shit
+		pop		hl
 		
 		ld		b,3*3
 		ld		c,#4c			;color start
+		di
 		call	load_palette_from_color
-
+		ei
 		pop		bc
 		dec		b
 		jr.		z,.reset_palette_round
 		
-		G9kWaitVsync
-		
+		call	myG9KVSync
+		call	myG9KVSync
+		call	myG9KVSync
 		jr		.end
 
 
+/*
+.delay_up:
+		push	hl
+		push	de
+		ld		ix,palette_delay
+		ld		l,[ix]
+		ld		h,[ix+1]
+		ld 		de,10
+		add		hl,de
+		ld		[ix],l
+		ld		[ix+1],h
+		pop		de
+		pop		hl
+		jr.		.after_keyboard
 
+.delay_down:
+		push	hl
+		push	de
+		ld		ix,palette_delay
+		ld		l,[ix]
+		ld		h,[ix+1]
+		ld 		de,-10
+		add		hl,de
+		ld		[ix],l
+		ld		[ix+1],h
+		pop		de
+		pop		hl
+		jr.		.after_keyboard
+
+.delay_up_100:
+		push	hl
+		push	de
+		ld		ix,palette_delay
+		ld		l,[ix]
+		ld		h,[ix+1]
+		ld 		de,100
+		add		hl,de
+		ld		[ix],l
+		ld		[ix+1],h
+		pop		de
+		pop		hl
+		jr.		.after_keyboard
+
+.delay_down_100:
+		push	hl
+		push	de
+		ld		ix,palette_delay
+		ld		l,[ix]
+		ld		h,[ix+1]
+		ld 		de,-100
+		add		hl,de
+		ld		[ix],l
+		ld		[ix+1],h
+		pop		de
+		pop		hl
+		jr.		.after_keyboard
+
+
+.show_info:
+		push	hl
+		push	de
+		
+		ld		a,[palette_delay+1]
+		ld		de,0
+		call	print_debug_byte
+		ld		a,[palette_delay]
+		ld		de,5
+		call	print_debug_byte
+		pop		de
+		pop		hl
+		
+		jr.		.after_keyboard
+
+*/
 
 .cont:
 		CALL    G9kDisplayDisable
-		G9kWaitVsync
+		call	myG9KVSync
 		
 		di
 		;restore A scroll
 		ld		l,0
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
-		G9kWaitVsync
+		call	myG9KVSync
 		ei
 
 		ld		e,000001110b
@@ -283,17 +393,17 @@ restart_game:
 
 
 		CALL    G9kDisplayEnable
-		G9kWaitVsync
+		call	myG9KVSync
 
 
 		di
 
 
 		;--- place replayer on hook
-		ld	a,0xc3
-		ld	hl,isr
-		ld	(0xFD9A),a
-		ld	(0xFD9B),hl	
+		;ld	a,0xc3
+		;ld	hl,isr
+		;ld	(0xFD9A),a
+		;ld	(0xFD9B),hl	
 		
 		;--- initialise replayer
 		call	replay_init
@@ -327,6 +437,8 @@ main_loop:
 	di
 		call	render_sprites	
 	ei
+
+		call	update_bplane_palette
 
 
 		xor		a
@@ -367,6 +479,7 @@ main_loop:
 		call 	fix_sprite_attribs
 		
 		call	check_if_update_score
+		call	check_if_update_background_palette
 
 		ld		hl,cycle_counter
 		inc		[hl]
@@ -381,24 +494,7 @@ main_loop:
 		push	bc
 
 		
-.loop_int:
-		ld		a,[int_flag]
-		or		a
-		jr		nz,.loop_int
-
-		di
-		ld		a,1
-		ei
-		ld		[int_flag],a
-
-		di
-
-
-
-		;G9kWaitVsync
-		IN      A,(G9K_STATUS)
-		AND     A,G9K_STATUS_VR
-		JR	Z,$-4			
+		call	myG9KVSync		
 
 		pop		bc
 		djnz	.delay_loop
@@ -415,6 +511,20 @@ main_loop:
 
 
 isr:
+	push	hl
+	push	de
+	push	bc
+	push	af
+	exx
+	ex		af,af'
+	push	hl
+	push	de
+	push	bc
+	push	af
+	push	iy
+	push	ix
+
+
 	in	a,(0x99)
 	
 	in		a,[#66]
@@ -423,6 +533,17 @@ isr:
 		
 	bit		0,a
 	jr.		z,.no_update		
+	
+	
+	ld		a,[music_frame_counter]					
+	dec		a
+	jr		nz,.cont
+	ld		a,10			;lower ... slower
+	ld		[music_frame_counter],a
+	jr.		.no_update
+.cont:
+	ld		[music_frame_counter],a	
+	
 		
 	xor		a
 	ld		[int_flag],a		
@@ -434,7 +555,26 @@ isr:
 	ld	a,2
 	ld  (0x9000),a
 .no_update:
+
+
+
+		pop ix
+		pop iy
+		pop af
+		pop bc
+		pop de
+		pop	hl
+		
+		ex	af,af'
+		exx
 	
+		pop af
+		pop bc
+		pop de
+		pop	hl
+
+	
+	ei
 	ret
 
 
@@ -444,6 +584,52 @@ isr:
 
 
 
+
+
+check_if_update_background_palette:
+	ld		hl,[b_cutre_scroll]
+	ld		a,l
+	;or		a
+	;and		00111111b			;0 or 128, 64 and 192
+	;ret		nz
+	cp		85
+	jr		z,.ok
+	cp		85*2
+	jr		z,.ok
+	cp		85*3
+	ret		nz
+	
+.ok:	
+	ld		a,[scroll_B_updated]
+	or		a
+	ret		z
+	
+	
+	ld		a,1
+	ld		[update_Bplane_palette_flag],a			;flag set
+	;get ready
+	jp	fade_out_14_palette_colors_make15th_brighter
+
+
+
+
+
+ ;  HL=pointer to buffer wherin palette data is stored: 1 byte per colour
+ ;   C=Palette pointer offset <-El indice se calcula contando cada color con 4 bytes
+ ;   B=Number of bytes to read <-Cada color solo usa 3 bytes al leer o escribir 
+ ;   B=16*3 <- complete palette
+
+update_bplane_palette:
+	ld		a,[update_Bplane_palette_flag]
+	or		a
+	ret		z
+	xor		a
+	ld		[update_Bplane_palette_flag],a		;flag reset
+	
+	ld		hl,paleta_planoB				;starts already in the color 1 (no color 0)
+	ld		c,#c0+4
+	ld		b,15*3
+	jp		my_writepalette
 
 
 
@@ -529,7 +715,7 @@ do_presentation:
 		ld		b,5
 .loop_delay_ufo
 		ei
-		G9kWaitVsync
+		call	myG9KVSync
 		djnz		.loop_delay_ufo
 		di
 		
@@ -648,7 +834,7 @@ do_presentation:
 		ld		b,10
 		ei
 .loop_1
-		G9kWaitVsync
+		call	myG9KVSync
 		djnz		.loop_1
 		di	
 
@@ -671,7 +857,7 @@ do_presentation:
 		ld		b,10
 		ei
 .loop_2
-		G9kWaitVsync
+		call	myG9KVSync
 		djnz		.loop_2
 		di
 		
@@ -682,7 +868,7 @@ do_presentation:
 		
 		call	clean_sprites	
 		ei
-		G9kWaitVsync
+		call	myG9KVSync
 
 		;show logo
 		ld		l,#6c
@@ -690,20 +876,20 @@ do_presentation:
 .logo_scroll_loop:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		;G9kWriteReg	G9K_SCROLL_HIGH_X,h
-		G9kWaitVsync
+		call	myG9KVSync
 [4]		dec		l
 		jr		nz,.logo_scroll_loop
 
 		ld		l,0
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
-		G9kWaitVsync
+		call	myG9KVSync
 
 		ld		l,#40
 		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
 		ld		l,#FF
 .logo_scroll_loop2:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
-		G9kWaitVsync
+		call	myG9KVSync
 [4]		dec		l
 		ld		a,l
 		cp		#d9
@@ -713,7 +899,7 @@ do_presentation:
 		;ld		l,#FF
 .logo_scroll_loop3:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
-		G9kWaitVsync
+		call	myG9KVSync
 [2]		inc		l
 		ld		a,l
 		cp		#e9
@@ -722,7 +908,7 @@ do_presentation:
 
 .logo_scroll_loop4:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
-		G9kWaitVsync
+		call	myG9KVSync
 [2]		dec		l
 		ld		a,l
 		cp		#d9
@@ -803,7 +989,7 @@ update_presentation_scene:
 		;ld		b,1*10
 		ei
 .loop
-		G9kWaitVsync
+		call	myG9KVSync
 		djnz		.loop
 		di
 
@@ -886,8 +1072,9 @@ setup_presentation:
 		ld		[b_cutre_scroll],hl
 		call	do_scroll_B_plane
 
-		call	clean_sprites	
-		G9kWaitVsync
+		call	clean_sprites
+		ei
+		call	myG9KVSync
 
 		CALL    G9kDisplayEnable
 
@@ -1138,7 +1325,7 @@ process_dead_scene:
 		ei
 		call	replay_pause
 		CALL    G9kDisplayDisable
-		G9kWaitVsync
+		call	myG9KVSync
 		di
 		call	replay_route		; first outout data
 		call	replay_play			; calculate next output			
@@ -2804,13 +2991,17 @@ init_reset_game:
 		ld		a,4;5
 		ld		[BSDS],a
 
+		ld		a,10
+		ld		[music_frame_counter],a
+
+
 		ld		hl,gameplay_level
 		ld		[current_skill_level_pointer],hl
 
 		
 		xor		a
 		ld		[number_sprites_used_current],a
-		;ld		a,0
+		ld		[update_Bplane_palette_flag],a
 		ld		[number_sprites_used_prev],a
 		ld		[number_platforms],a
 		ld		[controller_status],a
@@ -2904,7 +3095,10 @@ init_reset_game:
 		ld		a,8
 		ld		[number_platforms],a				;update number of platforms
 		
-		ret
+		ld	hl,paleta_planoB
+		ld	c,#c0+4
+		ld	b,3*15
+		jp	my_readpalette		;skipping first color
 
 
 
@@ -2927,6 +3121,11 @@ clean_sprites:
 		jr	nz,.loop
 
 		ret
+
+
+
+
+
 
 
 
@@ -3109,6 +3308,10 @@ create_random_live_platform:
 .type_1_LR:	
 		ld		a,PLATFORM_LR
 		ld		[ix+PLATFORM_STR.type],a
+		
+		ld		a,[ix+PLATFORM_STR.x]
+		cp		16
+		jr		c,.positive						;fix... if X too low ...go right always!
 		;common code for LR and UD
 		call	rand
 		bit		7,a
@@ -4480,6 +4683,223 @@ its_between_word:
 
 
 
+g9k_base equ 60h
+
+my_readpalette:
+ ;  HL=pointer to buffer wherin palette data is stored: 1 byte per colour
+ ;   C=Palette pointer offset <-El indice se calcula contando cada color con 4 bytes
+ ;   B=Number of bytes to read <-Cada color solo usa 3 bytes al leer o escribir 
+ ;   B=16*3 <- complete palette
+ ;
+        ld a,14
+        out [g9k_base+4],a
+        ld a,c
+        out [g9k_base+3],a
+        ld c,0x61
+.bucle:
+        ;ini
+        in a,[0x61]
+        and 00011111b
+        ld [hl],a
+        inc hl
+        dec b
+        jr nz,.bucle
+        ret        
+
+
+ ;  HL=pointer to buffer wherin palette data is stored: 1 byte per colour
+ ;   C=Palette pointer offset <-El indice se calcula contando cada color con 4 bytes
+ ;   B=Number of bytes to read <-Cada color solo usa 3 bytes al leer o escribir 
+ ;   B=16*3 <- complete palette
+
+my_writepalette:
+        ld a,14
+        out [g9k_base+4],a
+        ld a,c
+        out [g9k_base+3],a
+        ld c,0x61
+.bucle:
+		otir	
+		ret
+
+
+
+
+
+
+;fades colors 1-14, increases color 15
+;paleta_planoB mas be up to date
+fade_out_14_palette_colors_make15th_brighter:
+		ld		hl,paleta_planoB ; first colour is skipped already
+		ld		b,3*14
+.loop:
+		ld		a,[hl]
+		;srl		a				;/2
+		or		a
+		jr		z,.skip
+		dec		a
+		ld		[hl],a		
+.skip:
+		inc		hl
+		djnz	.loop
+
+;color 15
+;hl	already in position
+		ld		a,[hl]
+		cp		#1f
+		jr		nc,.next_1
+		sla		a				;x2
+		ld		[hl],a
+.next_1:		
+		inc		hl
+		ld		a,[hl]
+		cp		#1f
+		jr		nc,.next_2
+		sla		a				;x2
+		ld		[hl],a
+.next_2:		
+		inc		hl
+		ld		a,[hl]
+		cp		#1f
+		ret		nc
+		sla		a				;x2
+		ld		[hl],a
+
+		ret
+
+
+
+
+
+delay_palette_shit:
+	;delay
+	ld		hl,#4e0;[palette_delay]			;because of pallette change
+.delay_loop:
+	nop
+	dec		hl
+	ld		a,h
+	or		l
+	jr		nz,.delay_loop
+	ret
+
+
+
+
+
+
+
+
+
+setIM2tableAndHook:
+
+; disable interrupts while we're install ours
+	di
+; set up the interrupt jump table to jump to $9A9A
+	
+	;ld a,#de
+	ld a,#f0
+	;ld (#df00),a
+	ld (#f000),a
+	;ld hl,#df00
+	;ld de,#df01
+	ld hl,#f000
+	ld de,#f001	
+	ld bc,256				;OJO... la tabla son 257 bytes!!! Tocatelaspelotas!!!
+	ldir	
+	
+	ld		a,#c3
+	;ld		[#dede],a
+	ld		[#f0f0],a
+	ld		hl,isr
+	;ld		[#dedf],hl
+	ld		[#f0f1],hl
+	
+; set $99 into I
+	;ld a,$df
+	ld a,$f0
+	ld I,a
+; set interrupt mode 2
+	im 2
+	
+	;ei
+	ret
+		
+
+
+
+
+
+myG9KVSync:
+		ei
+.loop_int:
+		ld		a,[int_flag]
+		or		a
+		jr		nz,.loop_int
+
+		di
+		ld		a,1
+		ei
+		ld		[int_flag],a
+
+		 IN      A,(G9K_STATUS)
+		 AND     A,G9K_STATUS_VR
+		 JR	Z,$-4	
+		 
+		 ret
+
+
+
+
+;a - hex val to print
+;de - vram dest
+print_debug_byte:
+		push	bc
+		push	de
+		
+		call	NumToHex
+		;de ascii number
+
+		ld		a,d
+		ld		[aux],a
+		ld		a,e
+		ld		[aux+1],a
+		
+		ld		bc,2
+		ld		hl,aux
+		pop		de
+		call	#5c
+
+
+		pop		bc
+
+		ret
+
+
+
+;a - byte to convert
+; return
+;	de - ascii numbers for hex digits on d & e
+NumToHex:    ld c, a   ; a = number to convert
+            call Num1
+            ld d, a
+            ld a, c
+            call Num2
+            ld e, a
+            ret  ; return with hex number in de
+
+Num1:        rra
+            rra
+            rra
+            rra
+Num2:        or $F0
+            daa
+            add a, $A0
+            adc a, $40 ; Ascii hex at this point (0 to F)   
+            ret
+
+
+
+
 
 
 enemy_waving_offset_table:
@@ -4560,9 +4980,9 @@ gameplay_level:
 
 
 score_text:
-		db		"Score",0
+		db		"SCORE",0
 bitvision_text:
-		db		"Bitvision Software",0
+		db		"BITVISION SOFTWARE",0
 bitvision_year:
 		db		"2016",0
 

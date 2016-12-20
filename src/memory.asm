@@ -17,13 +17,17 @@ block_size				dw	0
 blocks					db	0
 ;bitbuster stuff
 source_length:			dw	0		; length of source string
+music_frame_counter		db	0
+aux						dw	0
 
 
 scroll_B_updated		db	0		;0 false, 1 true
 b_cutre_scroll			ds	3
 vram_first_pattern_name	dw	0
 
-
+paleta_planoB			ds	3*15	;skip first color , so just 15 colors
+update_Bplane_palette_flag	db	0	;0 false, 1 true
+palette_delay			dw	0
 
 pl1 					PLAYER_STR
 lastHitPlatform			dw		0
