@@ -350,6 +350,7 @@ restart_game:
 		call	setup_graphic_mode_and_blitter
 		di
 		call	setup_nametable
+		call	print_ending_spaceship_on_planeA
 		di
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		;palette 0 , sprites 0
@@ -3521,9 +3522,26 @@ setup_nametable:
 ;A PLANE fill attribs ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 		di
 
-		ld		hl,0
-		ld		[vram_first_pattern_name],hl
-		call	setup_nametable_Aplane
+		;ld		hl,0
+		;ld		[vram_first_pattern_name],hl
+		;call	setup_nametable_Aplane
+
+		ld		e,#7
+		ld		hl,#c000			;form #e000 to #f000
+		CALL	G9kSetVramWrite	
+
+		ld		hl,#c000
+		LD		C,G9K_VRAM	
+		
+.loop_a:
+		xor		a
+		out		[c],a
+		inc		hl
+		ld		a,h
+		cp		#e0
+		jr		nz,.loop_a
+		
+
 
 		
 ;B PLANE fill attribs ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -3582,7 +3600,7 @@ setup_nametable:
 		
 		
 
-
+/*
 ;[vram_first_pattern_name] - first pattern name	
 setup_nametable_Aplane:
 		
@@ -3633,7 +3651,7 @@ setup_nametable_Aplane:
 		pop		hl			;(**)
 		ret
 		
-		
+		*/
 		
 		
 		
@@ -4850,6 +4868,123 @@ myG9KVSync:
 
 
 
+
+print_ending_spaceship_on_planeA:
+
+		;first tile #614
+		;#c000+#80*13+2*8-2
+		;
+
+
+		ld		e,#7
+		ld		hl,#cd00	
+		push	hl
+		CALL	G9kSetVramWrite
+
+		ld		hl,#614;#640
+
+		ld		b,5				;rows
+.row_loop:
+		push	bc
+		ld		b,12			;tiles per row		
+		LD		C,G9K_VRAM	
+.loop:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop
+
+		ld		d,0
+		ld		e,32-12			
+		add		hl,de
+		ld		[vram_first_pattern_name],hl
+
+		pop		bc
+
+		pop		hl
+		ld		d,0
+		ld		e,32*2*2 ;(2 bytes per tile and right side plane *2) = #80
+		add		hl,de
+		
+		ld		e,#7
+		;ld		hl,#c000			
+		CALL	G9kSetVramWrite
+
+		push	hl
+
+
+		ld		hl,[vram_first_pattern_name]	;next tile number
+
+		djnz	.row_loop
+
+
+
+		pop		hl		;leave stack ok
+
+
+
+
+
+		ld		e,#7
+		ld		hl,#cd00+#80+(12*2)	
+		push	hl
+		CALL	G9kSetVramWrite
+
+		ld		hl,#614+192
+		ld		b,4				;rows
+.row_loop_2:
+		push	bc
+		ld		b,4			;tiles per row		
+		LD		C,G9K_VRAM	
+.loop_2:
+		ld		a,l
+		out		[c],a
+		ld		a,h
+		out		[c],a
+		inc		hl
+		
+		djnz	.loop_2
+
+		ld		d,0
+		ld		e,32-4			
+		add		hl,de
+		ld		[vram_first_pattern_name],hl
+
+		pop		bc
+
+		pop		hl
+		ld		d,0
+		ld		e,32*2*2 ;(2 bytes per tile and right side plane *2) = #80
+		add		hl,de
+		
+		ld		e,#7
+		;ld		hl,#c000			
+		CALL	G9kSetVramWrite
+
+		push	hl
+
+		ld		hl,[vram_first_pattern_name]	;next tile number
+
+		djnz	.row_loop_2
+
+		pop		hl		;leave stack ok
+
+
+
+
+
+
+
+
+		ret
+
+
+
+/*
+
 ;a - hex val to print
 ;de - vram dest
 print_debug_byte:
@@ -4897,7 +5032,7 @@ Num2:        or $F0
             adc a, $40 ; Ascii hex at this point (0 to F)   
             ret
 
-
+*/
 
 
 
