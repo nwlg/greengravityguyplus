@@ -192,7 +192,7 @@ restart_game:
 		ld  	(0x9000),a
 
 		ei
-
+/*
 		ld		hl,bitvision_text
 		call	update_text_on_plane_A
 		ld		hl,#c000+#80*12;+2*4
@@ -201,6 +201,9 @@ restart_game:
 		call	update_text_on_plane_A
 		ld		hl,#c000+#80*13+2*8-2
 		call	print_text_on_plane_A
+*/
+
+		call	print_bitvision_minilogo
 
 		;ld		hl,#500
 		;ld		[palette_delay],a
@@ -4915,16 +4918,11 @@ print_ending_spaceship_on_planeA:
 
 		push	hl
 
-
 		ld		hl,[vram_first_pattern_name]	;next tile number
 
 		djnz	.row_loop
 
-
-
 		pop		hl		;leave stack ok
-
-
 
 
 
@@ -4972,14 +4970,49 @@ print_ending_spaceship_on_planeA:
 
 		pop		hl		;leave stack ok
 
+		ret
 
 
 
+btv_logo:
+		dw	   #06b8,	#06b9	,#06ba	 ,#06bb	  ,#06bc   ,#06bd
+		dw	   #06b8+32,#06b9+32,#06ba+32,#06bb+32,#06bc+32,#06bd+32
+		dw	   #06b8+64,#06b9+64,#06ba+64,#06bb+64,#06bc+64,#06bd+64
+		
+
+print_bitvision_minilogo:
 
 
+		ld		e,#7
+		ld		hl,#c610-2	
+		CALL	G9kSetVramWrite
+		
+		LD		C,G9K_VRAM
+		ld		hl,btv_logo
+		ld		b,12
+		otir
+		
+		ld		e,#7
+		ld		hl,#c610+#80-2
+		CALL	G9kSetVramWrite
+		
+		LD		C,G9K_VRAM
+		ld		hl,btv_logo+12
+		ld		b,12
+		otir
 
+		ld		e,#7
+		ld		hl,#c610+#80+#80-2
+		CALL	G9kSetVramWrite
+		
+		LD		C,G9K_VRAM
+		ld		hl,btv_logo+12+12
+		ld		b,12
+		otir
+		
 
 		ret
+
 
 
 
