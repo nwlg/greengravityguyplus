@@ -22,10 +22,10 @@ romheader:
 		
 clean_mem:		
 		xor		a
-		ld		hl,#c000
+		ld		hl,#e000
 		ld		[hl],a
-		ld 		de,#c001
-		ld		bc,(mem_end - #c000) - 1
+		ld 		de,#e001
+		ld		bc,(mem_end - #e000) - 1
 		ldir		
 		ret
 		
@@ -80,17 +80,39 @@ BEGIN:
 		ei
 		halt	
 		CALL    G9kDisplayDisable		
+	
 
 
 
+	ld		hl,0
+	ld		[vram_first_pattern_name],hl	
+		call	setup_nametable_Aplane
 
+	ld		iyl,0
+	ld		de,#0000
+	ld		a,2		;Palette pointer
+	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
+	call	carga_grafico_g9b
+	
+	CALL    G9kDisplayEnable
+	
+.logo_loop:
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.cont
+		jp		.logo_loop
+
+.cont:		
 		
+		CALL    G9kDisplayDisable
 
 
 		;;;;;;;;;;;;;;;;;;;;;;;;;;call	start_v9990_ints_stop_vdp_ints
 
 
 		call	clean_pattern_model_table
+
 
 
 		;LD	A,18
@@ -3785,7 +3807,7 @@ setup_nametable:
 		
 		
 
-/*
+
 ;[vram_first_pattern_name] - first pattern name	
 setup_nametable_Aplane:
 		
@@ -3836,7 +3858,7 @@ setup_nametable_Aplane:
 		pop		hl			;(**)
 		ret
 		
-		*/
+		
 		
 		
 		
@@ -4238,8 +4260,8 @@ G9K_MODE_TABLE
 
 v9990_no_detetected:
 		
-		ld		bc,32
-		ld		de,123
+		ld		bc,26;32
+		ld		de,123+4
 		ld		hl,error_txt
 		call	#5c
 
@@ -4247,18 +4269,18 @@ v9990_no_detetected:
 
 
 v9990_detetected:
-		ld		bc,36
-		ld		de,120
+		ld		bc,23;36
+		ld		de,120+9
 		ld		hl,switch_txt
 		jp	#5c
 
 
 
 error_txt:
-	db	"GFX9000/Powergraph not detected!"		;32
+	db	"V9990 expansion not found!"		;26
 
 switch_txt:
-	db	"Switch to GFX9000/Powergraph display"	;36
+	db	"Switch to V9990 display"	;23
 
 
 
@@ -5433,11 +5455,9 @@ pal3_file:
 	incbin		"bin/pal3.bin"
 pal_title_logo_file:
 	incbin		"bin/title_logo_pal.bin"
-
+logoV9990:
+	incbin		"bin/logov9990.G9B"
 	ds	#c000-$
-
-
-
 
 
 
