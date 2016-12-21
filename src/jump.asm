@@ -1317,6 +1317,17 @@ process_dead_scene:
 		ret
 
 .end:
+		ld		hl,game_over_text
+		call	update_text_on_plane_A
+		ld		hl,#c000+#80*12 + 4*2
+		call	print_text_on_plane_A
+
+		ld		b,100
+.delay_loop_2:
+		call	myG9KVSync
+		djnz	.delay_loop_2
+
+
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
 		bit		4,a
@@ -1337,13 +1348,24 @@ process_dead_scene:
 		ld		a,2
 		ld  	(0x9000),a
 
+
+
 		
-		di
+		ld		hl,game_over_text
+		call	update_text_on_plane_A
+		ld		hl,#c000+#80*12 + 4*2
+		call	print_text_on_plane_A
+		ld		b,100
+.delay_loop:
+		call	myG9KVSync
+		djnz	.delay_loop
+		
+		;di
 		;int restore to nothing
-		ld	a,0xc3
-		ld	(0xFD9A),a
+		;ld	a,0xc3
+		;ld	(0xFD9A),a
 		
-		ei
+		;ei
 		
 		
 		
@@ -1541,10 +1563,11 @@ setup_shiftdown:
 		call	its_between_word
 		or		a
 		jr		nz,.apply_gameplay_level
+		;jp		game_ending_scene
 		ld		ix,gameplay_level+9
 		call	its_between_word
 		or		a
-		jr		nz,.apply_gameplay_level
+		jr		nz,.apply_gameplay_level		
 		ld		ix,gameplay_level+(2*9)
 		call	its_between_word
 		or		a
@@ -1570,47 +1593,24 @@ setup_shiftdown:
 		call	its_between_word
 		or		a
 		jr		nz,.apply_gameplay_level
+;if here ... game is sucessfully finished!
 
-		ld		ix,gameplay_level+(8*9)
-		call	its_between_word
-		or		a
-		jr		nz,.apply_gameplay_level
+		;ld		ix,gameplay_level+(8*9)
+		;call	its_between_word
+		;or		a
+		;jr		nz,.apply_gameplay_level
+
+		jp		game_ending_scene
 
 		
-		jr			$							;ERROR!!
+		;jr			$							;ERROR!!
 		
 		
 .apply_gameplay_level:
 		ld		[current_skill_level_pointer],ix
 		ld		a,[ix+4]
 		
-		/*
-		ld		a,h
-		or		a
-		ld		a,l						;(******)
-		jr		nz,.carry_on			;mask will never be updated if score is more than 255					
-		cp		250
-		jr		nc,.more_than_250
-		cp		175
-		jr		nc,.more_than_175
-		cp		128
-		jr		nc,.more_than_128	
-		cp		75
-		jr		nc,.more_than_75
-		;don't change mask
-		jr.		.carry_on
-.more_than_250:
-		ld		a,00000000b
-		jr.		.assign_new_mask
-.more_than_175:
-		ld		a,00000001b
-		jr.		.assign_new_mask
-.more_than_128:
-		ld		a,00000011b
-		jr.		.assign_new_mask
-.more_than_75:
-		ld		a,00000111b
-*/
+		
 .assign_new_mask:		
 
 		ld		[enemy_generation_mask],a
@@ -1648,6 +1648,188 @@ setup_shiftdown:
 		xor		a
 		ld		[samePlatform],a
 		jr.		.negative
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+game_ending_scene:
+
+		
+
+		ld		hl,score_text_delete
+		call	update_text_on_plane_A
+		ld		hl,#c000 + #80*25 + 2*2
+		call	print_text_on_plane_A
+
+		
+		;palette change
+		;palette 2 (the third!)
+		ld		a,16
+		ld		hl,sprites_file+#10			;palette start
+		ld		c,2
+		call	carga_paleta_g9b	
+
+		
+		ld		l,#FF
+
+.loop:
+		call	myG9KVSync
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		
+		dec		l
+		ld		a,l
+		cp		128						;half screen
+		jr		nz,.loop
+		
+		
+.move_player_to_center:		
+;Y
+		ld		a,[ix+PLAYER_STR.y]
+		cp		90
+		jr		z,.done
+		jr		nc,.reduce_y
+		;increase_y
+		inc		a
+		jr		.cont
+.reduce_y:
+		dec		a
+.cont:	
+		ld		[ix+PLAYER_STR.y],a
+.done:
+
+;X
+		ld		a,[ix+PLAYER_STR.x]
+		cp		128-16
+		jr		z,.done_2
+		jr		nc,.reduce_x
+		;increase_x
+		inc		a
+		jr		.cont_2
+.reduce_x:
+		dec		a
+.cont_2:	
+		ld		[ix+PLAYER_STR.x],a
+.done_2:
+
+			
+		call	update_player_sprites_attribs
+		call	myG9KVSync
+		call	render_sprites
+		
+		ld		a,[ix+PLAYER_STR.y]
+		cp		90
+		jr.		nz,.move_player_to_center
+		ld		a,[ix+PLAYER_STR.x]
+		cp		128-16
+		jr.		nz,.move_player_to_center
+		
+.end_player_movement:
+		;show funny scene
+		
+		;remove all sprites
+		call	clean_sprites	
+		xor		a
+		ld		[number_sprites_used_prev],a
+		ld		hl,0
+		ld		[number_bytes_spat_with_ff_to_send],hl
+		
+		
+		
+		ld		iy,player_sprites_attribs
+		ld		a,82
+		ld		[ix+PLAYER_STR.y],a
+		ld		a,128-16-8
+		ld		[ix+PLAYER_STR.x],a
+		
+		ld		a,128
+		ld		[heap1+1],a					;will be A scroll Y
+		
+.move_spaceship_and_player:
+		;y
+		ld		a,[ix+PLAYER_STR.y]
+		ld		[iy],a
+		ld		[iy+4],a
+		ld		a,#ff				;hidden
+		ld		[iy+8],a
+		ld		[iy+12],a
+		
+		;x
+		ld		a,[ix+PLAYER_STR.x]
+		ld		[iy+2],a
+		add		a,16
+		ld		[iy+4+2],a
+		ld		a,#ff
+		ld		[iy+8+2],a			;just top
+		ld		[iy+12+2],a			;just top
+
+		;scene, easy
+		ld		a,36
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+4+1],a
+		ld		a,#ff
+		ld		[iy+8+1],a
+		ld		[iy+12+1],a
+
+		;attribs
+		ld		a,00000000b			;last two bits, palette number, bits 5&4 sprite priority (00=> front of A and B)
+		ld		[iy+3],a
+		ld		[iy+4+3],a
+		ld		[iy+8+3],a
+		ld		[iy+12+3],a
+
+		ld		a,[heap1+1]
+		inc		a
+		ld		b,a
+		ld		[heap1+1],a
+		jr		z,.end_end_end
+
+		ld		a,[ix+PLAYER_STR.y]
+		dec		a
+		ld		[ix+PLAYER_STR.y],a
+
+		call	myG9KVSync		
+		G9kWriteReg	G9K_SCROLL_LOW_Y,b
+
+		call	render_sprites
+
+		jp		.move_spaceship_and_player
+
+
+.end_end_end:
+		;restore A plane
+		ld		l,0
+		G9kWriteReg	G9K_SCROLL_LOW_Y,l
+		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
+
+		;palette change
+		;palette 2 (the third!)
+		ld		a,16
+		ld		hl,pal3_file			;palette start
+		ld		c,2
+		call	carga_paleta_g9b	
+
+
+		ld		hl,final_message
+		call	update_text_on_plane_A
+		ld		hl,#c000 + #80*12 + 2*1
+		call	print_text_on_plane_A
+		
+
+		jp		$
+
+
+
 
 
 
@@ -4880,7 +5062,7 @@ print_ending_spaceship_on_planeA:
 
 
 		ld		e,#7
-		ld		hl,#cd00	
+		ld		hl,#cd00+#80	
 		push	hl
 		CALL	G9kSetVramWrite
 
@@ -4927,7 +5109,7 @@ print_ending_spaceship_on_planeA:
 
 
 		ld		e,#7
-		ld		hl,#cd00+#80+(12*2)	
+		ld		hl,#cd00+#80+(12*2)+#80	
 		push	hl
 		CALL	G9kSetVramWrite
 
@@ -5123,15 +5305,15 @@ gameplay_level:
 	db	00000001b, 80, 200, 210, 255
 
 
-	dw	350,410
+	dw	350,400
 	db	00000001b, 30, 150, 180, 255
 
 
-	dw	410,500
+	dw	400,450
 	db	00000000b, 20, 180, 200, 255
 
 
-	dw	500,1000
+	dw	450,1000
 	db	00000000b, 10, 200, 210, 255
 
 
@@ -5153,8 +5335,12 @@ bitvision_text:
 		db		"BITVISION SOFTWARE",0
 bitvision_year:
 		db		"2016",0
-
-
+score_text_delete:
+		db		"                      ",0
+final_message:
+		db		"CONGRATULATIONS!!!",0
+game_over_text:
+		db		"GAME OVER",0
 
 
 
