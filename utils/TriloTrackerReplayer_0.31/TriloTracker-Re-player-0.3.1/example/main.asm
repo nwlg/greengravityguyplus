@@ -132,7 +132,7 @@ ttsfx_waveforms:
 	
 demo_song:
 	;include	".\demosong.asm"
-	include "/home/bitvision/GAMES/MSX/V9990/DEV/JUMP/src/music/title_music.asm"
+	include "/home/bitvision/GAMES/MSX/V9990/DEV/JUMP/src/music/main_music.asm"
 	
 sfx_PSG_STREAMS:
 sfx_SCC_STREAMS:

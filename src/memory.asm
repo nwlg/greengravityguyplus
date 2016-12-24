@@ -10,14 +10,12 @@ LIST_BLOCK_SIZE		equ		32
 	org		#e000
 		
 	
-slotvar					db	0
 current_skill_level_pointer		dw	0
 puntero_g9b				dw	0
 block_size				dw	0
 blocks					db	0
 ;bitbuster stuff
 source_length:			dw	0		; length of source string
-music_frame_counter		db	0
 aux						dw	0
 
 
@@ -281,3 +279,5 @@ sfx_SCC_BALANCE:		ds	2			; Pointer to the volume table
 mem_end:
 
 cheat					db	0
+slotvar					db	0
+music_frame_counter		db	0

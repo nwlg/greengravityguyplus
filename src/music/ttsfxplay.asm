@@ -56,6 +56,7 @@ _ttsfx_psg_end:	; --- End of an sfx_PSG stream ---
 		
 		
 ttsfx_psg_start:	; ---     START A NEW sfx_PSG STREAM     ---
+	;ret
 		; --- INPUT: B -> sound to be played ---
 		; ---        C -> sound priority     ---
 		push	bc				; Store bc in stack
@@ -87,6 +88,7 @@ _ttsfx_end_start:
 
 		
 ttsfx_scc_start:	; ---     START A NEW sfx_SCC STREAM     ---
+	;ret
 		; --- INPUT: B -> sound to be played ---
 		; ---        C -> sound priority     ---
 		push	bc				; Store bc in stack

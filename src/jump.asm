@@ -19,6 +19,9 @@ romheader:
 		db	"BITVISION 2016 "
 		db	"BTV-003"
 		db	3						;btv-02		
+
+title_song
+	include	"./music/title_music.asm"
 		
 clean_mem:		
 		xor		a
@@ -28,6 +31,41 @@ clean_mem:
 		ld		bc,(mem_end - #e000) - 1
 		ldir		
 		ret
+	
+
+
+
+
+	
+sfx0:
+	db	4*8
+	incbin	"sfx/girlyblock_12.afx"
+sfx1:
+	db	3*8
+	incbin	"sfx/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
+sfx2:
+	db	5*8
+	incbin	"sfx/druid_5.afx"
+sfx3:
+	db	0;6*8
+	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	
+
+sfx4:
+	db	0;6*8
+	incbin	"sfx/clickmania_5.afx";UFO
+	
+sfx5:
+	db	0;6*8
+	incbin	"sfx/step00.afx"
+sfx6:
+	db	0;6*8
+	incbin	"sfx/step01.afx"
+sfx7:
+	db	0;6*8
+	incbin	"sfx/ufo.afx"
+		
+		
+		
 		
 		
 BEGIN:
@@ -35,6 +73,10 @@ BEGIN:
 		im 		1
 		ld 		sp,0xF380
 
+
+
+		ld		a,#c9
+		ld		[#fd9f],a			;Sony HB-G900P BIOS is ...simply shit 
 
 ;clean memory
 
@@ -88,11 +130,15 @@ BEGIN:
 	ld		[vram_first_pattern_name],hl	
 		call	setup_nametable_Aplane
 
+
 	ld		iyl,0
 	ld		de,#0000
 	ld		a,2		;Palette pointer
 	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
 	call	carga_grafico_g9b
+
+
+
 	
 	CALL    G9kDisplayEnable
 	
@@ -150,13 +196,23 @@ BEGIN:
 		G9kWriteReg G9K_PAT_GEN_TABLE,#02		;P1 sprite generator table at #8000
 
 		call	G9kSpritesEnable
-
+;0-5 pags de 8kb   fix:0,1,   2,3  4,5
+		ld		a,4
+		ld		[#9000],a
+		inc		a
+		ld		[#b000],a
 
 		ld		iyl,0
 		ld		de,#8000
 		ld		a,0		;Palette pointer
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
+		
+		ld		a,2
+		ld		[#9000],a
+		inc		a
+		ld		[#b000],a
+
 	ei	
 		
 		
@@ -180,8 +236,6 @@ BEGIN:
 		
 		
 		;--- initialise replayer
-		call	replay_init
-		call	ttsfx_init
 
 
 		call	start_v9990_ints_stop_vdp_ints
@@ -193,6 +247,13 @@ BEGIN:
 		
 restart_game:
 		di
+
+		call	replay_init
+		call	ttsfx_init
+		
+		;ld		a,1
+		;call	replay_fade_out
+
 		call	setup_presentation		
 		ei
 		di
@@ -203,9 +264,15 @@ restart_game:
 		
 	
 		ld		bc,$0201			;
-		call	ttsfx_scc_start		
+		call	ttsfx_psg_start		
 		
-
+		di
+		
+		call	clean_mem		
+		call	replay_init
+		call	ttsfx_init
+		
+		
 		;--- initialise demo song
 		ld		hl,title_song
 		call	replay_loadsong
@@ -283,8 +350,8 @@ restart_game:
 		call	myG9KVSync
 		jr		.end
 
-
 /*
+
 .delay_up:
 		push	hl
 		push	de
@@ -422,6 +489,7 @@ restart_game:
 		call	myG9KVSync
 
 
+
 		di
 
 
@@ -432,9 +500,16 @@ restart_game:
 		;ld	(0xFD9B),hl	
 		
 		;--- initialise replayer
+		
+		ld		hl,_SP_Storage
+		ld		de,_SP_Storage+1
+		xor		a
+		ld		[hl],a
+		ld		bc,mem_end-_SP_Storage-1
+		ldir
+		
 		call	replay_init
 		call	ttsfx_init
-
 
 		;--- initialise demo song
 		ld		hl,main_song
@@ -444,6 +519,20 @@ restart_game:
 		ld  	(0x9000),a
 		ei
 
+
+		;ld		a,1
+		;call	replay_fade_out
+		;call	myG9KVSync
+		
+
+		;call	replay_pause
+		;call	_ttsfx_psg_end
+		;call	_ttsfx_scc_end
+		;ld	a,0
+		;call	ttsfx_scc_balance
+
+		;ld		bc,$0201			;
+		;call	ttsfx_scc_start		
 
 		
 
@@ -896,6 +985,7 @@ do_presentation:
 		ei
 		call	myG9KVSync
 
+
 		;show logo
 		ld		l,#6c
 		;ld		h,0
@@ -1344,17 +1434,17 @@ process_dead_scene:
 		ld		hl,#c000+#80*12 + 4*2
 		call	print_text_on_plane_A
 
-		ld		b,100
+		ld		b,200
 .delay_loop_2:
 		call	myG9KVSync
 		djnz	.delay_loop_2
 
-
+.end_1:
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
 		bit		4,a
 		jr.		nz,.restart
-		jr		.end
+		jr		.end_1
 		
 
 .restart:
@@ -1372,16 +1462,16 @@ process_dead_scene:
 
 
 
-		
+		/*
 		ld		hl,game_over_text
 		call	update_text_on_plane_A
 		ld		hl,#c000+#80*12 + 4*2
 		call	print_text_on_plane_A
-		ld		b,100
+		ld		b,200
 .delay_loop:
 		call	myG9KVSync
 		djnz	.delay_loop
-		
+		*/
 		;di
 		;int restore to nothing
 		;ld	a,0xc3
@@ -1693,14 +1783,25 @@ game_ending_scene:
 		ld		hl,#c000 + #80*25 + 2*2
 		call	print_text_on_plane_A
 
-		
+		di
+		ld		a,4
+		ld		[#9000],a
+		inc		a
+		ld		[#b000],a
+
 		;palette change
 		;palette 2 (the third!)
 		ld		a,16
 		ld		hl,sprites_file+#10			;palette start
 		ld		c,2
 		call	carga_paleta_g9b	
-
+		
+		ld		a,2
+		ld		[#9000],a
+		inc		a
+		ld		[#b000],a		
+		ei
+		
 		
 		ld		l,#FF
 
@@ -2086,6 +2187,9 @@ check_on_controller_p1:
 		ld		a,[controller_status]
 		bit		0,a
 		jr.		nz,.p1_up
+		bit		4,a
+		jr.		nz,.p1_up
+		
 .cont_after_key_cursor_up:
 		xor		a
 		ld		[up_key_down],a
@@ -4998,7 +5102,7 @@ fade_out_14_palette_colors_make15th_brighter:
 
 delay_palette_shit:
 	;delay
-	ld		hl,#4e0;[palette_delay]			;because of pallette change
+	ld		hl,#406;[palette_delay] ;#4e0			;because of pallette change
 .delay_loop:
 	nop
 	dec		hl
@@ -5379,8 +5483,7 @@ ttsfx_waveforms:
 main_song:
 	include	"./music/main_music.asm" ;"./music/demosong.asm"
 
-title_song
-	include	"./music/title_music.asm"
+
 
 
 sfx_PSG_STREAMS:
@@ -5405,32 +5508,6 @@ sfx_SCC_STREAMS:
 
 	
 	
-sfx0:
-	db	4*8
-	incbin	"sfx/girlyblock_12.afx"
-sfx1:
-	db	3*8
-	incbin	"sfx/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
-sfx2:
-	db	5*8
-	incbin	"sfx/druid_5.afx"
-sfx3:
-	db	0;6*8
-	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	
-
-sfx4:
-	db	0;6*8
-	incbin	"sfx/clickmania_5.afx";UFO
-	
-sfx5:
-	db	0;6*8
-	incbin	"sfx/step00.afx"
-sfx6:
-	db	0;6*8
-	incbin	"sfx/step01.afx"
-sfx7:
-	db	0;6*8
-	incbin	"sfx/ufo.afx"
 
 
 
@@ -5443,8 +5520,6 @@ sfx7:
 
 random_file:
 	incbin	"bin/randomnumbers.bin"
-sprites_file:
-	incbin		"bin/sprites.G9B"
 title_background_B_file:
 	incbin		"bin/title_background.G9B"
 planeB_file:
@@ -5461,12 +5536,14 @@ logoV9990:
 
 
 
+;page 4,5
+	org	#8000
 
+sprites_file:
+	incbin		"bin/sprites.G9B"
 
-
-
-
-
+	
+	ds	#c000-$
 
 
 
