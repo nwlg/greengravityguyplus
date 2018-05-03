@@ -281,24 +281,18 @@ restart_game:
 		ld  	(0x9000),a
 
 		ei
-/*
-		ld		hl,bitvision_text
-		call	update_text_on_plane_A
-		ld		hl,#c000+#80*12;+2*4
-		call	print_text_on_plane_A
-		ld		hl,bitvision_year
-		call	update_text_on_plane_A
-		ld		hl,#c000+#80*13+2*8-2
-		call	print_text_on_plane_A
-*/
 
 		call	print_bitvision_minilogo
 
 		;ld		hl,#500
 		;ld		[palette_delay],a
 
+		ld		a,1
+		ld		[palette_cycling],a					;switch palette cycling on
+		
 .reset_palette_round:
 		ld		hl,logo_glowing_effect
+		ld		[puntero_paleta_logo],hl			;init for the isr int rountine
 		ld		b,14
 		;ld		c,#4c			;color start
 .end:
@@ -309,126 +303,36 @@ restart_game:
 		;a holds  0P2TRLDU
 		bit		4,a
 		jr.		nz,.cont
-/*
-		bit		0,a
-		jr.		nz,.delay_up
 
-		bit		1,a
-		jr.		nz,.delay_down
-
-		bit		2,a
-		jr.		nz,.delay_down_100
-
-		bit		3,a
-		jr.		nz,.delay_up_100
-
-		bit		5,a
-		jr.		nz,.show_info
-*/
 .after_keyboard
 		;G9kWaitVsync
 		
 
-		call	myG9KVSync
+[3]		call	myG9KVSync
 		
+;;;;		push	hl
+;;;;		call	delay_palette_shit
+;;;;		pop		hl
+
+		;palette load on the isr
+
+		ld		hl,[puntero_paleta_logo]
+		ld		de,3*3
+		add		hl,de
+		ld		[puntero_paleta_logo],hl
 		
-		push	hl
-		call	delay_palette_shit
-		pop		hl
-		
-		ld		b,3*3
-		ld		c,#4c			;color start
-		di
-		call	load_palette_from_color
-		ei
 		pop		bc
 		dec		b
 		jr.		z,.reset_palette_round
-		
-		call	myG9KVSync
-		call	myG9KVSync
-		call	myG9KVSync
 		jr		.end
 
-/*
-
-.delay_up:
-		push	hl
-		push	de
-		ld		ix,palette_delay
-		ld		l,[ix]
-		ld		h,[ix+1]
-		ld 		de,10
-		add		hl,de
-		ld		[ix],l
-		ld		[ix+1],h
-		pop		de
-		pop		hl
-		jr.		.after_keyboard
-
-.delay_down:
-		push	hl
-		push	de
-		ld		ix,palette_delay
-		ld		l,[ix]
-		ld		h,[ix+1]
-		ld 		de,-10
-		add		hl,de
-		ld		[ix],l
-		ld		[ix+1],h
-		pop		de
-		pop		hl
-		jr.		.after_keyboard
-
-.delay_up_100:
-		push	hl
-		push	de
-		ld		ix,palette_delay
-		ld		l,[ix]
-		ld		h,[ix+1]
-		ld 		de,100
-		add		hl,de
-		ld		[ix],l
-		ld		[ix+1],h
-		pop		de
-		pop		hl
-		jr.		.after_keyboard
-
-.delay_down_100:
-		push	hl
-		push	de
-		ld		ix,palette_delay
-		ld		l,[ix]
-		ld		h,[ix+1]
-		ld 		de,-100
-		add		hl,de
-		ld		[ix],l
-		ld		[ix+1],h
-		pop		de
-		pop		hl
-		jr.		.after_keyboard
-
-
-.show_info:
-		push	hl
-		push	de
-		
-		ld		a,[palette_delay+1]
-		ld		de,0
-		call	print_debug_byte
-		ld		a,[palette_delay]
-		ld		de,5
-		call	print_debug_byte
-		pop		de
-		pop		hl
-		
-		jr.		.after_keyboard
-
-*/
 
 .cont:
 		CALL    G9kDisplayDisable
 		call	myG9KVSync
+
+		xor		a
+		ld		[palette_cycling],a					;switch palette cycling on
 		
 		di
 		;restore A scroll
@@ -649,6 +553,21 @@ isr:
 	bit		0,a
 	jr.		z,.no_update		
 	
+	;first update palette if needed
+	ld		a,[palette_cycling]
+	or		a
+	jr		z,.palette_stuff_done
+	
+	
+		ld		hl,[puntero_paleta_logo]		
+		ld		b,3*3
+		ld		c,#4c			;color start
+		di
+		call	load_palette_from_color	
+		;;;;;ld		[puntero_paleta_logo],hl  ;;;will be updated whenever is needed on the opening loop
+		
+	
+.palette_stuff_done:	
 	
 	ld		a,[music_frame_counter]					
 	dec		a
@@ -788,6 +707,12 @@ do_presentation:
 		ld		b,1*30
 		call	update_presentation_scene
 
+/*
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.jump_logo_stuff
+*/		
 		pop		bc
 		djnz	.loop_waiting
 		
@@ -831,6 +756,12 @@ do_presentation:
 .loop_delay_ufo
 		ei
 		call	myG9KVSync
+
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
 		djnz		.loop_delay_ufo
 		di
 		
@@ -874,16 +805,28 @@ do_presentation:
 		ld		b,1*8
 		call	update_presentation_scene
 
+		;;check trigger
+		call	update_controllers_status	
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
 
 		ld		a,[heap1]
 		add		6
 		ld		[heap1],a
 
 
+
+
 		;walking 1
 		ld		hl,green_guy_walking_scene1
 		ld		b,1*8
 		call	update_presentation_scene
+
+		;;check trigger
+		call	update_controllers_status	
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
 
 
 		ld		a,[heap1]
@@ -895,10 +838,17 @@ do_presentation:
 		call	ttsfx_psg_start	
 
 
+
+
 		;walking 2
 		ld		hl,green_guy_walking_scene2
 		ld		b,1*8
 		call	update_presentation_scene
+
+		;;check trigger
+		call	update_controllers_status	
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
 
 
 		ld		a,[heap1]
@@ -910,6 +860,13 @@ do_presentation:
 		ld		hl,green_guy_walking_scene3
 		ld		b,1*8
 		call	update_presentation_scene
+
+
+		;;check trigger
+		call	update_controllers_status	
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
 
 		pop		bc
 		djnz	.loop_walking
@@ -950,6 +907,12 @@ do_presentation:
 		ei
 .loop_1
 		call	myG9KVSync
+
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
 		djnz		.loop_1
 		di	
 
@@ -973,6 +936,13 @@ do_presentation:
 		ei
 .loop_2
 		call	myG9KVSync
+
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
+
 		djnz		.loop_2
 		di
 		
@@ -980,6 +950,8 @@ do_presentation:
 		djnz	.loop_flying
 
 
+
+.jump_logo_stuff:
 		
 		call	clean_sprites	
 		ei
@@ -1035,7 +1007,9 @@ do_presentation:
 		ret
 
 
-
+.jump_logo_stuff_fix_stack:
+		pop		af
+		jr.		.jump_logo_stuff
 
 
 
@@ -4811,11 +4785,11 @@ l8:
 ;Philips VG8000  4th row is  6 K P ' # R 7 H  ..... so M will be R	
 ; Joystick works fine on this computer	
 update_controllers_status:
-		
+		push	bc
 		call	really_update_controllers_status
 		;a holds  0P2TRLDU
 		ld		[controller_status],a
-
+		pop		bc
 		ret
 
 
@@ -5135,6 +5109,11 @@ setIM2tableAndHook:
 	ld de,#f001	
 	ld bc,256				;OJO... la tabla son 257 bytes!!! Tocatelaspelotas!!!
 	ldir	
+	
+	;switch palette cycling to off
+	xor		a
+	ld		[palette_cycling],a
+	
 	
 	ld		a,#c3
 	;ld		[#dede],a

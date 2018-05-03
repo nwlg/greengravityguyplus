@@ -23,6 +23,9 @@ scroll_B_updated		db	0		;0 false, 1 true
 b_cutre_scroll			ds	3
 vram_first_pattern_name	dw	0
 
+
+puntero_paleta_logo		dw	0
+palette_cycling			db	0		;0 - false, 1 -> true!
 paleta_planoB			ds	3*15	;skip first color , so just 15 colors
 update_Bplane_palette_flag	db	0	;0 false, 1 true
 palette_delay			dw	0
