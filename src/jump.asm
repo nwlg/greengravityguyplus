@@ -20,8 +20,6 @@ romheader:
 		db	"BTV-003"
 		db	3						;btv-02		
 
-title_song
-	include	"./music/title_music.asm"
 		
 clean_mem:		
 		xor		a
@@ -29,7 +27,7 @@ clean_mem:
 		ld		[hl],a
 		ld 		de,#e001
 		ld		bc,(mem_end - #e000) - 1
-		ldir		
+		ldir
 		ret
 	
 
@@ -274,11 +272,12 @@ restart_game:
 		
 		
 		;--- initialise demo song
+		ld		a,6
+		ld		[#B000],a		
 		ld		hl,title_song
 		call	replay_loadsong
-
-		ld		a,2
-		ld  	(0x9000),a
+		ld		a,3
+		ld  	[#B000],a
 
 		ei
 
@@ -417,10 +416,11 @@ restart_game:
 
 		;--- initialise demo song
 		ld		hl,main_song
+		ld		a,6
+		ld		[#B000],a
 		call	replay_loadsong
-
-		ld		a,2
-		ld  	(0x9000),a
+		ld		a,3
+		ld  	[#B000],a
 		ei
 
 
@@ -486,8 +486,7 @@ main_loop:
 		call	setup_shiftdown							;set up shiftdown value
 		call	update_scroll_B
 		
-		call	update_all_elements_on_list
-
+		call	update_all_elements_on_list				;enemies & platforms
 
 		call	check_on_controller_p1
 		
@@ -582,9 +581,15 @@ isr:
 	xor		a
 	ld		[int_flag],a		
 	
+		ld		a,6
+		ld		[#B000],a
+	
 	call	replay_route		; first outout data
 	call	replay_play			; calculate next output	
 	call	ttsfx_play
+
+		ld		a,3
+		ld  	[#B000],a
 
 	ld	a,2
 	ld  (0x9000),a
@@ -2476,6 +2481,24 @@ fix_sprite_attribs:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 update_all_elements_on_list:
 		ld		hl,list1
 		ld		[current_list_address],hl
@@ -2507,14 +2530,7 @@ update_all_elements_on_list:
 		jr.		z,.process_platform_one_touch
 		bit		4,a
 		jr.		nz,.process_enemy
-		;cp		ENEMY_0
-		;jr.		z,.process_enemy0
-		;cp		ENEMY_1
-		;jr.		z,.process_enemy1
-		;cp		ENEMY_2
-		;jr.		z,.process_enemy2
-		;cp		ENEMY_3
-		;jr.		z,.process_enemy0
+
 		
 		
 .list_item_processed:	
@@ -2697,8 +2713,7 @@ update_all_elements_on_list:
 		cp		240
 		jr		nc,.cont2				;out
 		
-		
-		;first , remove platform. It's too low
+	
 		ld		a,[current_list_index]
 		ld		hl,list1
 		ld		de,heap1
@@ -2731,10 +2746,45 @@ update_all_elements_on_list:
 		bit		4,a
 		jr.		nz,.process_enemy_last_logic
 		
-		
-		
-		;check if platform hit
+		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CHECK HIT ITEM
 		ld		iy,pl1
+		;;;;;check if player collides with this platform
+		;;first check if this platform has got an active item
+		ld		a,[ix+PLATFORM_STR.there_is_item]
+		or		a
+		jr		z,.no_item_hit								;;;skip if there isn't  item
+		call	checkHitItem
+		or		a
+		jr		z,.no_item_hit
+		;;hide item
+		ld		[ix+PLATFORM_STR.there_is_item],0
+		;;caset item type
+		ld		a,[ix+PLATFORM_STR.item_type]
+		cp		ITEM_ADD_SCORE
+		jr.		z,.process_add_score_item
+		cp		ITEM_SHIELD
+		jr.		z,.process_get_shield
+		cp		ITEM_BOOST
+		jr.		z,.process_start_boost
+		cp		ITEM_XXXXX
+		jr.		z,.process_xxxxx
+						
+				
+.process_add_score_item:
+		ld		bc,#0503							;score ... 5 points
+        call	add_score		
+		ld		a,1
+		ld		[update_score_request],a
+
+
+.process_get_shield:
+.process_xxxxx:
+.process_start_boost:
+				
+		
+.no_item_hit:		
+		;check if platform hit
+		
 		ld		a,[iy+PLAYER_STR.velocity]
 		;if velocity is positive (so, it's falling) >0 (not ==0 ojo!)
 		bit		7,a
@@ -2771,8 +2821,8 @@ update_all_elements_on_list:
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
 		;jr.		z,.list_item_processed				;this guy isn't gonna be rendered
-		xor		a
-		ld		a,[render_sprite]
+		;;;xor		a									;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;TODO: remove this??????
+		;;;ld		a,[render_sprite]					;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;TODO: remove this??????
 		
 .carry_on_ITS_NOT_ONE_TOUCH_PLATFORM_touched:		
 		;set new velocity
@@ -2880,6 +2930,72 @@ update_all_elements_on_list:
 		ld		[current_sprite_attrib_list_pointer],iy
 		ld		hl,number_sprites_used_current
 [2]		inc		[hl]					;two sprites more!
+
+
+		;now let's update item & render it
+		
+		ld		a,[ix+PLATFORM_STR.there_is_item]
+		or		a
+		jr.		z,.list_item_processed
+		;;;; there is a single item on this platform
+		;;upate item location		
+		;y
+		ld		a,[ix+PLATFORM_STR.y]			;platform Y
+		sub		16								;-16
+		ld		[ix+PLATFORM_STR.item_y],a
+		;x
+		ld		a,[ix+PLATFORM_STR.x]			;platform X
+		add		8
+		ld		[ix+PLATFORM_STR.item_x],a
+		
+
+.update_item_sprites_attribs:
+		
+;update item sprite
+		
+		;update sprite platform
+		;it's 2 sprites
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;Y
+		ld		a,[ix+PLATFORM_STR.item_y]
+		ld		[iy],a
+		;X
+		ld		a,[ix+PLATFORM_STR.item_x]
+		ld		[iy+2],a
+		;pattern
+		ld		a,[ix+PLATFORM_STR.item_type]
+		cp		ITEM_ADD_SCORE
+		jr.		z,.set_addscore
+		cp		ITEM_SHIELD
+		jr.		z,.set_shield
+		cp		ITEM_BOOST
+		jr.		z,.set_boost
+		;else ITEM_XXXXX
+		;;ld		a,01100000b				;palete bits 7 and 6 pal
+		ld		a,131
+		jr.		.cont_item		
+.set_addscore:
+		ld		a,128		
+		jr.		.cont_item		
+.set_shield:
+		;;ld		a,01100000b				;palete bits 7 and 6 
+		ld		a,129
+		jr.		.cont_item		
+.set_boost:
+		ld		a,130		
+.cont_item:
+		ld		[iy+1],a
+		;attribs
+		ld		a,01100000b					; palette		
+		ld		[iy+3],a
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,4						;;;TODO: just one ld
+		add		iy,bc					;next two sprites attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+		inc		[hl]					;two sprites more!
 
 		jr.		.list_item_processed
 
@@ -3130,6 +3246,95 @@ checkHitEnemy:
 .ret_false:
 		xor		a		;false
 		ret
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+;ix - platform struct
+;iy - player struct
+; ret
+;	a - 0 false, 1 true
+;Similar to the previous routine but with several differences
+checkHitItem:
+		ld		a,[iy+PLAYER_STR.x]
+		;add		a,[iy+PLAYER_STR.width]				;getX()+getWidth()
+		add		a,PLAYER_COLLISION_X_OFFSET
+		add		a,PLAYER_COLLISION_X_WIDTH
+		ld		c,a
+		ld		a,[ix+PLATFORM_STR.item_x]					
+		add		a,ITEM_COLLISION_X_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+		;true at the moment
+			
+		ld		a,[ix+PLATFORM_STR.item_x]
+		add		ITEM_COLLISION_X_OFFSET
+		add		a,ITEM_COLLISION_X_WIDTH;[ix+ENEMY_STR.width]			;other.getX()+other.getWidth()
+		ld		c,a
+		ld		a,[iy+PLAYER_STR.x]					;getX()
+		add		PLAYER_COLLISION_X_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+
+		ld		a,[iy+PLAYER_STR.y]					
+		add		a,PLAYER_COLLISION_Y_OFFSET
+		add		a,PLAYER_COLLISION_Y_HEIGHT;[iy+PLAYER_STR.height]			;getY()+getHeight()
+		ld		c,a
+		ld		a,[ix+PLATFORM_STR.item_y]				;other.getY()
+		add		ITEM_COLLISION_Y_OFFSET
+		ld		b,a
+		ld		a,c
+		cp		b
+		jr		c,.ret_false
+		
+;THIS BIT IS DIFFERENT TO THE PLATORM COLLISION ROUTINE
+		ld		a,[iy+PLAYER_STR.y]
+		add		PLAYER_COLLISION_Y_OFFSET
+		ld		b,a
+		;add		a,[iy+PLAYER_STR.height]			;getY()+getHeight()
+		;ld		b,a
+		ld		a,[ix+PLATFORM_STR.item_y]
+		add		ITEM_COLLISION_Y_OFFSET
+		add		a,ITEM_COLLISION_Y_HEIGHT;[ix+ENEMY_STR.height]			;other.getY()+other.getHeight()
+		cp		b
+		jr		c,.ret_false
+		
+		ld		a,1		;true
+		ret
+		
+.ret_false:
+		xor		a		;false
+		ret
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -3537,17 +3742,65 @@ create_random_initial_platform:
 
 
 
+
+;return
+;	Z flag set if true
+;	A bits 0-1 item type (4 options)
+
+shall_I_spawn_new_items:
+		call	rand
+		bit		2,a
+		ret
+
+
+
+
+
+;ix - platform str to leave item on
+;a - bits 0-1 item type (4 options)   
+create_item_on_platform:
+		;so ix actual item str pointer
+		;   iy parent platform str pointer
+		
+		;entity id is heap block id ... it must be unique!
+		;b holds block id
+
+		and		#03						;clean A value but item type
+		set		5,a						;item type
+		ld		[ix+PLATFORM_STR.item_type],a
+
+		ld		b,16							;all items fixed length/width
+		ld		[ix+PLATFORM_STR.item_width],b
+		ld		[ix+PLATFORM_STR.item_height],b
+
+		;y
+		ld		a,[ix+PLATFORM_STR.y]			;platform Y
+		sub		b								;-16
+		ld		[ix+PLATFORM_STR.item_y],a
+		;x
+		ld		a,[ix+PLATFORM_STR.x]			;platform X
+		add		8
+		ld		[ix+PLATFORM_STR.item_x],a
+		
+		;;now ix platform str & iy item str		
+		ret
+
+
+
+
+
+
+
+
 ;live platform y should be between Y=#F0 and #FF
 ;a - platform type  0=normal, 1-LR , 2-UD, 3-One touch
 create_random_live_platform:
 		push	af
 		call	create_platform
-		
 		call	rand
 		or		#f0		
-		ld		[ix+PLATFORM_STR.y],a
-		pop		af		
-		
+		ld		[ix+PLATFORM_STR.y],a		
+		pop		af				
 		or		a
 		;ld		a,0			;HACK!!!!
 		jr		z,.type_0_normal
@@ -3558,12 +3811,12 @@ create_random_live_platform:
 		;3 One touch
 		ld		a,PLATFORM_ONE_TOUCH
 		ld		[ix+PLATFORM_STR.type],a
-		ret
+		jr.		.spawn_items
 		
 .type_0_normal:
 		ld		a,PLATFORM_REGULAR	
 		ld		[ix+PLATFORM_STR.type],a
-		ret
+		jr.		.spawn_items
 
 
 .type_2_UD:
@@ -3589,7 +3842,7 @@ create_random_live_platform:
 		ld		[ix+PLATFORM_STR.vv],b
 		ld		a,PLATFORM_UD
 		ld		[ix+PLATFORM_STR.type],a		
-		ret
+		jr.		.spawn_items
 		
 .type_1_LR:	
 		ld		a,PLATFORM_LR
@@ -3622,7 +3875,29 @@ create_random_live_platform:
 .assign_vv_hv:		
 		ld		[ix+PLATFORM_STR.hv],a
 		;ld		[ix+PLATFORM_STR.vv],a
+		
+		
+;;ADD ITEM?
+.spawn_items:
+		
+		call	shall_I_spawn_new_items
+		jr.		nz,.skip_item_spawn
+		;a bits 0,1 holds item type
+		;;;;related_item_ptr a #ffff sino se mete item en la plataforma
+		call	create_item_on_platform				;;assigns index item number inside
+		;;item pointer on iy
+		;;;;inc		ix			;just to include heap block control byte
+		;ix platform,   iy item
+		;writing down on child about parent
+		ld		[ix+PLATFORM_STR.there_is_item],1
+		ret		
+		
+
+.skip_item_spawn:		
+		ld		[ix+PLATFORM_STR.there_is_item],0
 		ret
+		
+		
 
 
 
@@ -5457,14 +5732,9 @@ game_over_text:
 	include	"./music/ttreplay.asm"
 	include	"./music/ttreplayDAT.asm"
 	include	"./music/ttsfxplay.asm"
+
+
 ttsfx_waveforms:
-
-main_song:
-	include	"./music/main_music.asm" ;"./music/demosong.asm"
-
-
-
-
 sfx_PSG_STREAMS:
 	dw	sfx0
 	dw	sfx1
@@ -5521,10 +5791,22 @@ logoV9990:
 sprites_file:
 	incbin		"bin/sprites.G9B"
 
-	
 	ds	#c000-$
 
 
+;page 6
+	org  #A000
+main_song:
+	include	"./music/main_music.asm" ;"./music/demosong.asm"
+title_song
+	include	"./music/title_music.asm"
+
+	ds	#c000-$
+	
+	
+;page 7
+;	org  #A000
+;	ds	#c000-$
 
 
 

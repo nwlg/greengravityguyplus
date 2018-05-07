@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.02 - 20:04:29]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.07 - 09:15:14]
 
 memory.asm
 Errors: 0
@@ -47,9 +47,9 @@ Errors: 0
       35.  00:E000                      	
       36.  00:E000                      	
       37.  00:E000                      	
-      38.  00:E000                      		STRUCT PLATFORM_STR
+      38.  00:E000                      		STRUCT PLATFORM_STR		;;; ITEMS ON PLATFORMS TOO
       39.  00:E000                    < type					byte
-      40.  00:E000                    < id						byte
+      40.  00:E000                    < id						byte	;;;TODO: remove this one
       41.  00:E000                    < x						byte
       42.  00:E000                    < y						byte
       43.  00:E000                    < width					byte
@@ -60,66 +60,74 @@ Errors: 0
       48.  00:E000                    < vv						byte
       49.  00:E000                    < vcount					byte				;path length counter
       50.  00:E000                    < max_vcount				byte
-      51.  00:E000                    < 		ENDSTRUCT
-      52.  00:E000                      
-      53.  00:E000                      
-      54.  00:E000                      
-      55.  00:E000                      
-      56.  00:E000                      
-      57.  00:E000                      		STRUCT ENEMY_STR
-      58.  00:E000                    < type					byte
-      59.  00:E000                    < id						byte
-      60.  00:E000                    < x						byte
-      61.  00:E000                    < y						byte
-      62.  00:E000                    < width					byte
-      63.  00:E000                    < height					byte
-      64.  00:E000                    < 
-      65.  00:E000                    < velocity				byte			;positive and negative
-      66.  00:E000                    < scene					byte
-      67.  00:E000                    < scene_delay_change		byte
-      68.  00:E000                    < 
-      69.  00:E000                    < variable_behaviour_type	byte			;0,3 - normal, 1- waving , 2 - stopping
-      70.  00:E000                    < variable_behaviour_list_pointer		word
-      71.  00:E000                    < variable_behaviour_before_stopping	byte
-      72.  00:E000                    < variable_behaviour_delay			byte
-      73.  00:E000                    < variable_behaviour_delay_moving		byte	;0 false, 1 true
-      74.  00:E000                    < 		ENDSTRUCT
-      75.  00:E000                      
-      76.  00:E000                      
-      77.  00:E000                      
-      78.  00:E000                      
-      79.  00:E000                      
-      80.  00:E000                      
-      81.  00:E000                      /*
-      82.  00:E000                    ~ 
-      83.  00:E000                    ~ 
-      84.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-      85.  00:E000                    ~ 
-      86.  00:E000                    ~ 
-      87.  00:E000                    ~ 		STRUCT G9B_OBJECT
-      88.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
-      89.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
-      90.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
-      91.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
-      92.  00:E000                    ~ width		WORD	    ; Width
-      93.  00:E000                    ~ height	        WORD        ; Height
-      94.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
-      95.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
-      96.  00:E000                    ~ 		ENDS
-      97.  00:E000                    ~ 
-      98.  00:E000                    ~ 
-      99.  00:E000                    ~ 
-     100.  00:E000                    ~ 
-     101.  00:E000                    ~ 
-     102.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
-     103.  00:E000                    ~ sourceX         WORD
-     104.  00:E000                    ~ sourceY         WORD    
-     105.  00:E000                    ~ destX           WORD
-     106.  00:E000                    ~ destY           WORD
-     107.  00:E000                    ~ width           WORD
-     108.  00:E000                    ~ height          WORD
-     109.  00:E000                    ~                 ENDS
-     110.  00:E000                    ~ */
+      51.  00:E000                    < there_is_item			byte				;0 false !=0 true
+      52.  00:E000                    < ;;;;items
+      53.  00:E000                    < item_type					byte
+      54.  00:E000                    < item_x						byte
+      55.  00:E000                    < item_y						byte
+      56.  00:E000                    < item_width					byte
+      57.  00:E000                    < item_height					byte
+      58.  00:E000                    < 
+      59.  00:E000                    < 		ENDSTRUCT
+      60.  00:E000                      
+      61.  00:E000                      
+      62.  00:E000                      
+      63.  00:E000                      
+      64.  00:E000                      
+      65.  00:E000                      		STRUCT ENEMY_STR
+      66.  00:E000                    < type					byte
+      67.  00:E000                    < id						byte
+      68.  00:E000                    < x						byte
+      69.  00:E000                    < y						byte
+      70.  00:E000                    < width					byte
+      71.  00:E000                    < height					byte
+      72.  00:E000                    < 
+      73.  00:E000                    < velocity				byte			;positive and negative
+      74.  00:E000                    < scene					byte
+      75.  00:E000                    < scene_delay_change		byte
+      76.  00:E000                    < 
+      77.  00:E000                    < variable_behaviour_type	byte			;0,3 - normal, 1- waving , 2 - stopping
+      78.  00:E000                    < variable_behaviour_list_pointer		word
+      79.  00:E000                    < variable_behaviour_before_stopping	byte
+      80.  00:E000                    < variable_behaviour_delay			byte
+      81.  00:E000                    < variable_behaviour_delay_moving		byte	;0 false, 1 true
+      82.  00:E000                    < 		ENDSTRUCT
+      83.  00:E000                      
+      84.  00:E000                      
+      85.  00:E000                      
+      86.  00:E000                      
+      87.  00:E000                      
+      88.  00:E000                      
+      89.  00:E000                      /*
+      90.  00:E000                    ~ 
+      91.  00:E000                    ~ 
+      92.  00:E000                    ~ ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+      93.  00:E000                    ~ 
+      94.  00:E000                    ~ 
+      95.  00:E000                    ~ 		STRUCT G9B_OBJECT
+      96.  00:E000                    ~ fileHandle	WORD        ; Dos2 file handle of the openend G9B file
+      97.  00:E000                    ~ bitDepth	BYTE        ; 2,4,8 or 16 bit
+      98.  00:E000                    ~ colorType	BYTE	    ; 0=64 color palette mode,64=256 color fixed ,128=YJK and 192=YUV mode
+      99.  00:E000                    ~ nrColors	BYTE        ; Number of colors in palette mode
+     100.  00:E000                    ~ width		WORD	    ; Width
+     101.  00:E000                    ~ height	        WORD        ; Height
+     102.  00:E000                    ~ compression	BYTE        ; 0 = no compression, other value = compression used
+     103.  00:E000                    ~ dataSize	ds 3         ; 24 bit data size	
+     104.  00:E000                    ~ 		ENDS
+     105.  00:E000                    ~ 
+     106.  00:E000                    ~ 
+     107.  00:E000                    ~ 
+     108.  00:E000                    ~ 
+     109.  00:E000                    ~ 
+     110.  00:E000                    ~                 STRUCT G9K_COPY_XY_XY
+     111.  00:E000                    ~ sourceX         WORD
+     112.  00:E000                    ~ sourceY         WORD    
+     113.  00:E000                    ~ destX           WORD
+     114.  00:E000                    ~ destY           WORD
+     115.  00:E000                    ~ width           WORD
+     116.  00:E000                    ~ height          WORD
+     117.  00:E000                    ~                 ENDS
+     118.  00:E000                    ~ */
        8   00:E000                      	
        9   00:E000                      	
       10   00:E000                      	org		#e000
@@ -195,8 +203,8 @@ Errors: 0
       79   00:E0BA  00 (16)             player_sprites_attribs				ds	4*4	
       80   00:E0CA  00 (484)            character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
       81   00:E2AE                      
-      82   00:E2AE                      
-      83   00:E2AE  00 (15)             list1								ds		MAX_LIST_SIZE,0
+      82   00:E2AE                      		
+      83   00:E2AE  00 (15)             list1								ds		MAX_LIST_SIZE,0			;platforms & enemies
       84   00:E2BD                      
       85   00:E2BD  00 (480)            heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
       86   00:E49D                      
@@ -434,7 +442,13 @@ Errors: 0
 00:00000008 X PLATFORM_STR.vv
 00:00000009 X PLATFORM_STR.vcount
 00:0000000A X PLATFORM_STR.max_vcount
-00:0000000B X PLATFORM_STR
+00:0000000B X PLATFORM_STR.there_is_item
+00:0000000C X PLATFORM_STR.item_type
+00:0000000D X PLATFORM_STR.item_x
+00:0000000E X PLATFORM_STR.item_y
+00:0000000F X PLATFORM_STR.item_width
+00:00000010 X PLATFORM_STR.item_height
+00:00000011 X PLATFORM_STR
 00:00000000 X ENEMY_STR.type
 00:00000001 X ENEMY_STR.id
 00:00000002 X ENEMY_STR.x

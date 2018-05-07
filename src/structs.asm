@@ -35,9 +35,9 @@ jetpac_available		byte		;0 available !=0 cooling down
 	
 	
 	
-		STRUCT PLATFORM_STR
+		STRUCT PLATFORM_STR		;;; ITEMS ON PLATFORMS TOO
 type					byte
-id						byte
+id						byte	;;;TODO: remove this one
 x						byte
 y						byte
 width					byte
@@ -48,6 +48,14 @@ hv						byte
 vv						byte
 vcount					byte				;path length counter
 max_vcount				byte
+there_is_item			byte				;0 false !=0 true
+;;;;items
+item_type					byte
+item_x						byte
+item_y						byte
+item_width					byte
+item_height					byte
+
 		ENDSTRUCT
 
 

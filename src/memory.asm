@@ -79,8 +79,8 @@ int_flag						db		0
 player_sprites_attribs				ds	4*4	
 character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
 
-
-list1								ds		MAX_LIST_SIZE,0
+		
+list1								ds		MAX_LIST_SIZE,0			;platforms & enemies
 
 heap1								ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
 
