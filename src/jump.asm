@@ -103,8 +103,10 @@ BEGIN:
 		xor		a
 		ld		[cheat],a
 		call	look_for_other_bitvision_carts_inserted
-
-
+;;;;;;;;;;;;
+		ld		a,1
+		ld		[cheat],a
+;;;;;;;;;;;;
 
 	
 		
@@ -479,6 +481,15 @@ main_loop:
 	di
 		ld		hl,#c000+#80*25+8*2+2		
 		call	print_text_on_plane_A
+		;move height to buffer
+		ld		hl,text_buffer_to_set_on_VRAM2
+		ld		de,text_buffer_to_set_on_VRAM
+		ld		bc,65
+		ldir
+		ld		hl,#c000+#80*24+8*2+2		
+		call	print_text_on_plane_A
+		
+		
 	ei
 .dont_update_score:
 
@@ -1325,11 +1336,20 @@ check_if_update_score:
 
 
 
+
+;b- value to add
+;c - position  
+add_height:
+	ld hl,current_height - 2560	
+	jp	add_score.common_code
+
+
 ;b- value to add
 ;c - position  
 add_score:
-	ld a,b
 	ld hl,current_score - 2560
+.common_code:
+	ld a,b
 	ld b,10
 	add hl,bc
 	add (hl)
@@ -1354,13 +1374,11 @@ add_score:
 
 
 
-
-
 ;hl - text to print on text_buffer_to_set_on_VRAM. text should end with 0
 ;updates text_buffer_to_set_on_VRAM with the right tiles names & text_buffer_to_set_on_VRAM2
 update_text_on_plane_A:
 		ld		b,0			;set counter to 0
-		ld		iy,text_buffer_to_set_on_VRAM+1			;pointing to first byte
+		ld		iy,text_buffer_to_set_on_VRAM+1			;pointing to first byte		
 .loop:
 		ld		a,[hl]
 		cp		0
@@ -1579,14 +1597,14 @@ setup_shiftdown:
 		;generate enemy?
 		ld		hl,[last_score_enemy_rendered]
 		ex		de,hl
-		ld		hl,[score]
+		ld		hl,[height]
 		ld		a,d
 		cp		h
 		jr		nz,.maybe_generate_enemy
 		ld		a,e
 		cp		l
-		jr		z,.dont_generate_enemy			;so last_score_enemy_rendered == score
-		;so 	last_score_enemy_rendered != score
+		jr		z,.dont_generate_enemy			;so last_score_enemy_rendered == height
+		;so 	last_score_enemy_rendered != height
 .maybe_generate_enemy:
 		ld		a,[enemy_generation_mask]
 		ld		b,a								;mask on b
@@ -1598,7 +1616,7 @@ setup_shiftdown:
 		and		00000011b
 		call	generate_enemy
 
-		ld		hl,[score]
+		ld		hl,[height]
 		ld		[last_score_enemy_rendered],hl
 		
 		
@@ -1663,13 +1681,15 @@ setup_shiftdown:
 		
 
         ld		bc,#0103							;score ... 1 points
-        call	add_score		
+        call	add_score	
+        ld		bc,#0103							;height ... 1 more
+        call	add_height	        	
 		ld		a,1
 		ld		[update_score_request],a
 
-		ld		hl,[score]
+		ld		hl,[height]
 		inc		hl
-		ld		[score],hl				;inc score		;TODO:temporary code!!
+		ld		[height],hl				;inc height		;TODO:temporary code!!
 		
 		
 		
@@ -1735,7 +1755,7 @@ setup_shiftdown:
 		
 .carry_on:		
 		;(******) USED here ... 
-		ld		a,[score]			;score lower byte
+		ld		a,[height]			;height lower byte
 		;l reg holds the right value --- not anymore!
 		and		00000011b
 		;or		a
@@ -1782,11 +1802,18 @@ setup_shiftdown:
 game_ending_scene:
 
 		
-
+;;;cleans score
 		ld		hl,score_text_delete
 		call	update_text_on_plane_A
 		ld		hl,#c000 + #80*25 + 2*2
 		call	print_text_on_plane_A
+
+;;cleans height
+		ld		hl,score_text_delete
+		call	update_text_on_plane_A
+		ld		hl,#c000 + #80*24 + 2*2
+		call	print_text_on_plane_A
+
 
 		di
 		ld		a,4
@@ -3540,7 +3567,7 @@ init_reset_game:
 		ld		[lastHitPlatform],hl		
 		inc		hl
 		ld		[number_bytes_spat_with_ff_to_send],hl		;#0000		
-		ld		[score],hl
+		ld		[height],hl
 		ld		hl,0
 		ld		[b_cutre_scroll+1],hl			
 		ld		[current_score],hl
@@ -5691,7 +5718,7 @@ logo_glowing_effect:
 
 
 gameplay_level:
-		;lower_score, higher score. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
+		;lower_score, higher height. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
 	dw	0,70
 	db	00001111b, 180, 190, 240, 255
 
