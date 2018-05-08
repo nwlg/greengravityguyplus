@@ -382,6 +382,13 @@ restart_game:
 		call	update_text_on_plane_A
 		ld		hl,#c000 + #80*25 + 2*2
 		call	print_text_on_plane_A
+		
+		ld		hl,height_text
+		call	update_text_on_plane_A
+		ld		hl,#c000 + #80*24 + 2*2
+		call	print_text_on_plane_A
+		
+		
 	ei
 		ld		a,1
 		ld		[update_score_request],a
@@ -1293,6 +1300,25 @@ check_if_update_score:
 		inc		ix
 		endrepeat
 		
+
+
+		ld		ix,current_height
+		ld		iy,text_buffer_to_set_on_VRAM2		
+		ld		a,8				;4 tiles, 4 double tiles names
+		ld		[iy],a
+		inc		iy
+	
+		repeat	4
+		ld		[iy+1],#07
+		ld		a,[ix]		
+		add		(#a0-32)+'0'		
+		ld		[iy],a
+[2]		inc		iy
+		inc		ix
+		endrepeat
+
+
+
 		ret
 
 
@@ -1331,7 +1357,7 @@ add_score:
 
 
 ;hl - text to print on text_buffer_to_set_on_VRAM. text should end with 0
-;updates text_buffer_to_set_on_VRAM with the right tiles names
+;updates text_buffer_to_set_on_VRAM with the right tiles names & text_buffer_to_set_on_VRAM2
 update_text_on_plane_A:
 		ld		b,0			;set counter to 0
 		ld		iy,text_buffer_to_set_on_VRAM+1			;pointing to first byte
@@ -3519,7 +3545,8 @@ init_reset_game:
 		ld		[b_cutre_scroll+1],hl			
 		ld		[current_score],hl
 		ld		[current_score+2],hl
-		
+		ld		[current_height],hl
+		ld		[current_height+2],hl
 
 
 		ld		a,30
@@ -5711,6 +5738,8 @@ gameplay_level:
 
 score_text:
 		db		"SCORE",0
+height_text:
+		db		"HEIGHT",0
 bitvision_text:
 		db		"BITVISION SOFTWARE",0
 bitvision_year:
