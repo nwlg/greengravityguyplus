@@ -248,6 +248,8 @@ BEGIN:
 restart_game:
 		di
 
+		call	clean_shield_sprites
+		
 		call	replay_init
 		call	ttsfx_init
 		
@@ -511,6 +513,7 @@ main_loop:
 		call	move_player
 		call	update_player_sprites_attribs
 		call	update_inmunity
+		call	update_rocket_on
 		call	update_shield_sprites
 
 		call 	fix_sprite_attribs
@@ -635,6 +638,30 @@ isr:
 	ei
 	ret
 
+
+
+
+
+
+update_rocket_on:
+		ld		a,[rocket_on]
+		or		a
+		ret		z
+		
+		ld		ix,pl1
+		ld		a,[SDV]
+		ld		[ix+PLAYER_STR.velocity],a			;maximun ascension speed
+		
+		ld		hl,[rocket_countdown]
+		dec		hl
+		ld		[rocket_countdown],hl
+		ld		a,h
+		or		l
+		ret		nz
+
+		xor		a
+		ld		[rocket_on],a
+		ret
 
 
 
@@ -2312,11 +2339,16 @@ check_on_controller_p1:
 		jr.		nz,.p1_right
 .cont_after_key_cursor_right:
 	
+
+		ld		a,[rocket_on]			;if rocketing up ... abort any up/trigger action
+		or		a
+		ret		nz
+		
 		;up
 		ld		a,[controller_status]
-		bit		0,a
+		bit		0,a							;up
 		jr.		nz,.p1_up
-		bit		4,a
+		bit		4,a							;fire trigger one
 		jr.		nz,.p1_up
 		
 .cont_after_key_cursor_up:
@@ -2713,6 +2745,9 @@ update_all_elements_on_list:
 		ld		a,[inmune_flag]
 		or		a								;player inmune?
 		jr.		nz,.process_platform_regular	;skip enemy collision if player inmune
+		ld		a,[rocket_on]
+		or		a
+		jr.		nz,.process_platform_regular	;skip enemy collision if player flying rocket
 		call	checkHitEnemy
 		or		a
 		jr		nz,.end_because_of_enemy
@@ -2906,6 +2941,12 @@ update_all_elements_on_list:
 		ld		a,[ix+PLATFORM_STR.there_is_item]
 		or		a
 		jr		z,.no_item_hit								;;;skip if there isn't  item
+		ld		a,[rocket_on]
+		or		a
+		jr		nz,.no_item_hit								;;;skip if player fliying		
+		ld		a,[its_player_dead]
+		or		a
+		jr		nz,.no_item_hit								;;;skip if player fliying		
 		call	checkHitItem
 		or		a
 		jr		z,.no_item_hit
@@ -2937,9 +2978,21 @@ update_all_elements_on_list:
 		ld		[inmune_countdown],hl
 		jr.		.item_effect_done
 
-.process_xxxxx:
 .process_start_boost:
+		ld		a,1
+		ld		[rocket_on],a
+		xor		a
+		ld		[inmune_flag],a						;inmunity item disabled
+		call	clean_shield_sprites
+		ld		hl,ROCKET_ON_TIME
+		ld		[rocket_countdown],hl
+		jr.		.item_effect_done
 				
+.process_xxxxx:
+
+
+
+
 		
 .no_item_hit:
 .item_effect_done:		
@@ -3660,6 +3713,7 @@ init_reset_game:
 		ld		[update_score_request],a	
 		
 		ld		[inmune_flag],a
+		ld		[rocket_on],a
 		
 		ld		[up_key_down],a
 		ld		[its_player_dead],a
@@ -3684,7 +3738,7 @@ init_reset_game:
 		ld		[current_height],hl
 		ld		[current_height+2],hl
 		ld		[inmune_countdown],hl
-
+		ld		[rocket_countdown],hl
 
 		ld		a,30
 		ld		[creationCounter],a

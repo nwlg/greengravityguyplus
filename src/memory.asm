@@ -44,7 +44,7 @@ number_sprites_used_prev				db	0
 number_bytes_spat_with_ff_to_send		dw	0
 number_platforms						db	0
 render_sprite			db		0				;0 false, 1 true
-its_player_dead			db		0			;0 false, 1 true
+its_player_dead			db		0			;0 false, 1 true					;;;TODO: rename this var to is_player_dead
 enemy_generation_mask	db		0
 falling_counter			db		0
 
@@ -55,7 +55,9 @@ inmune_flag				db		0			;0 false, 1 true
 inmune_countdown		dw		0			;ticks to finish inmunity & used to switch shield_scene
 shield_scene			db		0			;0 or 1
 
-
+rocket_on				db		0			;0 false, 1 true
+rocket_countdown		dw		0			;ticks to finish rocket item
+rocket_scene			db		0			
 
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
