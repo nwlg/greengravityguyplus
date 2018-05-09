@@ -104,8 +104,8 @@ BEGIN:
 		ld		[cheat],a
 		call	look_for_other_bitvision_carts_inserted
 ;;;;;;;;;;;;
-		ld		a,1
-		ld		[cheat],a
+;;		ld		a,1
+;;		ld		[cheat],a
 ;;;;;;;;;;;;
 
 	
@@ -510,7 +510,8 @@ main_loop:
 		
 		call	move_player
 		call	update_player_sprites_attribs
-		
+		call	update_inmunity
+		call	update_shield_sprites
 
 		call 	fix_sprite_attribs
 		
@@ -638,6 +639,102 @@ isr:
 
 
 
+clean_shield_sprites:
+		ld		hl,shield_sprites_attribs
+		ld		[hl],#ff
+		ld		de,shield_sprites_attribs+1
+		ld		bc,(4*4)-1
+		ldir
+		ret
+
+
+
+
+
+update_shield_sprites:
+		ld		a,[inmune_flag]
+		or		a
+		ret		z
+
+		;flashing shield ? (running out of shield)
+		ld		a,[inmune_countdown+1]		;;;upper byte
+		or		a
+		jr.		nz,.cont
+		ld		a,[inmune_countdown]		;;;lower byte
+		cp		90
+		jr.		nc,.cont
+		ld		a,[music_frame_counter]
+		and		00000010b
+		rrca								;;Z flag active?
+		jr.		z,clean_shield_sprites
+
+
+.cont:		
+		ld		a,[inmune_countdown]		;;;lower byte
+		and		00000100b
+[2]		rrca
+		ld		[shield_scene],a			;;TODO: it ought to be removed ...
+		ld		ix,shield_sprites_attribs
+		ld		iy,pl1
+		;y
+		ld		a,[iy+PLAYER_STR.y]
+		ld		[ix+0],a
+		ld		[ix+4],a
+		add		16
+		ld		[ix+8],a
+		ld		[ix+12],a
+		;scene		
+		ld		a,[shield_scene]
+		rlca	;x2
+		add		192+12				;base + (scene*2) => base or base+2
+		ld		[ix+0+1],a
+		inc		a
+		ld		[ix+4+1],a
+		add		15
+		ld		[ix+8+1],a
+		inc		a
+		ld		[ix+12+1],a
+		;x
+		ld		a,[iy+PLAYER_STR.x]
+		ld		[ix+0+2],a
+		ld		[ix+8+2],a
+		add		16
+		ld		[ix+4+2],a
+		ld		[ix+12+2],a
+		;;palette
+		ld		a,00000000b
+		ld		[ix+0+3],a
+		ld		[ix+4+3],a
+		ld		[ix+8+3],a
+		ld		[ix+12+3],a		
+		ret
+
+
+
+
+
+
+
+
+
+
+
+
+update_inmunity:
+		ld		a,[inmune_flag]
+		or		a
+		ret		z
+		ld		hl,[inmune_countdown]
+		dec		hl
+		ld		[inmune_countdown],hl
+		ld		a,h
+		or		l
+		ret		nz
+		xor		a
+		ld		[inmune_flag],a
+		;clean sprites
+		jr.		clean_shield_sprites
+		
 
 
 
@@ -2464,7 +2561,7 @@ render_sprites:
 		CALL	G9kSetVramWrite
 
 		ld		a,[number_sprites_used_prev]
-		add		4						;player
+		add		8;4						;player+shield
 		ld		h,0
 		ld		l,a	
 		add		hl,hl					;x2
@@ -2477,7 +2574,7 @@ render_sprites:
 
 		;dump all sprites info to VRAM
 		ld		C,G9K_VRAM
-		ld		hl,player_sprites_attribs
+		ld		hl,shield_sprites_attribs;player_sprites_attribs
 .loop:
 		outi		
 		
@@ -2613,6 +2710,9 @@ update_all_elements_on_list:
 		call	move_enemy
 		;ix enemy str
 		ld		iy,pl1
+		ld		a,[inmune_flag]
+		or		a								;player inmune?
+		jr.		nz,.process_platform_regular	;skip enemy collision if player inmune
 		call	checkHitEnemy
 		or		a
 		jr		nz,.end_because_of_enemy
@@ -2828,14 +2928,21 @@ update_all_elements_on_list:
         call	add_score		
 		ld		a,1
 		ld		[update_score_request],a
-
+		jr.		.item_effect_done
 
 .process_get_shield:
+		ld		a,1
+		ld		[inmune_flag],a
+		ld		hl,60*5
+		ld		[inmune_countdown],hl
+		jr.		.item_effect_done
+
 .process_xxxxx:
 .process_start_boost:
 				
 		
-.no_item_hit:		
+.no_item_hit:
+.item_effect_done:		
 		;check if platform hit
 		
 		ld		a,[iy+PLAYER_STR.velocity]
@@ -3552,6 +3659,8 @@ init_reset_game:
 		ld		[cycle_counter],a	
 		ld		[update_score_request],a	
 		
+		ld		[inmune_flag],a
+		
 		ld		[up_key_down],a
 		ld		[its_player_dead],a
 		
@@ -3574,6 +3683,7 @@ init_reset_game:
 		ld		[current_score+2],hl
 		ld		[current_height],hl
 		ld		[current_height+2],hl
+		ld		[inmune_countdown],hl
 
 
 		ld		a,30
@@ -3582,6 +3692,8 @@ init_reset_game:
 		
 		ld		a,INIT_ENEMY_CREATION_MASK
 		ld		[enemy_generation_mask],a
+		
+		call	clean_shield_sprites
 		
 		;to start falling
 		ld		a,[SDV]

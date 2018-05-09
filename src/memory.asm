@@ -51,6 +51,12 @@ falling_counter			db		0
 last_score_enemy_rendered	dw		0
 
 
+inmune_flag				db		0			;0 false, 1 true
+inmune_countdown		dw		0			;ticks to finish inmunity & used to switch shield_scene
+shield_scene			db		0			;0 or 1
+
+
+
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 height					dw		0
@@ -78,8 +84,9 @@ text_buffer_to_set_on_VRAM2		ds		65		;max 32 characters , first byte: number of 
 
 int_flag						db		0
 
+shield_sprites_attribs				ds	4*4
 player_sprites_attribs				ds	4*4	
-character_sprites_attribs			ds	(4*125) - (4*4)				;max 125*4-4*4!
+character_sprites_attribs			ds	(4*125) - (8*4)				;max 125*4-4*4!
 
 		
 list1								ds		MAX_LIST_SIZE,0			;platforms & enemies
