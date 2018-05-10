@@ -1552,6 +1552,9 @@ print_text_on_plane_A:
 
 process_dead_scene:
 
+		;;just in case 						;;TODO: remove if not needed
+		call	clean_shield_sprites
+
 		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
 		;if so triggers the falling down scene
 
@@ -1706,10 +1709,20 @@ update_jetpac_available:
 
 setup_shiftdown:
 		ld		ix,pl1
-
+		
+;		ld		a,[rocket_on]
+;		or		a
+;		jr		nz,.rocketison
+;		ld		b,40
+;		jr.		.goto_extracheck
+;.rocketison:
+;		ld		b,64
+;.goto_extracheck:		
+		
 		;extra check
 		ld		a,[ix+PLAYER_STR.y]
-		cp		32
+		;cp		b;;;;;64;;;;;40;;;;40;;;32								;;;;;;;;;;;;;;;;;;;;when starts to push the scroll 
+		cp		40
 		jr.		c,.scroll_emergency_too_high
 
 		ld		a,[ix+PLAYER_STR.velocity]
@@ -1824,7 +1837,7 @@ setup_shiftdown:
 		call	its_between_word
 		or		a
 		jr		nz,.apply_gameplay_level
-		;jp		game_ending_scene
+		;jp		game_ending_scene;;;;;;;;;;;;;;
 		ld		ix,gameplay_level+9
 		call	its_between_word
 		or		a
@@ -1924,7 +1937,8 @@ setup_shiftdown:
 
 
 game_ending_scene:
-
+;;		cleans player fore sprite layer
+		call	clean_shield_sprites
 		
 ;;;cleans score
 		ld		hl,score_text_delete
@@ -2538,6 +2552,16 @@ move_player:
 
 checkPlayerBounds:
 		ld		ix,pl1
+		;;;;;
+;		ld		a,[rocket_on]
+;		or		a
+;		jr		nz,.rocketison
+;		ld		b,32
+;		jr.		.goto_extracheck
+;.rocketison:
+;		ld		b,56
+;.goto_extracheck:		
+		;;;;;
 		;check X
 		ld		a,[ix+PLAYER_STR.x]
 		cp		255-32
@@ -2548,7 +2572,8 @@ checkPlayerBounds:
 		;check Y
 .after_fix_x_to_higher:
 		ld		a,[ix+PLAYER_STR.y]
-		cp		8
+		;cp		b;;;;;56;;;;;32;;;;;62;;32;;;8
+		cp		32
 		jr		c,.fix_y_to_min			
 		cp		211
 		jr		nc,.fix_y_to_max
@@ -2556,7 +2581,8 @@ checkPlayerBounds:
 
 
 .fix_y_to_min:
-		ld		a,8
+		;ld		a,b;;;;;56;;;;;32;;32;;;8
+		ld		a,32
 		ld		[ix+PLAYER_STR.y],a
 		ret
 
