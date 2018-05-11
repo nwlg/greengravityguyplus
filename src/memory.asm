@@ -59,6 +59,9 @@ rocket_on				db		0			;0 false, 1 true
 rocket_countdown		dw		0			;ticks to finish rocket item
 rocket_scene			db		0			
 
+flash_battery			db		0			;0 false, 1 true   (owns or not that battery)
+kill_all_enemies_at_this_frame:	db	0		;0 false, 1 true   
+
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 height					dw		0

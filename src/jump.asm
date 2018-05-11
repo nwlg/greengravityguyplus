@@ -384,12 +384,14 @@ restart_game:
 	di
 		ld		hl,score_text
 		call	update_text_on_plane_A
-		ld		hl,#c000 + #80*25 + 2*2
+		;ld		hl,#c000 + #80*25 + 2*2
+		ld		hl,#c000 + #80*25 + (14*2)
 		call	print_text_on_plane_A
 		
 		ld		hl,height_text
 		call	update_text_on_plane_A
-		ld		hl,#c000 + #80*24 + 2*2
+		;ld		hl,#c000 + #80*24 + 2*2
+		ld		hl,#c000 + #80*26 - (6*2)
 		call	print_text_on_plane_A
 		
 		
@@ -481,14 +483,14 @@ main_loop:
 		xor		a
 		ld		[update_score_request],a		;remove request
 	di
-		ld		hl,#c000+#80*25+8*2+2		
+		ld		hl,#c000+#80*25+19*2+2		
 		call	print_text_on_plane_A
 		;move height to buffer
 		ld		hl,text_buffer_to_set_on_VRAM2
 		ld		de,text_buffer_to_set_on_VRAM
 		ld		bc,65
 		ldir
-		ld		hl,#c000+#80*24+8*2+2		
+		ld		hl,#c000+#80*25 +(1*2)
 		call	print_text_on_plane_A
 		
 		
@@ -500,13 +502,16 @@ main_loop:
 		
 		call	process_dead_scene
 		call	update_jetpac_available
-		
+		call	update_battery_visual_status
 		
 		
 		call	setup_shiftdown							;set up shiftdown value
 		call	update_scroll_B
 		
 		call	update_all_elements_on_list				;enemies & platforms
+
+		xor		a
+		ld		[kill_all_enemies_at_this_frame],a		;to kill everybody just in current frame
 
 		call	check_on_controller_p1
 		
@@ -637,6 +642,33 @@ isr:
 	
 	ei
 	ret
+
+
+
+
+
+
+
+
+
+
+update_battery_visual_status:
+		ld		a,[flash_battery]
+		or		a
+		jr		z,.remove
+		;show
+		ld		hl,flash_battery_sign
+		jr		.cont
+.remove:
+		ld		hl,flash_battery_delete
+		
+.cont:		
+		call	update_text_on_plane_A
+		ld		hl,#c000 + #80*25 + 7*2
+		call	print_text_on_plane_A		
+
+		
+		ret
 
 
 
@@ -1684,7 +1716,7 @@ update_jetpac_available:
 		ld		a,211-16-2
 		ld		[iy],a
 		;X
-		ld		a,255-(16*5)
+		ld		a,255-(16*5)-(8*5)
 		ld		[iy+2],a
 		;pattern
 		ld		[iy+1],b
@@ -1837,7 +1869,7 @@ setup_shiftdown:
 		call	its_between_word
 		or		a
 		jr		nz,.apply_gameplay_level
-		;jp		game_ending_scene;;;;;;;;;;;;;;
+		;;jp		game_ending_scene;;;;;;;;;;;;;;
 		ld		ix,gameplay_level+9
 		call	its_between_word
 		or		a
@@ -1943,13 +1975,19 @@ game_ending_scene:
 ;;;cleans score
 		ld		hl,score_text_delete
 		call	update_text_on_plane_A
-		ld		hl,#c000 + #80*25 + 2*2
+		ld		hl,#c000 + #80*25 + (14*2)
 		call	print_text_on_plane_A
 
 ;;cleans height
 		ld		hl,score_text_delete
 		call	update_text_on_plane_A
-		ld		hl,#c000 + #80*24 + 2*2
+		ld		hl,#c000 + #80*26 - (6*2)
+		call	print_text_on_plane_A
+
+
+		ld		hl,score_text_delete
+		call	update_text_on_plane_A
+		ld		hl,#c000+#80*25 +(1*2)
 		call	print_text_on_plane_A
 
 
@@ -2238,6 +2276,10 @@ do_scroll_B_plane:
 
 ;ix	- ENEMY_STR
 move_enemy:
+		ld		a,[ix+ENEMY_STR.dying]
+		or		a
+		jr.		nz,.enemy_dying
+
 		ld		a,[ix+ENEMY_STR.variable_behaviour_type]
 		cp		2									;stopping enemy
 		jr		nz,.carry_on_because_is_behaviour_type_not_2
@@ -2325,8 +2367,25 @@ move_enemy:
 		ret
 
 
-
-
+.enemy_dying:
+		ld		b,[ix+ENEMY_STR.dying_speed_counter]		
+		ld		a,[ix+ENEMY_STR.y]
+		add		b
+		ld		[ix+ENEMY_STR.y],a
+		ld		a,[ix+ENEMY_STR.dying_counter]
+		dec		a
+		jr		nz,.update_counter
+		;Z , reset
+		ld		[ix+ENEMY_STR.dying_counter],DYING_CHANGE_SPEED_MAXCOUNT
+		ld		a,b
+		cp		16
+		jr		z,.update_counter			;;dont set b >16
+		sla		b		
+.update_counter:
+		ld		[ix+ENEMY_STR.dying_counter],a
+				
+		ld		[ix+ENEMY_STR.dying_speed_counter],b
+		ret
 
 
 
@@ -2345,14 +2404,20 @@ check_on_controller_p1:
 
 		;up
 		;left
+		push	af
 		bit		2,a
-		jr.		nz,.p1_left
-.cont_after_key_cursor_left:
+		call	nz,.p1_left
+		pop		af
 		;right
+		push	af
 		bit		3,a
-		jr.		nz,.p1_right
-.cont_after_key_cursor_right:
-	
+		call	nz,.p1_right
+		pop		af
+
+		;down
+		bit		1,a
+		call	nz,.p1_down
+
 
 		ld		a,[rocket_on]			;if rocketing up ... abort any up/trigger action
 		or		a
@@ -2380,6 +2445,18 @@ check_on_controller_p1:
 .p1_right:
 		ld		a,1
 		jp		overrideLR
+
+
+
+.p1_down:
+		ld		a,[flash_battery]
+		or		a
+		ret		z
+		ld		a,1
+		ld		[kill_all_enemies_at_this_frame],a
+		xor		a
+		ld		[flash_battery],a
+		ret
 
 
 
@@ -2429,7 +2506,7 @@ check_on_controller_p1:
 overrideLR:
 		ld		ix,pl1
 		ld		[ix+PLAYER_STR.hfacing],a
-		jr.		check_on_controller_p1.cont_after_key_cursor_right
+		ret
 
 
 
@@ -2765,9 +2842,22 @@ update_all_elements_on_list:
 
 
 .process_enemy:
+
+		ld		a,[kill_all_enemies_at_this_frame]
+		or		a
+		jr		z,.cont_proccesing_enemy				;shall we kill all enemies at this frame?
+		ld		a,1
+		ld		[ix+ENEMY_STR.dying],a
+		ld		[ix+ENEMY_STR.dying_speed_counter],a	;init falling speed
+		ld		[ix+ENEMY_STR.dying_counter],DYING_CHANGE_SPEED_MAXCOUNT		
+
+.cont_proccesing_enemy:
 		call	move_enemy
 		;ix enemy str
 		ld		iy,pl1
+		ld		a,[ix+ENEMY_STR.dying]
+		or		a
+		jr.		nz,.process_platform_regular	;if enemy dying don't check collisions with it
 		ld		a,[inmune_flag]
 		or		a								;player inmune?
 		jr.		nz,.process_platform_regular	;skip enemy collision if player inmune
@@ -2776,7 +2866,7 @@ update_all_elements_on_list:
 		jr.		nz,.process_platform_regular	;skip enemy collision if player flying rocket
 		call	checkHitEnemy
 		or		a
-		jr		nz,.end_because_of_enemy
+		jr.		nz,.end_because_of_enemy
 		jr.		.process_platform_regular
 	
 .end_because_of_enemy:
@@ -3015,7 +3105,9 @@ update_all_elements_on_list:
 		jr.		.item_effect_done
 				
 .process_xxxxx:
-
+		;battery
+		ld		a,1
+		ld		[flash_battery],a
 
 
 
@@ -3607,6 +3699,9 @@ update_player_sprites_attribs:
 		ld		[iy+12+2],a
 
 
+		ld		a,[rocket_on]
+		or		a
+		jr.		nz,.rocket_is_on
 		
 		;pattern
 		ld		a,[ix+PLAYER_STR.hfacing]
@@ -3687,7 +3782,7 @@ update_player_sprites_attribs:
 		
 		ld		[ix+PLAYER_STR.previous_hfacing],c			;save for later (***)
 
-
+.assing_attribs:
 		;attribs
 		ld		a,00100000b			;last two bits, palette number
 		ld		[iy+3],a
@@ -3696,6 +3791,21 @@ update_player_sprites_attribs:
 		ld		[iy+12+3],a
 
 		ret
+
+
+
+.rocket_is_on:
+		ld		a,70
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+4+1],a
+		add		15
+		ld		[iy+8+1],a
+		inc		a
+		ld		[iy+12+1],a
+		jr.		.assing_attribs
+
+
 
 
 
@@ -3737,9 +3847,11 @@ init_reset_game:
 		ld		[controller_status],a
 		ld		[cycle_counter],a	
 		ld		[update_score_request],a	
+		ld		[kill_all_enemies_at_this_frame],a
 		
 		ld		[inmune_flag],a
 		ld		[rocket_on],a
+		ld		[flash_battery],a
 		
 		ld		[up_key_down],a
 		ld		[its_player_dead],a
@@ -3891,6 +4003,8 @@ generate_enemy:
 		
 		or		ENEMY_0					;we will get ENEMY_0,ENEMY_1,ENEMY_2,ENEMY_3  ...3 will be 0 too
 		ld		[ix+ENEMY_STR.type],a
+		xor		a
+		ld		[ix+ENEMY_STR.dying],a		;initially not dying X-D
 
 		ld		a,32
 		ld		[ix+ENEMY_STR.width],a
@@ -5969,8 +6083,10 @@ final_message:
 		db		"CONGRATULATIONS!!!",0
 game_over_text:
 		db		"GAME OVER",0
-
-
+flash_battery_sign:
+		db		127,0					;last character
+flash_battery_delete:
+		db		" ",0		
 
 ;code includes
 	include		"lists.asm"
