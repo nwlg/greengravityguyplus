@@ -21,6 +21,8 @@ romheader:
 		db	3						;btv-02		
 
 		
+		
+		
 clean_mem:		
 		xor		a
 		ld		hl,#e000
@@ -37,33 +39,36 @@ clean_mem:
 	
 sfx0:
 	db	4*8
-	incbin	"sfx/girlyblock_12.afx"
+	incbin	"sfx/girlyblock_12.afx"		;;;;killing any enemy
 sfx1:
 	db	3*8
-	incbin	"sfx/metalgear_13.afx";"/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
+	incbin	"sfx/metalgear_13.afx";     ;;;;jet burst  "/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
 sfx2:
 	db	5*8
-	incbin	"sfx/druid_5.afx"
+	incbin	"sfx/druid_5.afx"		;;;;opening, ufo turning up
 sfx3:
 	db	0;6*8
-	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	
+	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	;;;;jumping on platform
+	;;incbin	"sfx/aleste_5.afx"
 
 sfx4:
 	db	0;6*8
-	incbin	"sfx/clickmania_5.afx";UFO
+	;;incbin	"sfx/clickmania_5.afx";UFO
+	;;incbin	"sfx/aleste_3.afx"
+	incbin	"sfx/firebird_14.afx"		;;;;;getting any item
 	
 sfx5:
 	db	0;6*8
-	incbin	"sfx/step00.afx"
+	incbin	"sfx/step00.afx"			;;;;opening step
 sfx6:
 	db	0;6*8
-	incbin	"sfx/step01.afx"
+	incbin	"sfx/step01.afx"			;;;;opening step
 sfx7:
 	db	0;6*8
-	incbin	"sfx/ufo.afx"
-		
-		
-		
+	;;incbin	"sfx/ufo.afx"
+	incbin	"sfx/nemesis_6.afx"			;;;; battery dischargue 
+sfx8:		
+	incbin	"sfx/metalgear_14.afx";		
 		
 		
 BEGIN:
@@ -384,13 +389,11 @@ restart_game:
 	di
 		ld		hl,score_text
 		call	update_text_on_plane_A
-		;ld		hl,#c000 + #80*25 + 2*2
 		ld		hl,#c000 + #80*25 + (14*2)
 		call	print_text_on_plane_A
 		
 		ld		hl,height_text
 		call	update_text_on_plane_A
-		;ld		hl,#c000 + #80*24 + 2*2
 		ld		hl,#c000 + #80*26 - (6*2)
 		call	print_text_on_plane_A
 		
@@ -1856,9 +1859,52 @@ setup_shiftdown:
 		ld		a,1
 		ld		[update_score_request],a
 
+
+		;update non item creation logic
+		ld		a,[flash_battery_already_generated]
+		or		a
+		jr		z,.check_rocket
+		;;checking flash
+		ld		hl,flash_battery_to_allow_generation_coundown
+		dec		[hl]
+		jr		nz,.check_rocket
+		xor		a
+		ld		[flash_battery_already_generated],a			;reset!
+
+.check_rocket:
+		ld		a,[rocket_already_generated]
+		or		a
+		jr		z,.check_inmune
+		;;checking rocket
+		ld		hl,rocket_to_allow_generation_coundown
+		dec		[hl]
+		jr		nz,.check_inmune
+		xor		a
+		ld		[rocket_already_generated],a			;reset!
+
+.check_inmune:
+		ld		a,[inmune_already_generated]
+		or		a
+		jr		z,.carry_on_inc_height
+		;;checking inmune
+		ld		hl,inmune_to_allow_generation_coundown
+		dec		[hl]
+		jr		nz,.carry_on_inc_height
+		xor		a
+		ld		[inmune_already_generated],a			;reset!
+
+
+
+
+.carry_on_inc_height:
 		ld		hl,[height]
 		inc		hl
 		ld		[height],hl				;inc height		;TODO:temporary code!!
+		
+		
+	
+	
+		
 		
 		
 		
@@ -2456,6 +2502,8 @@ check_on_controller_p1:
 		ld		[kill_all_enemies_at_this_frame],a
 		xor		a
 		ld		[flash_battery],a
+		ld		bc,$0701				;
+		call	ttsfx_psg_start
 		ret
 
 
@@ -2858,9 +2906,6 @@ update_all_elements_on_list:
 		ld		a,[ix+ENEMY_STR.dying]
 		or		a
 		jr.		nz,.process_platform_regular	;if enemy dying don't check collisions with it
-		ld		a,[inmune_flag]
-		or		a								;player inmune?
-		jr.		nz,.process_platform_regular	;skip enemy collision if player inmune
 		ld		a,[rocket_on]
 		or		a
 		jr.		nz,.process_platform_regular	;skip enemy collision if player flying rocket
@@ -2870,6 +2915,24 @@ update_all_elements_on_list:
 		jr.		.process_platform_regular
 	
 .end_because_of_enemy:
+;there is enemy collision but ... are you with your shield on?
+		ld		a,[inmune_flag]
+		or		a								;player inmune?
+		jr.		z,.die_player	
+		;skip enemy collision if player inmune, scores and kill enemy
+		ld		a,1
+		ld		[ix+ENEMY_STR.dying],a
+		ld		[ix+ENEMY_STR.dying_speed_counter],a	;init falling speed
+		ld		[ix+ENEMY_STR.dying_counter],DYING_CHANGE_SPEED_MAXCOUNT	
+		ld		[update_score_request],a	
+		ld		bc,#0503							;score ... 5 points
+        call	add_score		
+		ld		bc,$0001;#0701;				;2  ... 3 empty? 4jump
+		;call	ttsfx_scc_start
+		call	ttsfx_psg_start        
+		jr.		.process_platform_regular
+
+.die_player:
 		ld	a,DEAD_BECAUSE_OF_ENEMY
 		ld	[its_player_dead],a
 		
@@ -3066,6 +3129,9 @@ update_all_elements_on_list:
 		call	checkHitItem
 		or		a
 		jr		z,.no_item_hit
+		;;item taken sfx
+		ld		bc,$0401				
+		call	ttsfx_psg_start				
 		;;hide item
 		ld		[ix+PLATFORM_STR.there_is_item],0
 		;;caset item type
@@ -3081,18 +3147,16 @@ update_all_elements_on_list:
 						
 				
 .process_add_score_item:
-		ld		bc,#0503							;score ... 5 points
+		ld		bc,#0503							;score ... 5 extra points
         call	add_score		
-		ld		a,1
-		ld		[update_score_request],a
-		jr.		.item_effect_done
+		jr.		.update_score_item_taken
 
 .process_get_shield:
 		ld		a,1
 		ld		[inmune_flag],a
 		ld		hl,60*5
 		ld		[inmune_countdown],hl
-		jr.		.item_effect_done
+		jr.		.update_score_item_taken
 
 .process_start_boost:
 		ld		a,1
@@ -3102,13 +3166,20 @@ update_all_elements_on_list:
 		call	clean_shield_sprites
 		ld		hl,ROCKET_ON_TIME
 		ld		[rocket_countdown],hl
-		jr.		.item_effect_done
+		ld		bc,$0801		
+		call	ttsfx_psg_start		
+		jr.		.update_score_item_taken
 				
 .process_xxxxx:
 		;battery
 		ld		a,1
 		ld		[flash_battery],a
 
+.update_score_item_taken:
+		ld		bc,#0503							;score ... 5 extra points
+        call	add_score		
+		ld		a,1
+		ld		[update_score_request],a
 
 
 		
@@ -3849,6 +3920,14 @@ init_reset_game:
 		ld		[update_score_request],a	
 		ld		[kill_all_enemies_at_this_frame],a
 		
+		ld		[flash_battery_already_generated],a
+		ld		[rocket_already_generated],a
+		ld		[inmune_already_generated],a
+
+		ld		[flash_battery_to_allow_generation_coundown],a
+		ld		[rocket_to_allow_generation_coundown],a
+		ld		[inmune_to_allow_generation_coundown],a		
+		
 		ld		[inmune_flag],a
 		ld		[rocket_on],a
 		ld		[flash_battery],a
@@ -4126,6 +4205,7 @@ create_item_on_platform:
 		;b holds block id
 
 		and		#03						;clean A value but item type
+		push	af
 		set		5,a						;item type
 		ld		[ix+PLATFORM_STR.item_type],a
 
@@ -4141,10 +4221,34 @@ create_item_on_platform:
 		ld		a,[ix+PLATFORM_STR.x]			;platform X
 		add		8
 		ld		[ix+PLATFORM_STR.item_x],a
-		
+		pop		af
 		;;now ix platform str & iy item str		
+		
+		or		a
+		ret		z					;type 0 ... leave
+		dec		a		;1?
+		jr.		z,.set_inmune
+		dec		a		;2?
+		jr.		z,.set_rocket
+		;3
+		;set_flash
+		ld		a,1
+		ld		[flash_battery_already_generated],a
+		ld		a,FLASH_CREATION_COUNTDOWN
+		ld		[flash_battery_to_allow_generation_coundown],a
 		ret
-
+.set_rocket:		
+		ld		a,1
+		ld		[rocket_already_generated],a
+		ld		a,ROCKET_CREATION_COUNTDOWN
+		ld		[rocket_to_allow_generation_coundown],a		
+		ret
+.set_inmune:
+		ld		a,1
+		ld		[inmune_already_generated],a
+		ld		a,INMUNE_CREATION_COUNTDOWN
+		ld		[inmune_to_allow_generation_coundown],a		
+		ret
 
 
 
@@ -4242,6 +4346,33 @@ create_random_live_platform:
 		
 		call	shall_I_spawn_new_items
 		jr.		nz,.skip_item_spawn
+		ld		b,a
+		and		#03
+		jr		z,.carry_on_create_item
+		;item is not type 0, so 1,2 or 3... let's see
+		dec		a		;1?
+		jr.		z,.check_inmune
+		dec		a		;2?
+		jr.		z,.check_rocket
+		;3
+		;check_flash
+		ld		a,[flash_battery_already_generated]
+		or		a
+		jr.		z,.carry_on_create_item
+		jr.		.skip_item_spawn				;NZ=> cannot create this item at the moment
+.check_rocket:		
+		ld		a,[rocket_already_generated]
+		or		a
+		jr.		z,.carry_on_create_item
+		jr.		.skip_item_spawn				;NZ=> cannot create this item at the moment
+.check_inmune:
+		ld		a,[inmune_already_generated]
+		or		a
+		jr.		nz,.skip_item_spawn				;NZ=> cannot create this item at the moment
+		
+		
+.carry_on_create_item:
+		ld		a,b
 		;a bits 0,1 holds item type
 		;;;;related_item_ptr a #ffff sino se mete item en la plataforma
 		call	create_item_on_platform				;;assigns index item number inside
@@ -6108,6 +6239,7 @@ sfx_PSG_STREAMS:
 	dw	sfx5
 	dw	sfx6
 	dw	sfx7
+	dw	sfx8
 	
 sfx_SCC_STREAMS:
 	dw	sfx0
@@ -6118,7 +6250,7 @@ sfx_SCC_STREAMS:
 	dw	sfx5
 	dw	sfx6
 	dw	sfx7
-
+	dw	sfx8
 	
 	
 
@@ -6128,6 +6260,8 @@ sfx_SCC_STREAMS:
 
 
 
+main_song:
+	include	"./music/main_music.asm" ;"./music/demosong.asm"
 
 
 
@@ -6160,13 +6294,15 @@ sprites_file:
 
 ;page 6
 	org  #A000
-main_song:
-	include	"./music/main_music.asm" ;"./music/demosong.asm"
+	ds	#08c1
 title_song
 	include	"./music/title_music.asm"
 
 	ds	#c000-$
 	
+
+
+
 	
 ;page 7
 ;	org  #A000

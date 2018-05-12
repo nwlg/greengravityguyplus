@@ -62,6 +62,18 @@ rocket_scene			db		0
 flash_battery			db		0			;0 false, 1 true   (owns or not that battery)
 kill_all_enemies_at_this_frame:	db	0		;0 false, 1 true   
 
+
+flash_battery_already_generated	db	0		;0 false, 1 true			;to avoid several identical items at same screen
+rocket_already_generated		db	0		;0 false, 1 true
+inmune_already_generated		db	0		;0 false, 1 true
+
+
+flash_battery_to_allow_generation_coundown	db	0		;until 0 not chance to generate this item again
+rocket_to_allow_generation_coundown			db	0				
+inmune_to_allow_generation_coundown			db	0				
+
+
+
 shiftDown				db		0				;0 false, 1 true
 samePlatform			db		0				;0 false, 1 true
 height					dw		0
