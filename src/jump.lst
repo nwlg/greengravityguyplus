@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.12 - 08:06:02]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.12 - 10:10:36]
 
 jump.asm
 Errors: 0
@@ -7159,80 +7159,86 @@ Errors: 0
     6155   00:6184                      
     6156   00:6184                      
     6157   00:6184                      gameplay_level:
-    6158   00:6184                      		;lower_score, higher height. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
-    6159   00:6184  00 00 46 00         	dw	0,70
-    6160   00:6188  0F B4 BE F0 FF      	db	00001111b, 180, 190, 240, 255
-    6161   00:618D                      
-    6162   00:618D  46 00 78 00         	dw	70,120
-    6163   00:6191  07 AA B4 F0 FF      	db	00000111b, 170, 180, 240, 255
-    6164   00:6196                      
-    6165   00:6196  78 00 B4 00         	dw	120,180
-    6166   00:619A  07 96 B4 F0 FF      	db	00000111b, 150, 180, 240, 255
-    6167   00:619F                      
-    6168   00:619F  B4 00 E6 00         	dw	180,230
-    6169   00:61A3  03 8C B4 F0 FF      	db	00000011b, 140, 180, 240, 255
-    6170   00:61A8                      
-    6171   00:61A8  E6 00 22 01         	dw	230,290
-    6172   00:61AC  03 64 96 E6 FF      	db	00000011b, 100, 150, 230, 255
-    6173   00:61B1                      
-    6174   00:61B1                      
-    6175   00:61B1  22 01 5E 01         	dw	290,350
-    6176   00:61B5  01 50 C8 D2 FF      	db	00000001b, 80, 200, 210, 255
-    6177   00:61BA                      
-    6178   00:61BA                      
-    6179   00:61BA  5E 01 90 01         	dw	350,400
-    6180   00:61BE  01 1E 96 B4 FF      	db	00000001b, 30, 150, 180, 255
-    6181   00:61C3                      
-    6182   00:61C3                      
-    6183   00:61C3  90 01 C2 01         	dw	400,450
-    6184   00:61C7  00 14 B4 C8 FF      	db	00000000b, 20, 180, 200, 255
-    6185   00:61CC                      
-    6186   00:61CC                      
-    6187   00:61CC  C2 01 E8 03         	dw	450,1000
-    6188   00:61D0  00 0A C8 D2 FF      	db	00000000b, 10, 200, 210, 255
-    6189   00:61D5                      
-    6190   00:61D5                      
-    6191   00:61D5                      
-    6192   00:61D5                      
-    6193   00:61D5                      
-    6194   00:61D5                      
-    6195   00:61D5                      
-    6196   00:61D5                      
+    6158   00:6184                      		;lower_height, higher height. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
+    6159   00:6184                      /*
+    6160   00:6184                    ~ 	dw	0,70
+    6161   00:6184                    ~ 	db	00001111b, 180, 190, 240, 255
+    6162   00:6184                    ~ 	dw	70,120
+    6163   00:6184                    ~ 	db	00000111b, 170, 180, 240, 255
+    6164   00:6184                    ~ 	dw	120,180
+    6165   00:6184                    ~ 	db	00000111b, 150, 180, 240, 255
+    6166   00:6184                    ~ 	dw	180,230
+    6167   00:6184                    ~ 	db	00000011b, 140, 180, 240, 255
+    6168   00:6184                    ~ 	dw	230,290
+    6169   00:6184                    ~ 	db	00000011b, 100, 150, 230, 255
+    6170   00:6184                    ~ 	dw	290,350
+    6171   00:6184                    ~ 	db	00000001b, 80, 200, 210, 255
+    6172   00:6184                    ~ 	dw	350,400
+    6173   00:6184                    ~ 	db	00000001b, 30, 150, 180, 255
+    6174   00:6184                    ~ 	dw	400,450
+    6175   00:6184                    ~ 	db	00000000b, 20, 180, 200, 255
+    6176   00:6184                    ~ 	dw	450,1000
+    6177   00:6184                    ~ 	db	00000000b, 10, 200, 210, 255
+    6178   00:6184                    ~ */
+    6179   00:6184  00 00 28 00             dw	0,40
+    6180   00:6188  0F B4 BE F0 FF      	db	00001111b, 180, 190, 240, 255
+    6181   00:618D  28 00 50 00         	dw	40,80
+    6182   00:6191  07 AA B4 F0 FF      	db	00000111b, 170, 180, 240, 255
+    6183   00:6196  50 00 6E 00         	dw	80,110
+    6184   00:619A  07 96 B4 F0 FF      	db	00000111b, 150, 180, 240, 255
+    6185   00:619F  6E 00 96 00         	dw	110,150
+    6186   00:61A3  03 8C B4 F0 FF      	db	00000011b, 140, 180, 240, 255
+    6187   00:61A8  96 00 BE 00         	dw	150,190
+    6188   00:61AC  03 64 96 E6 FF      	db	00000011b, 100, 150, 230, 255
+    6189   00:61B1  BE 00 E6 00         	dw	190,230
+    6190   00:61B5  01 50 C8 D2 FF      	db	00000001b, 80, 200, 210, 255
+    6191   00:61BA  E6 00 0E 01         	dw	230,270
+    6192   00:61BE  01 1E 96 B4 FF      	db	00000001b, 30, 150, 180, 255
+    6193   00:61C3  0E 01 36 01         	dw	270,310
+    6194   00:61C7  00 14 B4 C8 FF      	db	00000000b, 20, 180, 200, 255
+    6195   00:61CC  36 01 E8 03         	dw	310,1000
+    6196   00:61D0  00 0A C8 D2 FF      	db	00000000b, 10, 200, 210, 255
     6197   00:61D5                      
     6198   00:61D5                      
     6199   00:61D5                      
     6200   00:61D5                      
     6201   00:61D5                      
     6202   00:61D5                      
-    6203   00:61D5                      score_text:
-    6204   00:61D5  53 43 4F 52 45 00   		db		"SCORE",0
-    6205   00:61DB                      height_text:
-    6206   00:61DB                      		db		"HEIGHT",0
-    6206   00:61DB  48 45 49 47 48 54 00 
-    6207   00:61E2                      bitvision_text:
-    6208   00:61E2                      		db		"BITVISION SOFTWARE",0
-    6208   00:61E2  42 49 54 56 49 53 49 4F 4E 20 53 4F 46 54 57 41 
-    6208   00:61F2  52 45 00 
-    6209   00:61F5                      bitvision_year:
-    6210   00:61F5  32 30 31 36 00      		db		"2016",0
-    6211   00:61FA                      score_text_delete:
-    6212   00:61FA                      		db		"                      ",0
-    6212   00:61FA  20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 
-    6212   00:620A  20 20 20 20 20 20 00 
-    6213   00:6211                      final_message:
-    6214   00:6211                      		db		"CONGRATULATIONS!!!",0
-    6214   00:6211  43 4F 4E 47 52 41 54 55 4C 41 54 49 4F 4E 53 21 
-    6214   00:6221  21 21 00 
-    6215   00:6224                      game_over_text:
-    6216   00:6224                      		db		"GAME OVER",0
-    6216   00:6224  47 41 4D 45 20 4F 56 45 52 00 
-    6217   00:622E                      flash_battery_sign:
-    6218   00:622E  7F 00               		db		127,0					;last character
-    6219   00:6230                      flash_battery_delete:
-    6220   00:6230  20 00               		db		" ",0		
-    6221   00:6232                      
-    6222   00:6232                      ;code includes
-    6223   00:6232                      	include		"lists.asm"
+    6203   00:61D5                      
+    6204   00:61D5                      
+    6205   00:61D5                      
+    6206   00:61D5                      
+    6207   00:61D5                      
+    6208   00:61D5                      
+    6209   00:61D5                      score_text:
+    6210   00:61D5  53 43 4F 52 45 00   		db		"SCORE",0
+    6211   00:61DB                      height_text:
+    6212   00:61DB                      		db		"HEIGHT",0
+    6212   00:61DB  48 45 49 47 48 54 00 
+    6213   00:61E2                      bitvision_text:
+    6214   00:61E2                      		db		"BITVISION SOFTWARE",0
+    6214   00:61E2  42 49 54 56 49 53 49 4F 4E 20 53 4F 46 54 57 41 
+    6214   00:61F2  52 45 00 
+    6215   00:61F5                      bitvision_year:
+    6216   00:61F5  32 30 31 36 00      		db		"2016",0
+    6217   00:61FA                      score_text_delete:
+    6218   00:61FA                      		db		"                      ",0
+    6218   00:61FA  20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 
+    6218   00:620A  20 20 20 20 20 20 00 
+    6219   00:6211                      final_message:
+    6220   00:6211                      		db		"CONGRATULATIONS!!!",0
+    6220   00:6211  43 4F 4E 47 52 41 54 55 4C 41 54 49 4F 4E 53 21 
+    6220   00:6221  21 21 00 
+    6221   00:6224                      game_over_text:
+    6222   00:6224                      		db		"GAME OVER",0
+    6222   00:6224  47 41 4D 45 20 4F 56 45 52 00 
+    6223   00:622E                      flash_battery_sign:
+    6224   00:622E  7F 00               		db		127,0					;last character
+    6225   00:6230                      flash_battery_delete:
+    6226   00:6230  20 00               		db		" ",0		
+    6227   00:6232                      
+    6228   00:6232                      ;code includes
+    6229   00:6232                      	include		"lists.asm"
        1.  00:6232                      
        2.  00:6232                      
        3.  00:6232                      ;please define the following constants
@@ -7451,7 +7457,7 @@ Errors: 0
      216.  00:62B1                      ;	di
      217.  00:62B1                      ;	halt
      218.  00:62B1                      	
-    6224   00:62B1                      	include		"search_cart.asm"
+    6230   00:62B1                      	include		"search_cart.asm"
        1.  00:62B1                      ;SapphiRe's code! Thanks Fernando !!!
        2.  00:62B1                      
        3.  00:62B1                      		; ------------------------------------------------
@@ -7557,9 +7563,9 @@ Errors: 0
      101.  00:6334                      	
      102.  00:6334                      ;.other_cart_no_present:	
      103.  00:6334                      ;	ret
-    6225   00:6334                      
-    6226   00:6334                      
-    6227   00:6334                      	include	"./music/ttreplay.asm"
+    6231   00:6334                      
+    6232   00:6334                      
+    6233   00:6334                      	include	"./music/ttreplay.asm"
        1.  00:6334                      ;=================================
        2.  00:6334                      ; TriloTracker re-player v0.3.1
        3.  00:6334                      ;
@@ -10123,7 +10129,7 @@ Errors: 0
     2561.  00:6FF1                      	
     2562.  00:6FF1                      
     2563.  00:6FF1                      
-    6228   00:6FF1                      	include	"./music/ttreplayDAT.asm"
+    6234   00:6FF1                      	include	"./music/ttreplayDAT.asm"
        1.  00:6FF1                      
        2.  00:6FF1  00 (128)            	ds 8*16, 0
        3.  00:7071                      _VOLUME_TABLE
@@ -10188,7 +10194,7 @@ Errors: 0
       41.  00:7281                      	db      0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0	
       41.  00:7281  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 
       42.  00:7291                      	
-    6229   00:7291                      	include	"./music/ttsfxplay.asm"
+    6235   00:7291                      	include	"./music/ttsfxplay.asm"
        1.  00:7291                      				; --- TT sfx player v0.1r ---
        2.  00:7291                      				; --- Build uppon ayFX replayer, the work of Shiru, Alone Coder, Z80st, ARTRAG
        3.  00:7291                      ttsfx_init:
@@ -10498,41 +10504,41 @@ Errors: 0
      307.  00:73F5  C9                  	ret		
      308.  00:73F6                      		
      309.  00:73F6                      		
-    6230   00:73F6                      
-    6231   00:73F6                      
-    6232   00:73F6                      ttsfx_waveforms:
-    6233   00:73F6                      sfx_PSG_STREAMS:
-    6234   00:73F6  47 40               	dw	sfx0
-    6235   00:73F8  81 40               	dw	sfx1
-    6236   00:73FA  C2 40               	dw	sfx2
-    6237   00:73FC  0A 42               	dw	sfx3
-    6238   00:73FE  3E 42               	dw	sfx4
-    6239   00:7400  6C 42               	dw	sfx5
-    6240   00:7402  81 42               	dw	sfx6
-    6241   00:7404  98 42               	dw	sfx7
-    6242   00:7406  E9 42               	dw	sfx8
-    6243   00:7408                      	
-    6244   00:7408                      sfx_SCC_STREAMS:
-    6245   00:7408  47 40               	dw	sfx0
-    6246   00:740A  81 40               	dw	sfx1
-    6247   00:740C  C2 40               	dw	sfx2
-    6248   00:740E  0A 42               	dw	sfx3
-    6249   00:7410  3E 42               	dw	sfx4
-    6250   00:7412  6C 42               	dw	sfx5
-    6251   00:7414  81 42               	dw	sfx6
-    6252   00:7416  98 42               	dw	sfx7
-    6253   00:7418  E9 42               	dw	sfx8
-    6254   00:741A                      	
-    6255   00:741A                      	
-    6256   00:741A                      
-    6257   00:741A                      
-    6258   00:741A                      
-    6259   00:741A                      
-    6260   00:741A                      
-    6261   00:741A                      
+    6236   00:73F6                      
+    6237   00:73F6                      
+    6238   00:73F6                      ttsfx_waveforms:
+    6239   00:73F6                      sfx_PSG_STREAMS:
+    6240   00:73F6  47 40               	dw	sfx0
+    6241   00:73F8  81 40               	dw	sfx1
+    6242   00:73FA  C2 40               	dw	sfx2
+    6243   00:73FC  0A 42               	dw	sfx3
+    6244   00:73FE  3E 42               	dw	sfx4
+    6245   00:7400  6C 42               	dw	sfx5
+    6246   00:7402  81 42               	dw	sfx6
+    6247   00:7404  98 42               	dw	sfx7
+    6248   00:7406  E9 42               	dw	sfx8
+    6249   00:7408                      	
+    6250   00:7408                      sfx_SCC_STREAMS:
+    6251   00:7408  47 40               	dw	sfx0
+    6252   00:740A  81 40               	dw	sfx1
+    6253   00:740C  C2 40               	dw	sfx2
+    6254   00:740E  0A 42               	dw	sfx3
+    6255   00:7410  3E 42               	dw	sfx4
+    6256   00:7412  6C 42               	dw	sfx5
+    6257   00:7414  81 42               	dw	sfx6
+    6258   00:7416  98 42               	dw	sfx7
+    6259   00:7418  E9 42               	dw	sfx8
+    6260   00:741A                      	
+    6261   00:741A                      	
     6262   00:741A                      
-    6263   00:741A                      main_song:
-    6264   00:741A                      	include	"./music/main_music.asm" ;"./music/demosong.asm"
+    6263   00:741A                      
+    6264   00:741A                      
+    6265   00:741A                      
+    6266   00:741A                      
+    6267   00:741A                      
+    6268   00:741A                      
+    6269   00:741A                      main_song:
+    6270   00:741A                      	include	"./music/main_music.asm" ;"./music/demosong.asm"
        1.  00:741A                      ; Compiled using tt_compile.exe V0.3 [12-04-2015]
        2.  00:741A                      ; Copyright 2015 Richard Cornelisse
        3.  00:741A                      
@@ -13192,41 +13198,41 @@ Errors: 0
     2646.  00:7CDB                      .track_29:
     2647.  00:7CDB  BF                  	db $BF		;[End-Of-Track]
     2648.  00:7CDC                      ; [ Song sub-track data ]
-    6265   00:7CDC                      
-    6266   00:7CDC                      
-    6267   00:7CDC                      
-    6268   00:7CDC                      random_file:
-    6269   00:7CDC  (0100)              	incbin	"bin/randomnumbers.bin"
-    6270   00:7DDC                      title_background_B_file:
-    6271   00:7DDC  (184F)              	incbin		"bin/title_background.G9B"
-    6272   00:962B                      planeB_file:
-    6273   00:962B  (0327)              	incbin		"bin/plane_B.G9B"
-    6274   00:9952                      pal2_file:
-    6275   00:9952  (0030)              	incbin		"bin/pal2.bin"
-    6276   00:9982                      pal3_file:
-    6277   00:9982  (0030)              	incbin		"bin/pal3.bin"
-    6278   00:99B2                      pal_title_logo_file:
-    6279   00:99B2  (0030)              	incbin		"bin/title_logo_pal.bin"
-    6280   00:99E2                      logoV9990:
-    6281   00:99E2  (0252)              	incbin		"bin/logov9990.G9B"
-    6282   00:9C34  00 (9164)           	ds	#c000-$
-    6283   00:C000                      
-    6284   00:C000                      
-    6285   00:C000                      
-    6286   00:C000                      ;page 4,5
-    6287   00:C000                      	org	#8000
-    6288   00:8000                      
-    6289   00:8000                      sprites_file:
-    6290   00:8000  (2662)              	incbin		"bin/sprites.G9B"
-    6291   00:A662                      
-    6292   00:A662  00 (6558)           	ds	#c000-$
-    6293   00:C000                      
-    6294   00:C000                      
-    6295   00:C000                      ;page 6
-    6296   00:C000                      	org  #A000
-    6297   00:A000  00 (2241)           	ds	#08c1
-    6298   00:A8C1                      title_song
-    6299   00:A8C1                      	include	"./music/title_music.asm"
+    6271   00:7CDC                      
+    6272   00:7CDC                      
+    6273   00:7CDC                      
+    6274   00:7CDC                      random_file:
+    6275   00:7CDC  (0100)              	incbin	"bin/randomnumbers.bin"
+    6276   00:7DDC                      title_background_B_file:
+    6277   00:7DDC  (184F)              	incbin		"bin/title_background.G9B"
+    6278   00:962B                      planeB_file:
+    6279   00:962B  (0327)              	incbin		"bin/plane_B.G9B"
+    6280   00:9952                      pal2_file:
+    6281   00:9952  (0030)              	incbin		"bin/pal2.bin"
+    6282   00:9982                      pal3_file:
+    6283   00:9982  (0030)              	incbin		"bin/pal3.bin"
+    6284   00:99B2                      pal_title_logo_file:
+    6285   00:99B2  (0030)              	incbin		"bin/title_logo_pal.bin"
+    6286   00:99E2                      logoV9990:
+    6287   00:99E2  (0252)              	incbin		"bin/logov9990.G9B"
+    6288   00:9C34  00 (9164)           	ds	#c000-$
+    6289   00:C000                      
+    6290   00:C000                      
+    6291   00:C000                      
+    6292   00:C000                      ;page 4,5
+    6293   00:C000                      	org	#8000
+    6294   00:8000                      
+    6295   00:8000                      sprites_file:
+    6296   00:8000  (2662)              	incbin		"bin/sprites.G9B"
+    6297   00:A662                      
+    6298   00:A662  00 (6558)           	ds	#c000-$
+    6299   00:C000                      
+    6300   00:C000                      
+    6301   00:C000                      ;page 6
+    6302   00:C000                      	org  #A000
+    6303   00:A000  00 (2241)           	ds	#08c1
+    6304   00:A8C1                      title_song
+    6305   00:A8C1                      	include	"./music/title_music.asm"
        1.  00:A8C1                      ; Compiled using tt_compile.exe V0.3 [12-04-2015]
        2.  00:A8C1                      ; Copyright 2015 Richard Cornelisse
        3.  00:A8C1                      
@@ -15052,19 +15058,19 @@ Errors: 0
     1807.  00:B089                      .track_39:
     1808.  00:B089  BF                  	db $BF		;[End-Of-Track]
     1809.  00:B08A                      ; [ Song sub-track data ]
-    6300   00:B08A                      
-    6301   00:B08A  00 (3958)           	ds	#c000-$
-    6302   00:C000                      	
-    6303   00:C000                      
-    6304   00:C000                      
-    6305   00:C000                      
-    6306   00:C000                      	
-    6307   00:C000                      ;page 7
-    6308   00:C000                      ;	org  #A000
-    6309   00:C000                      ;	ds	#c000-$
+    6306   00:B08A                      
+    6307   00:B08A  00 (3958)           	ds	#c000-$
+    6308   00:C000                      	
+    6309   00:C000                      
     6310   00:C000                      
     6311   00:C000                      
-    6312   00:C000                      
+    6312   00:C000                      	
+    6313   00:C000                      ;page 7
+    6314   00:C000                      ;	org  #A000
+    6315   00:C000                      ;	ds	#c000-$
+    6316   00:C000                      
+    6317   00:C000                      
+    6318   00:C000                      
 
     LABELS
 -------------------------------------------------

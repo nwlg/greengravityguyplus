@@ -6155,39 +6155,45 @@ logo_glowing_effect:
 
 
 gameplay_level:
-		;lower_score, higher height. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
+		;lower_height, higher height. enemy_generation_mask, PLATFORM_REGULAR probability, PLATFORM_LR probability, PLATFORM_UD probability, PLATFORM_ONE_TOUCH probability
+/*
 	dw	0,70
 	db	00001111b, 180, 190, 240, 255
-
 	dw	70,120
 	db	00000111b, 170, 180, 240, 255
-
 	dw	120,180
 	db	00000111b, 150, 180, 240, 255
-
 	dw	180,230
 	db	00000011b, 140, 180, 240, 255
-
 	dw	230,290
 	db	00000011b, 100, 150, 230, 255
-
-
 	dw	290,350
 	db	00000001b, 80, 200, 210, 255
-
-
 	dw	350,400
 	db	00000001b, 30, 150, 180, 255
-
-
 	dw	400,450
 	db	00000000b, 20, 180, 200, 255
-
-
 	dw	450,1000
 	db	00000000b, 10, 200, 210, 255
-
-
+*/
+    dw	0,40
+	db	00001111b, 180, 190, 240, 255
+	dw	40,80
+	db	00000111b, 170, 180, 240, 255
+	dw	80,110
+	db	00000111b, 150, 180, 240, 255
+	dw	110,150
+	db	00000011b, 140, 180, 240, 255
+	dw	150,190
+	db	00000011b, 100, 150, 230, 255
+	dw	190,230
+	db	00000001b, 80, 200, 210, 255
+	dw	230,270
+	db	00000001b, 30, 150, 180, 255
+	dw	270,310
+	db	00000000b, 20, 180, 200, 255
+	dw	310,1000
+	db	00000000b, 10, 200, 210, 255
 
 
 
