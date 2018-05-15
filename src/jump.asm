@@ -1,7 +1,7 @@
 	output "ggg.rom"
 
 
-	include		"memory.sym.asm"
+	;include		"memory.sym.asm"
 	include		"constants.asm"
 	include		"macros.asm"
 	include		"structs.asm"
@@ -21,14 +21,14 @@ romheader:
 		db	3						;btv-02		
 
 		
-		
+IM1_AND_BIOS	equ			0
 		
 clean_mem:		
 		xor		a
-		ld		hl,#e000
+		ld		hl,#c000
 		ld		[hl],a
-		ld 		de,#e001
-		ld		bc,(mem_end - #e000) - 1
+		ld 		de,#c001
+		ld		bc,(mem_end - #c000) - 1
 		ldir
 		ret
 	
@@ -166,25 +166,19 @@ BEGIN:
 
 
 
-		;LD	A,18
-		;OUT	(G9K_REG_SELECT),A
-		;ld		a,1								;visible page
-		;OUT	(G9K_REG_DATA),A
-	
-;;;;;;;;;;;;;;;;;;;;;;;tiles
-		;ld		iyl,0
-		;ld		de,#0000
-		;ld		a,0		;Palette pointer
-		;ld		ix,tiles_file
-		;call	carga_grafico_g9b
-	
+
 	di
 ;;;;;;;;;;;;;;;;;;;;;;;planeB , game
+;		ld		a,7
+;		ld		[#b000],a
 		ld		iyl,4
 		ld		de,#0000
 		ld		a,3		;Palette pointer
 		ld		ix,planeB_file
 		call	carga_grafico_g9b
+;		ld		a,3
+;		ld		[#b000],a
+
 	ei
 	di
 ;;;;;;;;;;;;;;;;;;;;;;;planeB background , presentation
@@ -233,14 +227,7 @@ BEGIN:
 		;still di
 		
 		
-		;--- place replayer on hook
-		;ld	a,0xc3
-		;ld	hl,isr
-		;ld	(0xFD9A),a
-		;ld	(0xFD9B),hl	
-		
-		
-		;--- initialise replayer
+
 
 
 		call	start_v9990_ints_stop_vdp_ints
@@ -255,38 +242,48 @@ restart_game:
 
 		call	clean_shield_sprites
 		
-		call	replay_init
-		call	ttsfx_init
+		;;;;call	replay_init
+		;;;;call	ttsfx_init
 		
-		;ld		a,1
-		;call	replay_fade_out
 
 		call	setup_presentation		
-		ei
-		di
+;		ei
+;		di
 		call	do_presentation		
 	
 
 
 		
 	
-		ld		bc,$0201			;
-		call	ttsfx_psg_start		
+		;ld		bc,$0201			;
+		;call	ttsfx_psg_start		
 		
 		di
 		
 		call	clean_mem		
-		call	replay_init
-		call	ttsfx_init
-		
-		
+		;;;;;call	replay_init
+		;;;;call	ttsfx_init
+
 		;--- initialise demo song
+		;;ld		a,6
+		;;ld		[#B000],a		
+		;;;;ld		hl,title_song
+		;;;call	replay_loadsong
+		;;ld		a,3
+		;;ld  	[#B000],a
+
+		CALL _msx_opl4_initDriver
+		call opl4_isr_start
+
+
 		ld		a,6
 		ld		[#B000],a		
-		ld		hl,title_song
-		call	replay_loadsong
+		LD HL,MUSICA
+		CALL _msx_opl4_playMusic
 		ld		a,3
 		ld  	[#B000],a
+
+
 
 		ei
 
@@ -336,6 +333,9 @@ restart_game:
 
 
 .cont:
+
+		call	stop_music
+
 		CALL    G9kDisplayDisable
 		call	myG9KVSync
 
@@ -371,10 +371,15 @@ restart_game:
 		ld		c,2
 		call	carga_paleta_g9b			
 		
+		
+;		ld		a,7
+;		ld  	[#B000],a
 		ld		a,16
 		ld		hl,planeB_file+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b		
+;		ld		a,3
+;		ld  	[#B000],a
 
 	di
 		;we may sync here 
@@ -420,41 +425,32 @@ restart_game:
 		
 		;--- initialise replayer
 		
-		ld		hl,_SP_Storage
-		ld		de,_SP_Storage+1
-		xor		a
-		ld		[hl],a
-		ld		bc,mem_end-_SP_Storage-1
-		ldir
+		;;;;ld		hl,_SP_Storage
+		;;;;ld		de,_SP_Storage+1
+		;;;;xor		a
+		;;;;ld		[hl],a
+		;;;;ld		bc,mem_end-_SP_Storage-1
+		;;;;ldir
 		
-		call	replay_init
-		call	ttsfx_init
+		;;;call	replay_init
+		;;;;call	ttsfx_init
 
 		;--- initialise demo song
-		ld		hl,main_song
+		;;;;ld		hl,main_song
+		;;ld		a,6
+		;;ld		[#B000],a
+		;;;;call	replay_loadsong   
+		;;ld		a,3
+		;;ld  	[#B000],a
 		ld		a,6
-		ld		[#B000],a
-		call	replay_loadsong
+		ld		[#B000],a		
+		LD HL,MUSICA
+		CALL _msx_opl4_playMusic
 		ld		a,3
 		ld  	[#B000],a
+		
 		ei
 
-
-		;ld		a,1
-		;call	replay_fade_out
-		;call	myG9KVSync
-		
-
-		;call	replay_pause
-		;call	_ttsfx_psg_end
-		;call	_ttsfx_scc_end
-		;ld	a,0
-		;call	ttsfx_scc_balance
-
-		;ld		bc,$0201			;
-		;call	ttsfx_scc_start		
-
-		
 
 
 
@@ -506,7 +502,7 @@ main_loop:
 		call	process_dead_scene
 		call	update_jetpac_available
 		call	update_battery_visual_status
-		
+		call	bomb_flash_fx
 		
 		call	setup_shiftdown							;set up shiftdown value
 		call	update_scroll_B
@@ -519,6 +515,7 @@ main_loop:
 		call	check_on_controller_p1
 		
 		call	move_player
+		call	update_boost_rocket_fire
 		call	update_player_sprites_attribs
 		call	update_inmunity
 		call	update_rocket_on
@@ -531,10 +528,6 @@ main_loop:
 
 		ld		hl,cycle_counter
 		inc		[hl]
-		
-		
-		
-
 
 		ld		b,DELAY
 .delay_loop:
@@ -573,11 +566,19 @@ isr:
 	push	ix
 
 
+		ld		a,6
+		ld		[#B000],a		
+	call	opl4_int_han
+		ld		a,3
+		ld  	[#B000],a
+
+
 	in	a,(0x99)
 	
 	in		a,[#66]
 	and		7
 	out		[#66],a
+		
 		
 	bit		0,a
 	jr.		z,.no_update		
@@ -611,15 +612,18 @@ isr:
 	xor		a
 	ld		[int_flag],a		
 	
-		ld		a,6
-		ld		[#B000],a
 	
-	call	replay_route		; first outout data
-	call	replay_play			; calculate next output	
-	call	ttsfx_play
 
-		ld		a,3
-		ld  	[#B000],a
+	
+	;;	ld		a,6
+	;;	ld		[#B000],a
+	
+	;;call	replay_route		; first outout data
+	;;;call	replay_play			; calculate next output	
+	;;call	ttsfx_play
+
+	;;	ld		a,3
+	;;	ld  	[#B000],a
 
 	ld	a,2
 	ld  (0x9000),a
@@ -648,6 +652,66 @@ isr:
 
 
 
+
+
+
+
+
+update_boost_rocket_fire:
+		ld		a,[rocket_on]
+		or		a
+		ret		z
+		
+		ld		a,[rocket_countdown]		;lower byte
+		cp		30
+		jr		nc,.not_flashing
+
+		ld		a,[music_frame_counter]
+		and		00000010b
+		rrca								;;Z flag active?
+		ret		z							;don't print it this time (will be fading)
+		
+		
+.not_flashing		
+		ld		a,[rocket_countdown]		;lower byte
+		and		00000100b
+		jr		z,.scene0
+		;scene1
+		ld		a,8*16+8
+		jr		.cont
+.scene0:
+		ld		a,8*16+8+1
+.cont:
+		push	af
+		
+		ld		ix,pl1				;set player struct
+		
+		;update sprite attribs
+		;it's 1 sprite only
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;Y
+		ld		a,[ix+PLAYER_STR.y]
+		add		32				;below
+		ld		[iy],a
+		;X
+		ld		a,[ix+PLAYER_STR.x]
+		add		8				;center
+		ld		[iy+2],a
+		;pattern
+		pop		af
+		ld		[iy+1],a
+		;attribs
+		ld		a,10100000b
+		ld		[iy+3],a
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,4
+		add		iy,bc					;next sprite attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+		inc		[hl]					;one sprite more!
+		ret
 
 
 
@@ -764,7 +828,7 @@ update_shield_sprites:
 		ld		[ix+4+2],a
 		ld		[ix+12+2],a
 		;;palette
-		ld		a,00000000b
+		ld		a,10100000b
 		ld		[ix+0+3],a
 		ld		[ix+4+3],a
 		ld		[ix+8+3],a
@@ -909,8 +973,8 @@ do_presentation:
 		
 		
 		
-		ld		bc,$0201			;
-		call	ttsfx_psg_start		
+		;;ld		bc,$0201			;
+		;;call	ttsfx_psg_start		
 
 		
 		ld		b,39
@@ -978,8 +1042,8 @@ do_presentation:
 		ld		[heap1],a
 		
 		
-		ld		bc,$0502			;
-		call	ttsfx_psg_start	
+		;;ld		bc,$0502			;
+		;;call	ttsfx_psg_start	
 		
 		
 		;walking 0
@@ -1016,8 +1080,8 @@ do_presentation:
 		ld		[heap1],a
 
 
-		ld		bc,$0602			;
-		call	ttsfx_psg_start	
+		;;ld		bc,$0602			;
+		;;call	ttsfx_psg_start	
 
 
 
@@ -1081,8 +1145,8 @@ do_presentation:
 		call	render_sprites
 
 
-		ld		bc,$0101			;
-		call	ttsfx_psg_start	
+		;;ld		bc,$0101			;
+		;;call	ttsfx_psg_start	
 
 
 		ld		b,10
@@ -1633,14 +1697,15 @@ process_dead_scene:
 		
 
 .restart:
+		call	stop_music
 		pop		af				;reset stack
 		ei
-		call	replay_pause
+		;;;;call	replay_pause
 		CALL    G9kDisplayDisable
 		call	myG9KVSync
 		di
-		call	replay_route		; first outout data
-		call	replay_play			; calculate next output			
+		;;;;call	replay_route		; first outout data
+		;;;;call	replay_play			; calculate next output			
 		ei
 		ld		a,2
 		ld  	(0x9000),a
@@ -1680,7 +1745,7 @@ process_dead_scene:
 		ld		[its_player_dead],a
 		
 		ld		bc,$0201			;
-		call	ttsfx_scc_start		
+		;;;;;;call	ttsfx_scc_start		
 		
 		ret				;next time wont come here
 
@@ -2502,8 +2567,10 @@ check_on_controller_p1:
 		ld		[kill_all_enemies_at_this_frame],a
 		xor		a
 		ld		[flash_battery],a
-		ld		bc,$0701				;
-		call	ttsfx_psg_start
+		ld		hl,#2001		;counter (#20), active (#01)
+		ld		[bomb_flash_countdown],hl
+		;;ld		bc,$0701				;
+		;;call	ttsfx_psg_start
 		ret
 
 
@@ -2532,7 +2599,7 @@ check_on_controller_p1:
 		
 		ld		bc,$0101				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
-		call	ttsfx_psg_start
+		;;call	ttsfx_psg_start
 		
 		ld		a,[SDV]
 		ld		[ix+PLAYER_STR.velocity],a
@@ -2824,6 +2891,99 @@ fix_sprite_attribs:
 
 
 
+bomb_flash_fx:
+	ld		hl,bomb_flash_countdown
+	ld		a,[hl]
+	or		a
+	ret		z								;active?
+
+
+	ld		hl,bomb_flash_countdown+1
+	ld		a,[hl]
+	dec		a
+	jr		z,.fx_over
+	ld		[hl],a							;store next countdown
+	
+	and		00000010b
+	jr		z,.even				;stupid label
+	;odd
+	;A ok, B flash
+	;A
+;	ld		hl,paleta_planoA
+;	ld		c,0
+;	ld		b,3*16	
+;	call	g9k_writepalette2		
+	;B
+	G9kWriteReg G9K_PALETTE_PTR,#C0
+	LD	C,G9K_PALETTE     
+	ld  a,#ff				;white
+	ld	b,#30
+.loop1:
+	out		[c],a
+	djnz	.loop1	
+	
+	;G9kWriteReg G9K_SCROLL_LOW_X,#4
+	;G9kWriteReg G9K_SCROLL_LOW_X_B,#0
+	G9kWriteReg G9K_DISPLAY_ADJUST,#70
+	
+	ret
+.even
+	;A flash, B ok
+	;A
+;	G9kWriteReg G9K_PALETTE_PTR,#00
+;	LD	C,G9K_PALETTE 
+;	ld  a,#ff				;white
+;	ld	b,#30
+;.loop2:
+;	out		[c],a
+;	djnz	.loop2
+	
+	;B
+	;ld		hl,paleta_planoB
+	;ld		c,64*3
+	;ld		b,3*16	
+	;call	g9k_writepalette2	
+		ld		a,16
+		ld		hl,planeB_file+#10			;palette start
+		ld		c,3
+		call	carga_paleta_g9b
+
+
+
+	
+	;G9kWriteReg G9K_SCROLL_LOW_X,#2
+	;G9kWriteReg G9K_SCROLL_LOW_X_B,#3
+	G9kWriteReg G9K_DISPLAY_ADJUST,#F0	
+	ret
+	
+.fx_over:
+	xor		a
+	ld		[bomb_flash_countdown],a		;switch this fx off
+	
+	;ld		hl,paleta_planoA
+	;ld		c,0
+	;ld		b,3*16	
+	;call	g9k_writepalette2		
+		
+	;ld		hl,paleta_planoB
+	;ld		c,64*3
+	;ld		b,3*16	
+	;call	g9k_writepalette2
+	
+		ld		a,16
+		ld		hl,planeB_file+#10			;palette start
+		ld		c,3
+		call	carga_paleta_g9b	
+	
+	
+	;G9kWriteReg G9K_SCROLL_LOW_X,#0
+	;G9kWriteReg G9K_SCROLL_LOW_X_B,#0
+	G9kWriteReg G9K_DISPLAY_ADJUST,#0
+	
+	ret
+
+
+
 
 
 
@@ -2899,6 +3059,8 @@ update_all_elements_on_list:
 		ld		[ix+ENEMY_STR.dying_speed_counter],a	;init falling speed
 		ld		[ix+ENEMY_STR.dying_counter],DYING_CHANGE_SPEED_MAXCOUNT		
 
+
+
 .cont_proccesing_enemy:
 		call	move_enemy
 		;ix enemy str
@@ -2929,7 +3091,7 @@ update_all_elements_on_list:
         call	add_score		
 		ld		bc,$0001;#0701;				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
-		call	ttsfx_psg_start        
+		;;call	ttsfx_psg_start        
 		jr.		.process_platform_regular
 
 .die_player:
@@ -2937,7 +3099,7 @@ update_all_elements_on_list:
 		ld	[its_player_dead],a
 		
 		ld		bc,$0001			;
-		call	ttsfx_scc_start		
+		;;;;;;call	ttsfx_scc_start		
 		
 		jr.	.process_platform_regular
 	
@@ -3130,8 +3292,8 @@ update_all_elements_on_list:
 		or		a
 		jr		z,.no_item_hit
 		;;item taken sfx
-		ld		bc,$0401				
-		call	ttsfx_psg_start				
+		;;ld		bc,$0401				
+		;;call	ttsfx_psg_start				
 		;;hide item
 		ld		[ix+PLATFORM_STR.there_is_item],0
 		;;caset item type
@@ -3166,8 +3328,8 @@ update_all_elements_on_list:
 		call	clean_shield_sprites
 		ld		hl,ROCKET_ON_TIME
 		ld		[rocket_countdown],hl
-		ld		bc,$0801		
-		call	ttsfx_psg_start		
+		;;ld		bc,$0801		
+		;;call	ttsfx_psg_start		
 		jr.		.update_score_item_taken
 				
 .process_xxxxx:
@@ -3200,7 +3362,7 @@ update_all_elements_on_list:
 		;hitting platform
 		
 		ld		bc,$0301			;
-		call	ttsfx_scc_start
+		;;;;;;call	ttsfx_scc_start
 		
 		
 		;if it's PLATFORM_ONE_TOUCH make it dissapear
@@ -3373,22 +3535,43 @@ update_all_elements_on_list:
 		cp		ITEM_BOOST
 		jr.		z,.set_boost
 		;else ITEM_XXXXX
-		;;ld		a,01100000b				;palete bits 7 and 6 pal
+		ld		a,10100000b				;palette bits 7 and 6 pal		;pal 2
+		push	af		
+		ld		a,[music_frame_counter]
+		cp		5
+		jr.		c,.scene_0_xxxxx
+		;.scene_1_xxxxx
+		ld		a,132
+		jr.		.cont_item		
+.scene_0_xxxxx:		
 		ld		a,131
 		jr.		.cont_item		
 .set_addscore:
+		ld		a,01100000b	;			;pal 1
+		push	af
 		ld		a,128		
 		jr.		.cont_item		
 .set_shield:
-		;;ld		a,01100000b				;palete bits 7 and 6 
+		ld		a,10100000b				;pal 2
+		push	af
+		ld		a,[music_frame_counter]
+		cp		5
+		jr.		c,.scene_0_shield
+		;.scene_1_xxxxx
+		ld		a,133
+		jr.		.cont_item		
+.scene_0_shield:				
 		ld		a,129
 		jr.		.cont_item		
 .set_boost:
+		ld		a,00100000b				;pal0
+		push	af
 		ld		a,130		
-.cont_item:
+.cont_item:		
 		ld		[iy+1],a
 		;attribs
-		ld		a,01100000b					; palette		
+		;ld		a,01100000b					; palette		
+		pop		af
 		ld		[iy+3],a
 		;done
 		;increase pointer
@@ -6230,11 +6413,30 @@ flash_battery_delete:
 	include		"search_cart.asm"
 
 
-	include	"./music/ttreplay.asm"
-	include	"./music/ttreplayDAT.asm"
-	include	"./music/ttsfxplay.asm"
 
 
+	include "music_opl4/MBMACROS.asm"		
+	include "music_opl4/defines.asm"
+
+	
+	include "music_opl4/tables/tabdiv12.asm"
+	include "music_opl4/tables/frqtab_441khz.asm"
+	include "music_opl4/tables/frqtab_amiga.asm"
+	include "music_opl4/tables/frqtab_turbo.asm"
+	include "music_opl4/tables/play_table_wav.asm"
+	include "music_opl4/tables/patches.asm"
+
+;opl4_isr_start:
+;opl4_isr_end:
+	include	"music_opl4/opl4code.asm"
+
+
+
+;	include	"./music/ttreplay.asm"
+;	include	"./music/ttreplayDAT.asm"
+;	include	"./music/ttsfxplay.asm"
+
+/*
 ttsfx_waveforms:
 sfx_PSG_STREAMS:
 	dw	sfx0
@@ -6257,17 +6459,11 @@ sfx_SCC_STREAMS:
 	dw	sfx6
 	dw	sfx7
 	dw	sfx8
+*/	
 	
-	
 
 
 
-
-
-
-
-main_song:
-	include	"./music/main_music.asm" ;"./music/demosong.asm"
 
 
 
@@ -6300,19 +6496,27 @@ sprites_file:
 
 ;page 6
 	org  #A000
-	ds	#08c1
-title_song
-	include	"./music/title_music.asm"
+	
+MUSICA
+	INCBIN "music_opl4/tunes/AAMB";life.output";"tunes/AAMB"  ;
+	
+	;ds	#08c1
+;title_song:
+;	include	"./music/title_music.asm"
+
+;main_song:
+;	include	"./music/main_music.asm" ;"./music/demosong.asm"
 
 	ds	#c000-$
 	
 
 
-
-	
 ;page 7
 ;	org  #A000
+;tiles_g9b:
+;	incbin	"bin/space_tiles.G9B"
 ;	ds	#c000-$
 
 
 
+	include "memory.asm"

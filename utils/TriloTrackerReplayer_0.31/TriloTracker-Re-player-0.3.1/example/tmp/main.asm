@@ -1,3 +1,4 @@
+	output  	"main.rom"
 	defpage	0,0x4000, 0x8000		; page 0 contains main code + far call routines
 
 ; -----------------------------
@@ -48,8 +49,8 @@ initmain:
 	
 	;clear RAM (first kb only)
 	ld	bc,1024
-	ld	hl,0xc000
-	ld	de,0xc001
+	ld	hl,0xe000
+	ld	de,0xe001
 
 	ld	(hl),0
 	ldir	
@@ -130,7 +131,9 @@ ttsfx_waveforms:
 	
 	
 demo_song:
-	include	".\demosong.asm"
+	;;;include	".\demosong.asm"
+	include	".\title_music.asm"
+	;;include	".\main_music.asm"
 	
 sfx_PSG_STREAMS:
 sfx_SCC_STREAMS:
@@ -160,7 +163,7 @@ sfx5:
 
 	
 	
-	map	0xc000
+	map	0xe000
 	include	"..\code\ttreplayRAM.asm"
 	include	"..\ttsfxplay\ttsfxplay_RAM.asm"
 pattern	#1
