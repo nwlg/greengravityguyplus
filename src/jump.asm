@@ -413,7 +413,7 @@ restart_game:
 		call opl4_isr_start
 
 
-		ld		hl,mwm_header
+		ld		hl,mwk_header
 		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
@@ -580,7 +580,7 @@ restart_game:
 		;;ld		a,3
 		;;ld  	[#B000],a
 
-		ld		hl,mwm_header
+		ld		hl,mwk_header
 		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
@@ -6550,8 +6550,8 @@ sfx_SCC_STREAMS:
 	
 
 
-mwm_header:
-	incbin		"music_opl4/mwm15_header.dat"
+mwk_header:
+	incbin		"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
 
 
 random_file:
@@ -6587,7 +6587,7 @@ sprites_file:
 	org  #8000
 	
 MUSICA
-	INCBIN "music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+	INCBIN "music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
 	
 	;ds	#08c1
 ;title_song:
@@ -6620,7 +6620,7 @@ opl4_replayer_inmegarompage_end:
 ;page 5
 	org  #8000
 wave_dat:
-	incbin	"music_opl4/waves.dat"
+	incbin	"music_opl4/village_waves.dat";"music_opl4/waves.dat"
 	ds	#14000-$
 
 

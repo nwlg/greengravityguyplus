@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.16 - 18:36:08]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.05.16 - 18:59:26]
 
 jump.asm
 Errors: 0
@@ -4171,7 +4171,7 @@ Errors: 0
      213   00:6B49  FD 2E 00            	ld		iyl,0
      214   00:6B4C  11 00 00            	ld		de,#0000
      215   00:6B4F  3E 02               	ld		a,2		;Palette pointer
-     216   00:6B51  DD 21 9D AD         	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
+     216   00:6B51  DD 21 1A AD         	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
      217   00:6B55  CD 79 6E            	call	carga_grafico_g9b
      218   00:6B58                      
      219   00:6B58                      
@@ -4206,7 +4206,7 @@ Errors: 0
      248   00:6B6C  FD 2E 04            		ld		iyl,4
      249   00:6B6F  11 00 00            		ld		de,#0000
      250   00:6B72  3E 03               		ld		a,3		;Palette pointer
-     251   00:6B74  DD 21 65 A5         		ld		ix,planeB_file
+     251   00:6B74  DD 21 E2 A4         		ld		ix,planeB_file
      252   00:6B78  CD 79 6E            		call	carga_grafico_g9b
      253   00:6B7B                      ;		ld		a,3
      254   00:6B7B                      ;		ld		[#b000],a
@@ -4217,7 +4217,7 @@ Errors: 0
      259   00:6B7D  FD 2E 05            		ld		iyl,5
      260   00:6B80  11 00 00            		ld		de,#0000
      261   00:6B83  3E 03               		ld		a,3		;Palette pointer
-     262   00:6B85  DD 21 16 8D         		ld		ix,title_background_B_file
+     262   00:6B85  DD 21 93 8C         		ld		ix,title_background_B_file
      263   00:6B89  CD 79 6E            		call	carga_grafico_g9b
      264   00:6B8C  FB                  	ei
      265   00:6B8D                      
@@ -4377,7 +4377,7 @@ Errors: 0
      413   00:6C40  CD BD CD            		call opl4_isr_start
      414   00:6C43                      
      415   00:6C43                      
-     416   00:6C43  21 16 8B            		ld		hl,mwm_header
+     416   00:6C43  21 16 8B            		ld		hl,mwk_header
      417   00:6C46  CD 74 D4            		call	load_mwkdata				;populates waves and tones_data RAM variables
      418   00:6C49  3E 03               		ld		a,3
      419   00:6C4B  32 00 70            		ld		[#7000],a		
@@ -4476,12 +4476,12 @@ Errors: 0
      499   00:6CBC                      		;palette 2,  sprites 2
      500   00:6CBC                      		;palette 3,  plane A & B 3
      501   00:6CBC  3E 10               		ld		a,16
-     502   00:6CBE  21 0D AD            		ld		hl,pal2_file			;palette start
+     502   00:6CBE  21 8A AC            		ld		hl,pal2_file			;palette start
      503   00:6CC1  0E 01               		ld		c,1
      504   00:6CC3  CD AC 6E            		call	carga_paleta_g9b	
      505   00:6CC6                      
      506   00:6CC6  3E 10               		ld		a,16
-     507   00:6CC8  21 3D AD            		ld		hl,pal3_file			;palette start
+     507   00:6CC8  21 BA AC            		ld		hl,pal3_file			;palette start
      508   00:6CCB  0E 02               		ld		c,2
      509   00:6CCD  CD AC 6E            		call	carga_paleta_g9b			
      510   00:6CD0                      		
@@ -4489,7 +4489,7 @@ Errors: 0
      512   00:6CD0                      ;		ld		a,7
      513   00:6CD0                      ;		ld  	[#B000],a
      514   00:6CD0  3E 10               		ld		a,16
-     515   00:6CD2  21 75 A5            		ld		hl,planeB_file+#10			;palette start
+     515   00:6CD2  21 F2 A4            		ld		hl,planeB_file+#10			;palette start
      516   00:6CD5  0E 03               		ld		c,3
      517   00:6CD7  CD AC 6E            		call	carga_paleta_g9b		
      518   00:6CDA                      ;		ld		a,3
@@ -4557,7 +4557,7 @@ Errors: 0
      580   00:6D0E                      		;;ld		a,3
      581   00:6D0E                      		;;ld  	[#B000],a
      582   00:6D0E                      
-     583   00:6D0E  21 16 8B            		ld		hl,mwm_header
+     583   00:6D0E  21 16 8B            		ld		hl,mwk_header
      584   00:6D11  CD 74 D4            		call	load_mwkdata				;populates waves and tones_data RAM variables
      585   00:6D14  3E 03               		ld		a,3
      586   00:6D16  32 00 70            		ld		[#7000],a		
@@ -6108,13 +6108,13 @@ Errors: 0
     1970   00:7426                      		
     1971   00:7426                      		;LOGO palette (plane A)
     1972   00:7426  3E 10               		ld		a,16
-    1973   00:7428  21 6D AD            		ld		hl,pal_title_logo_file			;palette start
+    1973   00:7428  21 EA AC            		ld		hl,pal_title_logo_file			;palette start
     1974   00:742B  0E 01               		ld		c,1
     1975   00:742D  CD AC 6E            		call	carga_paleta_g9b	
     1976   00:7430                      		
     1977   00:7430                      		;background palette (plane B)
     1978   00:7430  3E 10               		ld		a,16
-    1979   00:7432  21 26 8D            		ld		hl,title_background_B_file+#10			;palette start
+    1979   00:7432  21 A3 8C            		ld		hl,title_background_B_file+#10			;palette start
     1980   00:7435  0E 03               		ld		c,3
     1981   00:7437  CD AC 6E            		call	carga_paleta_g9b	
     1982   00:743A                      
@@ -7013,7 +7013,7 @@ Errors: 0
     2841   00:789C                      		;palette change
     2842   00:789C                      		;palette 2 (the third!)
     2843   00:789C  3E 10               		ld		a,16
-    2844   00:789E  21 3D AD            		ld		hl,pal3_file			;palette start
+    2844   00:789E  21 BA AC            		ld		hl,pal3_file			;palette start
     2845   00:78A1  0E 02               		ld		c,2
     2846   00:78A3  CD AC 6E            		call	carga_paleta_g9b	
     2847   00:78A6                      
@@ -7724,7 +7724,7 @@ Errors: 0
     3528   00:7BBE                      	;ld		b,3*16	
     3529   00:7BBE                      	;call	g9k_writepalette2	
     3530   00:7BBE  3E 10               		ld		a,16
-    3531   00:7BC0  21 75 A5            		ld		hl,planeB_file+#10			;palette start
+    3531   00:7BC0  21 F2 A4            		ld		hl,planeB_file+#10			;palette start
     3532   00:7BC3  0E 03               		ld		c,3
     3533   00:7BC5  CD AC 6E            		call	carga_paleta_g9b
     3534   00:7BC8                      
@@ -7757,7 +7757,7 @@ Errors: 0
     3555   00:7BD5                      	;call	g9k_writepalette2
     3556   00:7BD5                      	
     3557   00:7BD5  3E 10               		ld		a,16
-    3558   00:7BD7  21 75 A5            		ld		hl,planeB_file+#10			;palette start
+    3558   00:7BD7  21 F2 A4            		ld		hl,planeB_file+#10			;palette start
     3559   00:7BDA  0E 03               		ld		c,3
     3560   00:7BDC  CD AC 6E            		call	carga_paleta_g9b	
     3561   00:7BDF                      	
@@ -9437,7 +9437,7 @@ Errors: 0
     5227   00:8459  21 51 C8            	ld		hl,random_index
     5228   00:845C  34                  	inc		[hl]
     5229   00:845D  7E                  	ld		a,[hl]
-    5230   00:845E  21 16 8C            	ld		hl,random_file	
+    5230   00:845E  21 93 8B            	ld		hl,random_file	
     5231   00:8461  06 00               	ld		b,0
     5232   00:8463  4F                  	ld		c,a
     5233   00:8464  09                  	add		hl,bc
@@ -11203,25 +11203,25 @@ Errors: 0
     6550   00:8B16                      	
     6551   00:8B16                      
     6552   00:8B16                      
-    6553   00:8B16                      mwm_header:
-    6554   00:8B16  (0100)              	incbin		"music_opl4/mwm15_header.dat"
-    6555   00:8C16                      
-    6556   00:8C16                      
-    6557   00:8C16                      random_file:
-    6558   00:8C16  (0100)              	incbin	"bin/randomnumbers.bin"
-    6559   00:8D16                      title_background_B_file:
-    6560   00:8D16  (184F)              	incbin		"bin/title_background.G9B"
-    6561   00:A565                      planeB_file:
-    6562   00:A565  (07A8)              	incbin		"bin/plane_B.G9B"
-    6563   00:AD0D                      pal2_file:
-    6564   00:AD0D  (0030)              	incbin		"bin/pal2.bin"
-    6565   00:AD3D                      pal3_file:
-    6566   00:AD3D  (0030)              	incbin		"bin/pal3.bin"
-    6567   00:AD6D                      pal_title_logo_file:
-    6568   00:AD6D  (0030)              	incbin		"bin/title_logo_pal.bin"
-    6569   00:AD9D                      logoV9990:
-    6570   00:AD9D  (0252)              	incbin		"bin/logov9990.G9B"
-    6571   00:AFEF  00 (4113)           	ds	#c000-$
+    6553   00:8B16                      mwk_header:
+    6554   00:8B16  (007D)              	incbin		"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
+    6555   00:8B93                      
+    6556   00:8B93                      
+    6557   00:8B93                      random_file:
+    6558   00:8B93  (0100)              	incbin	"bin/randomnumbers.bin"
+    6559   00:8C93                      title_background_B_file:
+    6560   00:8C93  (184F)              	incbin		"bin/title_background.G9B"
+    6561   00:A4E2                      planeB_file:
+    6562   00:A4E2  (07A8)              	incbin		"bin/plane_B.G9B"
+    6563   00:AC8A                      pal2_file:
+    6564   00:AC8A  (0030)              	incbin		"bin/pal2.bin"
+    6565   00:ACBA                      pal3_file:
+    6566   00:ACBA  (0030)              	incbin		"bin/pal3.bin"
+    6567   00:ACEA                      pal_title_logo_file:
+    6568   00:ACEA  (0030)              	incbin		"bin/title_logo_pal.bin"
+    6569   00:AD1A                      logoV9990:
+    6570   00:AD1A  (0252)              	incbin		"bin/logov9990.G9B"
+    6571   00:AF6C  00 (4244)           	ds	#c000-$
     6572   00:C000                      
     6573   00:C000                      
     6574   00:C000                      
@@ -11240,16 +11240,16 @@ Errors: 0
     6587   00:C000                      	org  #8000
     6588   00:8000                      	
     6589   00:8000                      MUSICA
-    6590   00:8000  (0568)              	INCBIN "music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
-    6591   00:8568                      	
-    6592   00:8568                      	;ds	#08c1
-    6593   00:8568                      ;title_song:
-    6594   00:8568                      ;	include	"./music/title_music.asm"
-    6595   00:8568                      
-    6596   00:8568                      ;main_song:
-    6597   00:8568                      ;	include	"./music/main_music.asm" ;"./music/demosong.asm"
-    6598   00:8568                      
-    6599   00:8568  00 (15000)          	ds	#c000-$
+    6590   00:8000  (114B)              	INCBIN "music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+    6591   00:914B                      	
+    6592   00:914B                      	;ds	#08c1
+    6593   00:914B                      ;title_song:
+    6594   00:914B                      ;	include	"./music/title_music.asm"
+    6595   00:914B                      
+    6596   00:914B                      ;main_song:
+    6597   00:914B                      ;	include	"./music/main_music.asm" ;"./music/demosong.asm"
+    6598   00:914B                      
+    6599   00:914B  00 (11957)          	ds	#c000-$
     6600   00:C000                      	
     6601   00:C000                      
     6602   00:C000                      
@@ -12987,8 +12987,8 @@ Errors: 0
     6620   00!0CF0                      ;page 5
     6621   00!0CF0                      	org  #8000
     6622   00:8000                      wave_dat:
-    6623   00:8000  (B078)              	incbin	"music_opl4/waves.dat"
-    6624   00!3078  00 (3976)           	ds	#14000-$
+    6623   00:8000  (29F8)              	incbin	"music_opl4/village_waves.dat";"music_opl4/waves.dat"
+    6624   00:A9F8  00 (38408)          	ds	#14000-$
     6625   00!4000                      
     6626   00!4000                      
     6627   00!4000                      
@@ -14380,14 +14380,14 @@ Errors: 0
 00:00008AE1   SEARCHSTREAM.NOT
 00:00008AE6   intruder_cheat_text
 00:00008AF4   look_for_other_bitvision_carts_inserted
-00:00008B16   mwm_header
-00:00008C16   random_file
-00:00008D16   title_background_B_file
-00:0000A565   planeB_file
-00:0000AD0D   pal2_file
-00:0000AD3D   pal3_file
-00:0000AD6D   pal_title_logo_file
-00:0000AD9D   logoV9990
+00:00008B16   mwk_header
+00:00008B93   random_file
+00:00008C93   title_background_B_file
+00:0000A4E2   planeB_file
+00:0000AC8A   pal2_file
+00:0000ACBA   pal3_file
+00:0000ACEA   pal_title_logo_file
+00:0000AD1A   logoV9990
 00:00008000   sprites_file
 00:00008000   MUSICA
 00:0000CCF0   opl4_replayer_inmegarompage_start
