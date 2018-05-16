@@ -80,40 +80,6 @@ clean_mem:
 	
 
 
-/*	
-sfx0:
-	db	4*8
-	incbin	"sfx/girlyblock_12.afx"		;;;;killing any enemy
-sfx1:
-	db	3*8
-	incbin	"sfx/metalgear_13.afx";     ;;;;jet burst  "/home/bitvision/GAMES/MSX/VORTEX_PLAYER/ayfxedit04/sfxcollection/zxmsxdemo/zanac_2.afx";"./music/menu3.afx"
-sfx2:
-	db	5*8
-	incbin	"sfx/druid_5.afx"		;;;;opening, ufo turning up
-sfx3:
-	db	0;6*8
-	incbin	"sfx/zanac_1.afx";"./music/menu5.afx"	;;;;jumping on platform
-	;;incbin	"sfx/aleste_5.afx"
-
-sfx4:
-	db	0;6*8
-	;;incbin	"sfx/clickmania_5.afx";UFO
-	;;incbin	"sfx/aleste_3.afx"
-	incbin	"sfx/firebird_14.afx"		;;;;;getting any item
-	
-sfx5:
-	db	0;6*8
-	incbin	"sfx/step00.afx"			;;;;opening step
-sfx6:
-	db	0;6*8
-	incbin	"sfx/step01.afx"			;;;;opening step
-sfx7:
-	db	0;6*8
-	;;incbin	"sfx/ufo.afx"
-	incbin	"sfx/nemesis_6.afx"			;;;; battery dischargue 
-sfx8:		
-	incbin	"sfx/metalgear_14.afx";		
-*/		
 		
 BEGIN:
 		di
@@ -613,6 +579,9 @@ restart_game:
 		;;;;call	replay_loadsong   
 		;;ld		a,3
 		;;ld  	[#B000],a
+
+		ld		hl,mwm_header
+		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
