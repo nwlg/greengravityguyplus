@@ -234,7 +234,6 @@ BEGIN:
 
 		ei
 
-				
 		
 		
 restart_game:
@@ -278,6 +277,8 @@ restart_game:
 
 		ld		a,6
 		ld		[#B000],a		
+		ld		hl,mwm_header
+		call	load_mwkdata		
 		LD HL,MUSICA
 		CALL _msx_opl4_playMusic
 		ld		a,3
@@ -6463,8 +6464,8 @@ sfx_SCC_STREAMS:
 	
 
 
-
-
+mwm_header:
+	incbin		"music_opl4/mwm15_header.dat"
 
 
 random_file:
@@ -6498,7 +6499,7 @@ sprites_file:
 	org  #A000
 	
 MUSICA
-	INCBIN "music_opl4/tunes/AAMB";life.output";"tunes/AAMB"  ;
+	INCBIN "music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
 	
 	;ds	#08c1
 ;title_song:
@@ -6511,11 +6512,11 @@ MUSICA
 	
 
 
-;page 7
-;	org  #A000
-;tiles_g9b:
-;	incbin	"bin/space_tiles.G9B"
-;	ds	#c000-$
+;page 7,8,9, 10,11,12
+	org  #A000
+wave_dat:
+	incbin	"music_opl4/waves.dat"
+	ds	#22000-$
 
 
 
