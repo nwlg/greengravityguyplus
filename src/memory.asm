@@ -129,3 +129,6 @@ mem_end:				#0
 cheat					#1	;db	0
 slotvar					#1	;db	0
 music_frame_counter		#1	;db	0
+
+;opl4 replayer from here!
+opl4_replayer_mem_start	#0

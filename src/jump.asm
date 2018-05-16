@@ -22,6 +22,52 @@ romheader:
 
 		
 IM1_AND_BIOS	equ			0
+
+
+; -----------------------
+; SEARCH_SLOTSET
+; Posiciona en pagina 2
+; Nuestro ROM.
+; -----------------------
+
+search_slotset:
+		call search_slot
+		jp ENASLT
+
+
+; -----------------------
+; SEARCH_SLOT
+; Busca slot de nuestro rom
+; -----------------------
+
+search_slot:
+
+	call RSLREG
+	rrca
+	rrca
+	and 3
+	ld c,a
+	ld b,0
+	ld hl,0FCC1h
+	add hl,bc
+	ld a,(hl)
+	and 080h
+	or c
+	ld c,a
+	inc hl
+	inc hl
+	inc hl
+	inc hl
+	ld a,(hl)
+	and 0Ch
+	or c
+	ld h,080h
+	ld (slotvar),a
+	ret
+	
+	
+
+
 		
 clean_mem:		
 		xor		a
@@ -34,9 +80,7 @@ clean_mem:
 	
 
 
-
-
-	
+/*	
 sfx0:
 	db	4*8
 	incbin	"sfx/girlyblock_12.afx"		;;;;killing any enemy
@@ -69,7 +113,7 @@ sfx7:
 	incbin	"sfx/nemesis_6.afx"			;;;; battery dischargue 
 sfx8:		
 	incbin	"sfx/metalgear_14.afx";		
-		
+*/		
 		
 BEGIN:
 		di
@@ -82,6 +126,8 @@ BEGIN:
 		ld		[#fd9f],a			;Sony HB-G900P BIOS is ...simply shit 
 
 ;clean memory
+		ld		a,1
+		ld		[#7000],a
 
 		call	clean_mem
 
@@ -92,8 +138,70 @@ BEGIN:
 
 		xor		a
 		ld		[CLIKSW],a
+		jp		carry_on
+		
+
+
+
+	include "music_opl4/tables/tabdiv12.asm"
+	include "music_opl4/tables/frqtab_441khz.asm"
+	include "music_opl4/tables/frqtab_amiga.asm"
+	include "music_opl4/tables/frqtab_turbo.asm"
+	include "music_opl4/tables/play_table_wav.asm"
+	include "music_opl4/tables/patches.asm"
+
+
+;b - port number
+;c - data
+write_opl4_port:
+			;port
+			ld      a,b
+			out     [#7e],a
+			ld      a,c
+			nop
+			nop
+			;data
+			out     [#7f],a
+			ret
+		   
+		   
+
+;b - port number
+; returns
+; a - value read
+read_opl4_port:
+			;port
+			ld     a,b
+			out    [#7e],a
+			nop
+			nop
+			nop
+			;data
+			in     a,[#7f]
+			ret
 		
 		
+;set the right page on the megarom before calling this guy
+load_16kb_chunk:
+			ld      hl,#8000
+			ld      de,#4000			;16kb
+			ld      b,#06                                                     ;read/write OPL4 wave register
+loop_data:
+			ld      c,[hl]
+		   
+			call    write_opl4_port
+			inc     hl
+			dec     de
+			ld      a,d
+			or      e
+			jr      nz,loop_data
+			ret		
+
+
+
+
+carry_on:
+
 		
 		;screen 0
 		ld		a,0
@@ -195,11 +303,9 @@ BEGIN:
 		G9kWriteReg G9K_PAT_GEN_TABLE,#02		;P1 sprite generator table at #8000
 
 		call	G9kSpritesEnable
-;0-5 pags de 8kb   fix:0,1,   2,3  4,5
-		ld		a,4
-		ld		[#9000],a
-		inc		a
-		ld		[#b000],a
+;;;;0-5 pags de 8kb   fix:0,1,   2,3  4,5 NOT ANYMORE
+		ld		a,2
+		ld		[#7000],a
 
 		ld		iyl,0
 		ld		de,#8000
@@ -207,10 +313,8 @@ BEGIN:
 		ld		ix,sprites_file
 		call	carga_grafico_g9b
 		
-		ld		a,2
-		ld		[#9000],a
-		inc		a
-		ld		[#b000],a
+		ld		a,1
+		ld		[#7000],a
 
 	ei	
 		
@@ -227,7 +331,14 @@ BEGIN:
 		;still di
 		
 		
-
+		ld		a,4
+		ld		[#7000],a		
+		ld		hl,#8000					;opl4 replayer 
+		ld		de,opl4_replayer_mem_start
+		ld		bc,opl4_replayer_inmegarompage_end-opl4_replayer_inmegarompage_start
+		ldir		
+		ld		a,1
+		ld		[#7000],a
 
 
 		call	start_v9990_ints_stop_vdp_ints
@@ -271,20 +382,79 @@ restart_game:
 		;;ld		a,3
 		;;ld  	[#B000],a
 
+
+
+		;load samples
+			;activate reading/writting
+			;setup OPL4 (parte FM)
+			;enable new2:wave registers						(Manual pag 42)
+			ld       a,5
+			out      [#c6],a                                ;#c4+2
+			ld       a,2
+			out      [#c7],a                                ;#c4+2+1
+
+			ld 		bc,#0210				;device ID 0, Wave table header 100b = 5 => from wave 384 to 511 starts at #200000 (Check manual pages 14,15)
+			call    write_opl4_port
+		   
+			ld      bc,#2001				;first channel, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			call    write_opl4_port
+
+			ld      bc,#38F0				;first channel, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			call    write_opl4_port
+						
+			ld      b,2
+			call    read_opl4_port
+			or      1                                        ;bit 0 to 1 => reading/writting wave memory
+		   
+;           ld      b,2                                      ;b keeps value
+			ld      c,a
+			call    write_opl4_port
+		   
+			;uploading values extracted from openMSX
+			;set up wave ram writting address		#200000
+			ld      bc,#0320
+			call    write_opl4_port
+			ld      bc,#0400
+			call    write_opl4_port
+			ld      bc,#0500
+			call    write_opl4_port                              
+		   
+			ld      a,5
+			ld      [#7000],a								;megarom block from #8000
+			call	load_16kb_chunk			
+			ld      a,6
+			ld      [#7000],a
+			call	load_16kb_chunk
+			ld      a,7
+			ld      [#7000],a
+			call	load_16kb_chunk
+		   
+		   
+
+			;restore regular operation (play music!)
+			ld      b,2
+			call    read_opl4_port
+			and     11111110b                                    ;bit 0 to 0 => reading/writting wave memory disabled
+;           ld                            b,2                    ;b keeps value
+			ld      c,a
+			call    write_opl4_port		;will ret from here
+		
+
+
+
+
 		CALL _msx_opl4_initDriver
 		call opl4_isr_start
 
 
-		ld		a,6
-		ld		[#B000],a		
 		ld		hl,mwm_header
-		call	load_mwkdata		
-		LD HL,MUSICA
-		CALL _msx_opl4_playMusic
+		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
-		ld  	[#B000],a
-
-
+		ld		[#7000],a		
+		LD HL,MUSICA
+		CALL _msx_opl4_playMusic			;start music
+		ld		a,1
+		ld  	[#7000],a
 
 		ei
 
@@ -443,12 +613,12 @@ restart_game:
 		;;;;call	replay_loadsong   
 		;;ld		a,3
 		;;ld  	[#B000],a
-		ld		a,6
-		ld		[#B000],a		
+		ld		a,3
+		ld		[#7000],a		
 		LD HL,MUSICA
 		CALL _msx_opl4_playMusic
-		ld		a,3
-		ld  	[#B000],a
+		ld		a,1
+		ld  	[#7000],a
 		
 		ei
 
@@ -567,11 +737,11 @@ isr:
 	push	ix
 
 
-		ld		a,6
-		ld		[#B000],a		
+		ld		a,3					;megarom page where MUSIC is stored
+		ld		[#7000],a		
 	call	opl4_int_han
-		ld		a,3
-		ld  	[#B000],a
+		ld		a,1
+		ld  	[#7000],a
 
 
 	in	a,(0x99)
@@ -650,6 +820,454 @@ isr:
 	
 	ei
 	ret
+
+
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; g9klib bits END
+
+
+v9990_no_detetected:
+		
+		ld		bc,26;32
+		ld		de,123+4
+		ld		hl,error_txt
+		call	#5c
+
+		jr			$
+
+
+v9990_detetected:
+		ld		bc,23;36
+		ld		de,120+9
+		ld		hl,switch_txt
+		jp	#5c
+
+
+
+error_txt:
+	db	"V9990 expansion not found!"		;26
+
+switch_txt:
+	db	"Switch to V9990 display"	;23
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;e - ;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
+setup_graphic_mode_and_blitter:
+
+	LD      A,G9K_MODE_P1
+    LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
+	LD      D,0										; no interlazed (P1 mode doesn't make sense)
+	;ld		e,000001111b                           ; Set pallete for layer b on second pallete
+													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
+	CALL    G9kSetScreenMode	
+	
+	
+	; Set default blitter settings
+	G9kWriteReg G9K_ARG,0
+	G9kWriteReg G9K_LOP, G9K_LOP_WCSC ;copy as it is
+	LD      HL,#00FF;#FFFF
+	JP	    G9kSetCmdWriteMask
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+
+;indices a la cabecera del fichero g9b
+g9b_object_bitdepth	equ 5 ;byte        ; 2,4,8 or 16 bit
+g9b_object_colortype	equ 6 ;byte	    ; 0=64 color palette mode,64=256 color fixed ,128=yjk and 192=yuv mode
+g9b_object_nrcolors	equ 7 ;byte        ; number of colors in palette mode
+g9b_object_width	equ 8 ;word	    ; width
+g9b_object_height       equ 10 ;word        ; height
+g9b_object_compression	equ 12 ;byte        ; 0 = no compression, other value = compression used
+g9b_object_datasize	equ 13 ;d24         ; 24 bit data size
+g9b_object_palete_pointer equ 16
+;ends
+
+g9b_compression_bitbust equ	1
+
+
+
+
+carga_grafico_g9b:
+;carga un fichero G9B en VRAM
+; ix: ubicacion del fichero en ROM
+; IYL:DE = Vram destination address
+;    A = Palette offset in bytes. Only valid with in palette modes
+	
+	
+	ld b,a
+    xor a
+	out [0x64],a
+	ld c,0x63
+	out [c],e
+	out [c],d
+	ld a,iyl
+	out [c],a
+
+	ld	c,b    ; c = palette pointer
+	ld	a,[ix+g9b_object_nrcolors]
+	or	a
+
+	push de
+	push ix
+	pop hl
+	ld e,g9b_object_palete_pointer
+	ld d,0
+	add hl,de
+	;HL contiene el puntero a la paleta
+	;si no hay paleta, HL apunta al inicio de los datos de imagen, ya que comparten posición si no hay paleta
+	;si hay paleta, HL al terminar, apuntará al inicio de los datos de imagen
+	call nz,carga_paleta_g9b
+	pop de
+
+	jp	 G9kBitBustLinear
+	;cargamos el grafico
+	
+	;ret
+
+
+
+
+
+
+set_border_color_to_pitch_black:
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	xor		a
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+	out	[c],a
+	out	[c],a
+	out	[c],a
+
+	ret
+
+
+
+
+
+
+carga_paleta_g9b:
+; A = Number of colors
+; HL = Pointer to palette
+;  C = Palette pointer  (0-3)  ... >3 => ret (you may do this just with 16 colors palettes)
+
+	push af
+	ld a,c
+	cp 4
+	jr.	nc,.exit
+.paletavram:
+	pop af	
+	rrc c
+	rrc c ;c*64 (16 colores*4 bytes)
+	ld	b,a
+	add	a,a
+	add	a,b	; number of colors * 3 = size
+	ld	b,a    ;bytes a escribir
+
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	ld	a,c
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+	otir
+	ret
+
+.exit:
+	pop	af
+	ld		de,#30			;WARNING, if you skip palette ... it should be for 16 colors always
+	add		hl,de
+	ret
+
+
+
+
+;hl - pointer to palette RGB . 
+;c - color start (0-255) ... first palette from #00 to #3F , next #40 to #7F and so...
+;b - number of bytes (regardless that 0)
+load_palette_from_color:
+
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	ld	a,c
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+.loop:
+	outi
+	outi
+	outi
+	;extra 0			;NOT NEEDED!!
+	;xor	a
+	;out	[c],a
+
+	ld	a,b
+	or	a
+	jr	nz,.loop
+
+	ret
+
+
+
+
+
+
+G9kBitBustLinear:
+	;	LD	HL,CopyRamToVram
+
+G9kBitBust:
+	;	LD	[.copyFunction+1],HL
+
+		ld a,[hl]
+		ld [blocks],a
+		inc hl
+		ld [puntero_g9b],hl
+.loop:
+		ld hl,[puntero_g9b]
+		ld a,[hl]
+		ld [block_size],a
+		inc hl
+		ld a,[hl]
+		ld [block_size+1],a
+		inc hl
+
+		call depack_raw
+		; de = address of first byte after decompressed data
+		ld [puntero_g9b],hl ;comienzo del siguiente bloque, para el siguiente ciclo
+
+
+		ld	a,[blocks]
+		dec	a
+		ld	[blocks],a
+		jp	nz,.loop
+		ret
+
+
+
+
+
+; FUNCTION:	depack_raw
+;	Depack data that was packed with Bitbuster.
+;	Decompresses the RAW data, i.e. the data that is storead after the block
+;	count and block size!
+;
+; ENTRY:
+;	HL - Address of packed data
+;	DE - Address to depack to
+;
+; EXIT:
+;	HL - Address of first byte after compressed data
+;	DE - Address of first byte after decompressed data
+;
+; MODIFIES:
+;	#AF, BC, BC', DE, DE', HL, HL'#
+;
+depack_raw:
+                ld	a,128
+
+depack_loop:    GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+l1:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+l2:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+;		ldi				; copy byte from compressed data to destination [literal byte]
+
+		jp	depack_loop
+
+
+;handle compressed data
+output_compressed:
+; calculate length value
+		ld	bc,1
+get_gamma_value:
+	  	GET_BIT_FROM_BITSTREAM   	; get more bits
+	  	jr 	nc,get_gamma_value_end
+l3:
+	  	GET_BIT_FROM_BITSTREAM   	; get next bit of value from bitstream
+	  	rl	c
+	  	rl	b
+	  	jp 	nc,get_gamma_value  	; repeat unless overflow occurred [=end of block marker]
+	  	ret
+
+get_gamma_value_end:
+	  	inc 	bc  			; length was stored as length-2 so correct this
+
+		ld	[source_length],bc
+
+		ld	c,[hl]			; get lowest 7 bits of offset, plus offset extension bit
+		inc	hl			; to next byte in compressed data
+
+		ld	b,0
+		bit	7,c
+		jr	z,output_match1		; no need to get extra bits if carry not set
+
+		GET_BIT_FROM_BITSTREAM		; get offset bit 10
+		rl	b
+l4:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 9
+		rl	b
+l5:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 8
+		rl	b
+l6:
+		GET_BIT_FROM_BITSTREAM		; get offset bit 7
+
+		jp	c,output_match2		; since extension mark already makes bit 7 set
+		res	7,c			; only clear it if the bit should be cleared
+output_match1:  scf
+output_match2:	push	hl			; address compressed data on stack
+
+		ex af',af
+		ld 	a,iyl
+		ld 	iyh,a
+		ex af',af
+		ld	h,d
+		ld	l,e			; destination address in HL...
+		sbc	hl,bc			; calculate source address
+		jr nc,.no_dec_iyh
+.sidec:
+		dec iyh
+.no_dec_iyh:		
+		ld	bc,[source_length]
+		;
+		ex af,af'
+.otro:
+
+.otrobyte:
+
+
+	        ld a,3
+	        out [0x64],a
+	        ld a,l
+	        out [0x63],a
+	        ld a,h
+	        out [0x63],a
+	        ld a,iyh
+	        out [0x63],a
+
+
+		in a,[0x60]
+		dec bc
+		inc l
+                jr nz,.no_mas_inc_iyhhl
+                inc h
+                jr nz,.no_mas_inc_iyhhl
+                inc iyh
+.no_mas_inc_iyhhl:
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		out [0x60],a
+		ld a,b
+		or c
+		jr nz,.otrobyte
+
+		ex af,af'
+		;
+		;ldir				; transfer data
+
+		pop	hl			; address compressed data back from stack
+
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde2
+		inc d
+		jr nz,.no_mas_inc_iylde2
+		inc iyl
+.no_mas_inc_iylde2:		
+		dec bc
+	;ldi
+l8:
+		GET_BIT_FROM_BITSTREAM		; get compression type bit
+		jp	c,output_compressed	; if set, we got lz77 compression
+		ex af,af'
+		ld a,[hl]
+		out [0x60],a
+		ex af,af'
+		inc hl
+		inc e
+		jr nz,.no_mas_inc_iylde
+		inc d
+		jr nz,.no_mas_inc_iylde
+		inc iyl
+.no_mas_inc_iylde:		
+		dec bc
+	;ldi
+		jp	depack_loop
+
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+
+
 
 
 
@@ -2104,10 +2722,8 @@ game_ending_scene:
 
 
 		di
-		ld		a,4
-		ld		[#9000],a
-		inc		a
-		ld		[#b000],a
+		ld		a,2
+		ld		[#7000],a
 
 		;palette change
 		;palette 2 (the third!)
@@ -2116,10 +2732,8 @@ game_ending_scene:
 		ld		c,2
 		call	carga_paleta_g9b	
 		
-		ld		a,2
-		ld		[#9000],a
-		inc		a
-		ld		[#b000],a		
+		ld		a,1
+		ld		[#7000],a
 		ei
 		
 		
@@ -4977,48 +5591,6 @@ setup_nametable_Bplane:
 
 
 
-; -----------------------
-; SEARCH_SLOTSET
-; Posiciona en pagina 2
-; Nuestro ROM.
-; -----------------------
-
-search_slotset:
-		call search_slot
-		jp ENASLT
-
-
-; -----------------------
-; SEARCH_SLOT
-; Busca slot de nuestro rom
-; -----------------------
-
-search_slot:
-
-	call RSLREG
-	rrca
-	rrca
-	and 3
-	ld c,a
-	ld b,0
-	ld hl,0FCC1h
-	add hl,bc
-	ld a,(hl)
-	and 080h
-	or c
-	ld c,a
-	inc hl
-	inc hl
-	inc hl
-	inc hl
-	ld a,(hl)
-	and 0Ch
-	or c
-	ld h,080h
-	ld (slotvar),a
-	ret
-	
-	
 	
 	
 	
@@ -5283,444 +5855,7 @@ G9K_MODE_TABLE
 
 
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; g9klib bits END
 
-
-v9990_no_detetected:
-		
-		ld		bc,26;32
-		ld		de,123+4
-		ld		hl,error_txt
-		call	#5c
-
-		jr			$
-
-
-v9990_detetected:
-		ld		bc,23;36
-		ld		de,120+9
-		ld		hl,switch_txt
-		jp	#5c
-
-
-
-error_txt:
-	db	"V9990 expansion not found!"		;26
-
-switch_txt:
-	db	"Switch to V9990 display"	;23
-
-
-
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;e - ;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
-setup_graphic_mode_and_blitter:
-
-	LD      A,G9K_MODE_P1
-    LD      BC,G9K_SCR0_4BIT*256 + G9K_SCR0_XIM256
-	LD      D,0										; no interlazed (P1 mode doesn't make sense)
-	;ld		e,000001111b                           ; Set pallete for layer b on second pallete
-													;bits 3-2 select B plane palette (out of 4), bits 1-0 selects A plane palette (out of 4)
-	CALL    G9kSetScreenMode	
-	
-	
-	; Set default blitter settings
-	G9kWriteReg G9K_ARG,0
-	G9kWriteReg G9K_LOP, G9K_LOP_WCSC ;copy as it is
-	LD      HL,#00FF;#FFFF
-	JP	    G9kSetCmdWriteMask
-	
-	
-	
-	
-	
-	
-	
-	
-	
-
-
-;indices a la cabecera del fichero g9b
-g9b_object_bitdepth	equ 5 ;byte        ; 2,4,8 or 16 bit
-g9b_object_colortype	equ 6 ;byte	    ; 0=64 color palette mode,64=256 color fixed ,128=yjk and 192=yuv mode
-g9b_object_nrcolors	equ 7 ;byte        ; number of colors in palette mode
-g9b_object_width	equ 8 ;word	    ; width
-g9b_object_height       equ 10 ;word        ; height
-g9b_object_compression	equ 12 ;byte        ; 0 = no compression, other value = compression used
-g9b_object_datasize	equ 13 ;d24         ; 24 bit data size
-g9b_object_palete_pointer equ 16
-;ends
-
-g9b_compression_bitbust equ	1
-
-
-
-
-carga_grafico_g9b:
-;carga un fichero G9B en VRAM
-; ix: ubicacion del fichero en ROM
-; IYL:DE = Vram destination address
-;    A = Palette offset in bytes. Only valid with in palette modes
-	
-	
-	ld b,a
-    xor a
-	out [0x64],a
-	ld c,0x63
-	out [c],e
-	out [c],d
-	ld a,iyl
-	out [c],a
-
-	ld	c,b    ; c = palette pointer
-	ld	a,[ix+g9b_object_nrcolors]
-	or	a
-
-	push de
-	push ix
-	pop hl
-	ld e,g9b_object_palete_pointer
-	ld d,0
-	add hl,de
-	;HL contiene el puntero a la paleta
-	;si no hay paleta, HL apunta al inicio de los datos de imagen, ya que comparten posición si no hay paleta
-	;si hay paleta, HL al terminar, apuntará al inicio de los datos de imagen
-	call nz,carga_paleta_g9b
-	pop de
-
-	jp	 G9kBitBustLinear
-	;cargamos el grafico
-	
-	;ret
-
-
-
-
-
-
-set_border_color_to_pitch_black:
-
-	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
-	xor		a
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
-	out	[c],a
-	out	[c],a
-	out	[c],a
-
-	ret
-
-
-
-
-
-
-carga_paleta_g9b:
-; A = Number of colors
-; HL = Pointer to palette
-;  C = Palette pointer  (0-3)  ... >3 => ret (you may do this just with 16 colors palettes)
-
-	push af
-	ld a,c
-	cp 4
-	jr.	nc,.exit
-.paletavram:
-	pop af	
-	rrc c
-	rrc c ;c*64 (16 colores*4 bytes)
-	ld	b,a
-	add	a,a
-	add	a,b	; number of colors * 3 = size
-	ld	b,a    ;bytes a escribir
-
-
-	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
-	ld	a,c
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
-	otir
-	ret
-
-.exit:
-	pop	af
-	ld		de,#30			;WARNING, if you skip palette ... it should be for 16 colors always
-	add		hl,de
-	ret
-
-
-
-
-;hl - pointer to palette RGB . 
-;c - color start (0-255) ... first palette from #00 to #3F , next #40 to #7F and so...
-;b - number of bytes (regardless that 0)
-load_palette_from_color:
-
-	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
-	ld	a,c
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
-.loop:
-	outi
-	outi
-	outi
-	;extra 0			;NOT NEEDED!!
-	;xor	a
-	;out	[c],a
-
-	ld	a,b
-	or	a
-	jr	nz,.loop
-
-	ret
-
-
-
-
-
-
-G9kBitBustLinear:
-	;	LD	HL,CopyRamToVram
-
-G9kBitBust:
-	;	LD	[.copyFunction+1],HL
-
-		ld a,[hl]
-		ld [blocks],a
-		inc hl
-		ld [puntero_g9b],hl
-.loop:
-		ld hl,[puntero_g9b]
-		ld a,[hl]
-		ld [block_size],a
-		inc hl
-		ld a,[hl]
-		ld [block_size+1],a
-		inc hl
-
-		call depack_raw
-		; de = address of first byte after decompressed data
-		ld [puntero_g9b],hl ;comienzo del siguiente bloque, para el siguiente ciclo
-
-
-		ld	a,[blocks]
-		dec	a
-		ld	[blocks],a
-		jp	nz,.loop
-		ret
-
-
-
-
-
-; FUNCTION:	depack_raw
-;	Depack data that was packed with Bitbuster.
-;	Decompresses the RAW data, i.e. the data that is storead after the block
-;	count and block size!
-;
-; ENTRY:
-;	HL - Address of packed data
-;	DE - Address to depack to
-;
-; EXIT:
-;	HL - Address of first byte after compressed data
-;	DE - Address of first byte after decompressed data
-;
-; MODIFIES:
-;	#AF, BC, BC', DE, DE', HL, HL'#
-;
-depack_raw:
-                ld	a,128
-
-depack_loop:    GET_BIT_FROM_BITSTREAM		; get compression type bit
-		jp	c,output_compressed	; if set, we got lz77 compression
-		ex af,af'
-		ld a,[hl]
-		out [0x60],a
-		ex af,af'
-		inc hl
-		inc e
-		jr nz,.no_mas_inc_iylde
-		inc d
-		jr nz,.no_mas_inc_iylde
-		inc iyl
-.no_mas_inc_iylde:		
-		dec bc
-;		ldi				; copy byte from compressed data to destination [literal byte]
-l1:
-		GET_BIT_FROM_BITSTREAM		; get compression type bit
-		jp	c,output_compressed	; if set, we got lz77 compression
-		ex af,af'
-		ld a,[hl]
-		out [0x60],a
-		ex af,af'
-		inc hl
-		inc e
-		jr nz,.no_mas_inc_iylde
-		inc d
-		jr nz,.no_mas_inc_iylde
-		inc iyl
-.no_mas_inc_iylde:		
-		dec bc
-;		ldi				; copy byte from compressed data to destination [literal byte]
-l2:
-		GET_BIT_FROM_BITSTREAM		; get compression type bit
-		jp	c,output_compressed	; if set, we got lz77 compression
-		ex af,af'
-		ld a,[hl]
-		out [0x60],a
-		ex af,af'
-		inc hl
-		inc e
-		jr nz,.no_mas_inc_iylde
-		inc d
-		jr nz,.no_mas_inc_iylde
-		inc iyl
-.no_mas_inc_iylde:		
-		dec bc
-;		ldi				; copy byte from compressed data to destination [literal byte]
-
-		jp	depack_loop
-
-
-;handle compressed data
-output_compressed:
-; calculate length value
-		ld	bc,1
-get_gamma_value:
-	  	GET_BIT_FROM_BITSTREAM   	; get more bits
-	  	jr 	nc,get_gamma_value_end
-l3:
-	  	GET_BIT_FROM_BITSTREAM   	; get next bit of value from bitstream
-	  	rl	c
-	  	rl	b
-	  	jp 	nc,get_gamma_value  	; repeat unless overflow occurred [=end of block marker]
-	  	ret
-
-get_gamma_value_end:
-	  	inc 	bc  			; length was stored as length-2 so correct this
-
-		ld	[source_length],bc
-
-		ld	c,[hl]			; get lowest 7 bits of offset, plus offset extension bit
-		inc	hl			; to next byte in compressed data
-
-		ld	b,0
-		bit	7,c
-		jr	z,output_match1		; no need to get extra bits if carry not set
-
-		GET_BIT_FROM_BITSTREAM		; get offset bit 10
-		rl	b
-l4:
-		GET_BIT_FROM_BITSTREAM		; get offset bit 9
-		rl	b
-l5:
-		GET_BIT_FROM_BITSTREAM		; get offset bit 8
-		rl	b
-l6:
-		GET_BIT_FROM_BITSTREAM		; get offset bit 7
-
-		jp	c,output_match2		; since extension mark already makes bit 7 set
-		res	7,c			; only clear it if the bit should be cleared
-output_match1:  scf
-output_match2:	push	hl			; address compressed data on stack
-
-		ex af',af
-		ld 	a,iyl
-		ld 	iyh,a
-		ex af',af
-		ld	h,d
-		ld	l,e			; destination address in HL...
-		sbc	hl,bc			; calculate source address
-		jr nc,.no_dec_iyh
-.sidec:
-		dec iyh
-.no_dec_iyh:		
-		ld	bc,[source_length]
-		;
-		ex af,af'
-.otro:
-
-.otrobyte:
-
-
-	        ld a,3
-	        out [0x64],a
-	        ld a,l
-	        out [0x63],a
-	        ld a,h
-	        out [0x63],a
-	        ld a,iyh
-	        out [0x63],a
-
-
-		in a,[0x60]
-		dec bc
-		inc l
-                jr nz,.no_mas_inc_iyhhl
-                inc h
-                jr nz,.no_mas_inc_iyhhl
-                inc iyh
-.no_mas_inc_iyhhl:
-		inc e
-		jr nz,.no_mas_inc_iylde
-		inc d
-		jr nz,.no_mas_inc_iylde
-		inc iyl
-.no_mas_inc_iylde:		
-		out [0x60],a
-		ld a,b
-		or c
-		jr nz,.otrobyte
-
-		ex af,af'
-		;
-		;ldir				; transfer data
-
-		pop	hl			; address compressed data back from stack
-
-		GET_BIT_FROM_BITSTREAM		; get compression type bit
-		jp	c,output_compressed	; if set, we got lz77 compression
-		ex af,af'
-		ld a,[hl]
-		out [0x60],a
-		ex af,af'
-		inc hl
-		inc e
-		jr nz,.no_mas_inc_iylde2
-		inc d
-		jr nz,.no_mas_inc_iylde2
-		inc iyl
-.no_mas_inc_iylde2:		
-		dec bc
-	;ldi
-l8:
-		GET_BIT_FROM_BITSTREAM		; get compression type bit
-		jp	c,output_compressed	; if set, we got lz77 compression
-		ex af,af'
-		ld a,[hl]
-		out [0x60],a
-		ex af,af'
-		inc hl
-		inc e
-		jr nz,.no_mas_inc_iylde
-		inc d
-		jr nz,.no_mas_inc_iylde
-		inc iyl
-.no_mas_inc_iylde:		
-		dec bc
-	;ldi
-		jp	depack_loop
-
-
-
-
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;controllers
 
 
@@ -6415,24 +6550,6 @@ flash_battery_delete:
 
 
 
-
-	include "music_opl4/MBMACROS.asm"		
-	include "music_opl4/defines.asm"
-
-	
-	include "music_opl4/tables/tabdiv12.asm"
-	include "music_opl4/tables/frqtab_441khz.asm"
-	include "music_opl4/tables/frqtab_amiga.asm"
-	include "music_opl4/tables/frqtab_turbo.asm"
-	include "music_opl4/tables/play_table_wav.asm"
-	include "music_opl4/tables/patches.asm"
-
-;opl4_isr_start:
-;opl4_isr_end:
-	include	"music_opl4/opl4code.asm"
-
-
-
 ;	include	"./music/ttreplay.asm"
 ;	include	"./music/ttreplayDAT.asm"
 ;	include	"./music/ttsfxplay.asm"
@@ -6486,7 +6603,8 @@ logoV9990:
 
 
 
-;page 4,5
+;;;;page 4,5
+;page 2
 	org	#8000
 
 sprites_file:
@@ -6495,8 +6613,9 @@ sprites_file:
 	ds	#c000-$
 
 
-;page 6
-	org  #A000
+;;;;page 6
+;page 3
+	org  #8000
 	
 MUSICA
 	INCBIN "music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
@@ -6512,11 +6631,28 @@ MUSICA
 	
 
 
-;page 7,8,9, 10,11,12
-	org  #A000
+;page4
+	org	opl4_replayer_mem_start ;#c000
+opl4_replayer_inmegarompage_start:
+	include "music_opl4/MBMACROS.asm"		
+	include "music_opl4/defines.asm"
+
+	
+
+;opl4_isr_start:
+;opl4_isr_end:
+	include	"music_opl4/opl4code.asm"
+
+opl4_replayer_inmegarompage_end:
+	ds	#10000+(opl4_replayer_mem_start-#c000) - $
+
+
+;;;;page 7,8,9, 10,11,12
+;page 5
+	org  #8000
 wave_dat:
 	incbin	"music_opl4/waves.dat"
-	ds	#22000-$
+	ds	#14000-$
 
 
 
