@@ -65,6 +65,8 @@ rocket_on								#1	;db	0			;0 false, 1 true
 rocket_countdown						#2	;dw	0			;ticks to finish rocket item
 
 
+sample_channel_out						#1	;dw	0			;0->opl4 channel 21, 1->opl4 channel 22
+
 flash_battery							#1	;db	0			;0 false, 1 true   (owns or not that battery)
 kill_all_enemies_at_this_frame:			#1	;db	0		;0 false, 1 true   
 bomb_flash_countdown					#2	;dw	0		;+0 active true/false +1 counter

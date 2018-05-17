@@ -165,6 +165,39 @@ loop_data:
 
 
 
+;d - sample number		   
+speak:
+			ld		a,[sample_channel_out]
+			or		a
+			jr		z,.channel_21
+			;.channel_22:
+			xor		a
+			ld		[sample_channel_out],a
+			ld     bc,#6900                                             
+			call   write_opl4_port                                               ;silence please
+			ld     bc,#5100                                             
+			call   write_opl4_port                                      		 ; this could be done just once!!! it's to don't attenuate the volumen. Replayer set this in the begining
+			ld    b,#09                                                              
+			ld	  c,d															;sample number
+			call   write_opl4_port                              
+			ld      bc,#6980                                                              ;play that                                            
+			jp     write_opl4_port                                              
+
+
+.channel_21:
+			inc		a
+			ld		[sample_channel_out],a
+
+			ld     bc,#6800                                             
+			call   write_opl4_port                                               ;silence please
+			ld     bc,#5000                                             
+			call   write_opl4_port                                               ; this could be done just once!!! it's to don't attenuate the volumen. Replayer set this in the begining
+			ld    b,#08                                                              
+			ld	  c,d															;sample number
+			call   write_opl4_port                              
+			ld      bc,#6880                                                              ;play that                                            
+			jp     write_opl4_port                                              
+
 
 carry_on:
 
@@ -362,10 +395,15 @@ restart_game:
 			ld 		bc,#0210				;device ID 0, Wave table header 100b = 5 => from wave 384 to 511 starts at #200000 (Check manual pages 14,15)
 			call    write_opl4_port
 		   
-			ld      bc,#2001				;first channel, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			;activate channels for samples (sfxs). It will be 2 channels, All channels: 0-23 , selected channels 21,22  
+			ld      bc,#2001				;channel 21, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			call    write_opl4_port
+			ld      bc,#2101				;channel 22, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
 			call    write_opl4_port
 
-			ld      bc,#38F0				;first channel, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			ld      bc,#38F0				;channel 21, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			call    write_opl4_port
+			ld      bc,#39F0				;channel 22, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
 			call    write_opl4_port
 						
 			ld      b,2
@@ -388,16 +426,75 @@ restart_game:
 			ld      a,5
 			ld      [#7000],a								;megarom block from #8000
 			call	load_16kb_chunk			
+			;ld      a,6
+			;ld      [#7000],a
+			;call	load_16kb_chunk
+			 ;ld      a,7
+			;ld      [#7000],a
+			;call	load_16kb_chunk
+		   
+		    ;now samples for SFXs
+		    ;headers:
+		    
+;set up wave ram writting address		#200078
+			ld      bc,#0320
+			call    write_opl4_port
+			ld      bc,#0400
+			call    write_opl4_port
+			ld      bc,#0578
+			call    write_opl4_port             
+					    
 			ld      a,6
-			ld      [#7000],a
-			call	load_16kb_chunk
+			ld      [#7000],a								;megarom block from #8000
+
+			ld      hl,#8000;headers_begin
+			ld      de,headers_end - headers_begin
+			ld      b,#06                                   ;read/write OPL4 wave register
+.loop_header:
+			ld      c,[hl]
+		   
+			call    write_opl4_port
+			inc     hl
+			dec     de
+			ld      a,d
+			or      e
+			jr      nz,.loop_header		    
+		   
+		   ;;headers written 
+;set up wave ram writting address
+			;from #202A00 
+			ld      bc,#0320
+			call    write_opl4_port
+			ld      bc,#042A
+			call    write_opl4_port
+			ld      bc,#0500
+			call    write_opl4_port                              
+
 			ld      a,7
 			ld      [#7000],a
+			call	load_16kb_chunk			
+			ld      a,8
+			ld      [#7000],a
 			call	load_16kb_chunk
+			ld      a,9
+			ld      [#7000],a
+			call	load_16kb_chunk
+			ld      a,10
+			ld      [#7000],a
+			call	load_16kb_chunk			
+			ld      a,11
+			ld      [#7000],a
+			call	load_16kb_chunk
+			ld      a,12
+			ld      [#7000],a
+			call	load_16kb_chunk
+			ld      a,13
+			ld      [#7000],a
+			call	load_16kb_chunk		   
+			;;sample data set
 		   
 		   
-
-			;restore regular operation (play music!)
+		   	;restore regular operation (play music!)
 			ld      b,2
 			call    read_opl4_port
 			and     11111110b                                    ;bit 0 to 0 => reading/writting wave memory disabled
@@ -418,7 +515,7 @@ restart_game:
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
-		CALL _msx_opl4_playMusic			;start music
+		;;CALL _msx_opl4_playMusic			;start music
 		ld		a,1
 		ld  	[#7000],a
 
@@ -3155,6 +3252,8 @@ check_on_controller_p1:
 		ld		[bomb_flash_countdown],hl
 		;;ld		bc,$0701				;
 		;;call	ttsfx_psg_start
+		ld		d,#8B
+		call	speak
 		ret
 
 
@@ -3181,9 +3280,13 @@ check_on_controller_p1:
 		;jr.		nz,.cont_after_key_cursor_up
 		
 		
-		ld		bc,$0101				;2  ... 3 empty? 4jump
+		;;ld		bc,$0101				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
 		;;call	ttsfx_psg_start
+		ld		d,#8C
+		call	speak
+
+		
 		
 		ld		a,[SDV]
 		ld		[ix+PLAYER_STR.velocity],a
@@ -3673,17 +3776,21 @@ update_all_elements_on_list:
 		ld		[update_score_request],a	
 		ld		bc,#0503							;score ... 5 points
         call	add_score		
-		ld		bc,$0001;#0701;				;2  ... 3 empty? 4jump
+		;;ld		bc,$0001;#0701;				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
 		;;call	ttsfx_psg_start        
+		ld		d,#8D
+		call	speak
 		jr.		.process_platform_regular
 
 .die_player:
 		ld	a,DEAD_BECAUSE_OF_ENEMY
 		ld	[its_player_dead],a
 		
-		ld		bc,$0001			;
+		;;ld		bc,$0001			;
 		;;;;;;call	ttsfx_scc_start		
+		ld		d,#8E
+		call	speak		
 		
 		jr.	.process_platform_regular
 	
@@ -3877,7 +3984,9 @@ update_all_elements_on_list:
 		jr		z,.no_item_hit
 		;;item taken sfx
 		;;ld		bc,$0401				
-		;;call	ttsfx_psg_start				
+		;;call	ttsfx_psg_start	
+		ld		d,#8F
+		call	speak
 		;;hide item
 		ld		[ix+PLATFORM_STR.there_is_item],0
 		;;caset item type
@@ -4690,6 +4799,7 @@ init_reset_game:
 		ld		[flash_battery_already_generated],a
 		ld		[rocket_already_generated],a
 		ld		[inmune_already_generated],a
+		ld		[sample_channel_out],a
 
 		ld		[flash_battery_to_allow_generation_coundown],a
 		ld		[rocket_to_allow_generation_coundown],a
@@ -6621,7 +6731,163 @@ opl4_replayer_inmegarompage_end:
 	org  #8000
 wave_dat:
 	incbin	"music_opl4/village_waves.dat";"music_opl4/waves.dat"
-	ds	#14000-$
+	;ds	#14000-$
+	ds	#c000-$
+
+
+
+
+
+		   macro sample_header aaa,bbb 
+			;header aaa
+			db     aaa	>> 16, (aaa >> 8) and #ff, aaa and #ff
+			db     (bbb) >> 8
+			db     (bbb) and #ff
+			db     ((bbb) xor #FFFF) >> 8
+			db     ((bbb) xor #FFFF) and #ff
+			db     #00,#f0,#00,#0f,#00 
+		   endm
+		   
+		     
+		   
+			;page 6
+			org                         #00
+headers_begin:               
+			;up to 384 headers, 12bytes per header = 4608 bytes
+			;so #200000 + #1200 = #201200 ... where data should start ...but moonblaster-wave allows just 64 samples so data may start at #200300
+		   
+			;header sample 0
+sample_0_size	equ	sample_0_end - sample_0
+			;db     #20,#12,#00                                                                                   ;8bits & start address at wave memory
+			db	  #20,#2A,#00
+			db    (sample_0_size) >> 8
+			db    (sample_0_size) and #ff
+			db    ((sample_0_size) xor #FFFF) >> 8
+			db    ((sample_0_size) xor #FFFF) and #ff
+			db    #00,#f0,#00,#00,#00;#00,#f0,#00,#0f,#00
+		   
+
+			;header sample 1
+			sample_header	sample_1,(sample_1_end-sample_1)
+
+			;header sample 2
+			sample_header	sample_2,(sample_2_end-sample_2)
+
+			;header sample 3
+			sample_header	sample_3,(sample_3_end-sample_3)
+			
+			;header sample 4
+			sample_header	sample_4,(sample_4_end-sample_4)
+
+			;header sample 5
+			sample_header	sample_5,(sample_5_end-sample_5)
+
+			;header sample 6
+			sample_header	sample_6,(sample_6_end-sample_6)
+
+			;header sample 7
+			sample_header	sample_7,(sample_7_end-sample_7)
+
+			;header sample 8
+			sample_header	sample_8,(sample_8_end-sample_8)
+
+			;header sample 9
+			sample_header	sample_9,(sample_9_end-sample_9)
+
+			;header sample 10
+			sample_header	sample_10,(sample_10_end-sample_10)
+
+			;header sample 11
+			sample_header	sample_11,(sample_11_end-sample_11)
+			
+			;header sample 12
+			sample_header	sample_12,(sample_12_end-sample_12)
+
+			;header sample 13
+			sample_header	sample_13,(sample_13_end-sample_13)
+
+			;header sample 14
+			sample_header	sample_14,(sample_14_end-sample_14)
+
+headers_end:  
+			ds     16*1024 - $
+		   
+		   
+		   
+		   
+		   
+		   
+			;page 7 & more               
+			org    #202A00;#201200
+sample_0:          
+			incbin    "samples/bitvision_female_british.raw"
+sample_0_end:
+		   
+sample_1:          
+			incbin    "samples/victory.raw"
+sample_1_end:
+		   
+sample_2:          
+			incbin    "samples/defeated.raw"
+sample_2_end:
+
+sample_3:
+			incbin    "samples/female_comeon.raw"
+sample_3_end:		
+
+sample_4:
+			incbin    "samples/female_death_grunt.raw"
+sample_4_end:		
+			
+sample_5:
+			incbin    "samples/female_hit_grunt.raw"
+sample_5_end:
+
+sample_6:
+			incbin    "samples/female_hit_grunt2.raw"
+sample_6_end:
+
+sample_7:
+			incbin    "samples/male_hey.raw"  
+sample_7_end:
+
+sample_8:
+			incbin    "samples/male_death_grunt.raw"
+sample_8_end:
+
+sample_9:
+			incbin    "samples/male_hit_grunt.raw"  
+sample_9_end:
+
+sample_10:
+			incbin    "samples/male_hit_grunt2.raw"  
+sample_10_end:
+			
+sample_11:
+			incbin    "samples/knock_1.raw"  
+sample_11_end:
+
+sample_12:
+			incbin    "samples/knock_2.raw"  
+sample_12_end:
+
+sample_13:
+			incbin    "samples/sword_clash1.raw"  
+sample_13_end:
+
+sample_14:
+			incbin    "samples/sword_clash2.raw"  
+sample_14_end:
+
+		  		  
+			;ds     #201200 + (16384*8) - $			
+			ds     #202A00 + (16384*8) - $			
+			
+
+
+
+
+
 
 
 
