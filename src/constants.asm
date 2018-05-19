@@ -69,6 +69,20 @@ BEHAVIOUR_ENEMY_DELAY_MAX					equ		20		;number of frames stopped
 DELAY				equ		2
 
 
+;SFXs
+
+STEP1				equ		#89
+STEP2				equ		#8a
+BOUNCE				equ		#8b
+FALLING				equ		#8c
+ITEM_TAKEN			equ		#8d
+KILL_ENEMY			equ		#8e
+UFO_COMING_UP		equ		#8f
+BEEN_KILLED			equ		#90
+JET_IGNITION		equ		#91
+ROCKET_FLYING		equ		#92
+KILL_THEM_ALL		equ		#93
+
 
 
 

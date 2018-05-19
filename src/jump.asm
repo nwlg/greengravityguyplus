@@ -149,6 +149,7 @@ read_opl4_port:
 		
 ;set the right page on the megarom before calling this guy
 load_16kb_chunk:
+			push	af
 			ld      hl,#8000
 			ld      de,#4000			;16kb
 			ld      b,#06                                                     ;read/write OPL4 wave register
@@ -161,6 +162,7 @@ loop_data:
 			ld      a,d
 			or      e
 			jr      nz,loop_data
+			pop		af
 			ret		
 
 
@@ -200,7 +202,6 @@ speak:
 
 
 carry_on:
-
 		
 		;screen 0
 		ld		a,0
@@ -342,44 +343,6 @@ carry_on:
 
 		call	start_v9990_ints_stop_vdp_ints
 
-		ei
-
-		
-		
-restart_game:
-		di
-
-		call	clean_shield_sprites
-		
-		;;;;call	replay_init
-		;;;;call	ttsfx_init
-		
-
-		call	setup_presentation		
-;		ei
-;		di
-		call	do_presentation		
-	
-
-
-		
-	
-		;ld		bc,$0201			;
-		;call	ttsfx_psg_start		
-		
-		di
-		
-		call	clean_mem		
-		;;;;;call	replay_init
-		;;;;call	ttsfx_init
-
-		;--- initialise demo song
-		;;ld		a,6
-		;;ld		[#B000],a		
-		;;;;ld		hl,title_song
-		;;;call	replay_loadsong
-		;;ld		a,3
-		;;ld  	[#B000],a
 
 
 
@@ -423,76 +386,16 @@ restart_game:
 			ld      bc,#0500
 			call    write_opl4_port                              
 		   
+			
+
 			ld      a,5
+loop_load_sram_data:			
 			ld      [#7000],a								;megarom block from #8000
 			call	load_16kb_chunk			
-			;ld      a,6
-			;ld      [#7000],a
-			;call	load_16kb_chunk
-			 ;ld      a,7
-			;ld      [#7000],a
-			;call	load_16kb_chunk
-		   
-		    ;now samples for SFXs
-		    ;headers:
+			inc		a
+			cp		16+5
+			jr.		nz,loop_load_sram_data
 		    
-;set up wave ram writting address		#200078
-			ld      bc,#0320
-			call    write_opl4_port
-			ld      bc,#0400
-			call    write_opl4_port
-			ld      bc,#0578
-			call    write_opl4_port             
-					    
-			ld      a,6
-			ld      [#7000],a								;megarom block from #8000
-
-			ld      hl,#8000;headers_begin
-			ld      de,headers_end - headers_begin
-			ld      b,#06                                   ;read/write OPL4 wave register
-.loop_header:
-			ld      c,[hl]
-		   
-			call    write_opl4_port
-			inc     hl
-			dec     de
-			ld      a,d
-			or      e
-			jr      nz,.loop_header		    
-		   
-		   ;;headers written 
-;set up wave ram writting address
-			;from #202A00 
-			ld      bc,#0320
-			call    write_opl4_port
-			ld      bc,#042A
-			call    write_opl4_port
-			ld      bc,#0500
-			call    write_opl4_port                              
-
-			ld      a,7
-			ld      [#7000],a
-			call	load_16kb_chunk			
-			ld      a,8
-			ld      [#7000],a
-			call	load_16kb_chunk
-			ld      a,9
-			ld      [#7000],a
-			call	load_16kb_chunk
-			ld      a,10
-			ld      [#7000],a
-			call	load_16kb_chunk			
-			ld      a,11
-			ld      [#7000],a
-			call	load_16kb_chunk
-			ld      a,12
-			ld      [#7000],a
-			call	load_16kb_chunk
-			ld      a,13
-			ld      [#7000],a
-			call	load_16kb_chunk		   
-			;;sample data set
-		   
 		   
 		   	;restore regular operation (play music!)
 			ld      b,2
@@ -503,7 +406,26 @@ restart_game:
 			call    write_opl4_port		;will ret from here
 		
 
+		ld		a,1
+		ld		[#7000],a
 
+
+		;ei
+
+		
+		
+restart_game:
+		di
+
+		call	clean_shield_sprites
+		
+
+		call	setup_presentation		
+		call	do_presentation		
+	
+		di
+		
+		call	clean_mem		
 
 
 		CALL _msx_opl4_initDriver
@@ -515,7 +437,7 @@ restart_game:
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
-		;;CALL _msx_opl4_playMusic			;start music
+		CALL _msx_opl4_playMusic			;start music
 		ld		a,1
 		ld  	[#7000],a
 
@@ -650,32 +572,6 @@ restart_game:
 
 		di
 
-
-		;--- place replayer on hook
-		;ld	a,0xc3
-		;ld	hl,isr
-		;ld	(0xFD9A),a
-		;ld	(0xFD9B),hl	
-		
-		;--- initialise replayer
-		
-		;;;;ld		hl,_SP_Storage
-		;;;;ld		de,_SP_Storage+1
-		;;;;xor		a
-		;;;;ld		[hl],a
-		;;;;ld		bc,mem_end-_SP_Storage-1
-		;;;;ldir
-		
-		;;;call	replay_init
-		;;;;call	ttsfx_init
-
-		;--- initialise demo song
-		;;;;ld		hl,main_song
-		;;ld		a,6
-		;;ld		[#B000],a
-		;;;;call	replay_loadsong   
-		;;ld		a,3
-		;;ld  	[#B000],a
 
 		ld		hl,mwk_header
 		call	load_mwkdata				;populates waves and tones_data RAM variables
@@ -849,18 +745,6 @@ isr:
 	xor		a
 	ld		[int_flag],a		
 	
-	
-
-	
-	;;	ld		a,6
-	;;	ld		[#B000],a
-	
-	;;call	replay_route		; first outout data
-	;;;call	replay_play			; calculate next output	
-	;;call	ttsfx_play
-
-	;;	ld		a,3
-	;;	ld  	[#B000],a
 
 	ld	a,2
 	ld  (0x9000),a
@@ -1660,7 +1544,8 @@ do_presentation:
 		
 		;;ld		bc,$0201			;
 		;;call	ttsfx_psg_start		
-
+		ld		d,UFO_COMING_UP
+		call	speak
 		
 		ld		b,39
 .loop_ufo1
@@ -1729,7 +1614,9 @@ do_presentation:
 		
 		;;ld		bc,$0502			;
 		;;call	ttsfx_psg_start	
-		
+		ld		d,STEP1
+		call	speak
+
 		
 		;walking 0
 		ld		hl,green_guy_walking_scene0
@@ -1765,9 +1652,8 @@ do_presentation:
 		ld		[heap1],a
 
 
-		;;ld		bc,$0602			;
-		;;call	ttsfx_psg_start	
-
+		ld		d,STEP2
+		call	speak
 
 
 
@@ -1830,8 +1716,8 @@ do_presentation:
 		call	render_sprites
 
 
-		;;ld		bc,$0101			;
-		;;call	ttsfx_psg_start	
+		ld		d,JET_IGNITION
+		call	speak
 
 
 		ld		b,10
@@ -2061,7 +1947,7 @@ setup_presentation:
 		;palette 2,  sprites 2
 		;palette 3,  plane A & B 3		
 
-
+		di
 		ld		e,000001101b						;plane A palette 1, Plane B palette 3 (main sprites always palette 0 during the game)
 		call	setup_graphic_mode_and_blitter
 		
@@ -2429,10 +2315,11 @@ process_dead_scene:
 		ld		a,DEAD_BECAUSE_OF_FALLING
 		ld		[its_player_dead],a
 		
-		ld		bc,$0201			;
+		;;;ld		bc,$0201			;
 		;;;;;;call	ttsfx_scc_start		
-		
-		ret				;next time wont come here
+		ld		d,#91
+		jp		speak
+					;next time wont come here
 
 
 
@@ -3252,7 +3139,7 @@ check_on_controller_p1:
 		ld		[bomb_flash_countdown],hl
 		;;ld		bc,$0701				;
 		;;call	ttsfx_psg_start
-		ld		d,#8B
+		ld		d,KILL_THEM_ALL
 		call	speak
 		ret
 
@@ -3283,8 +3170,8 @@ check_on_controller_p1:
 		;;ld		bc,$0101				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
 		;;call	ttsfx_psg_start
-		ld		d,#8C
-		call	speak
+		ld		d,JET_IGNITION
+		call	speak						;jet up
 
 		
 		
@@ -3657,10 +3544,13 @@ bomb_flash_fx:
 	;ld		b,3*16	
 	;call	g9k_writepalette2
 	
-		ld		a,16
-		ld		hl,planeB_file+#10			;palette start
-		ld		c,3
-		call	carga_paleta_g9b	
+	ld		a,1
+	ld		[update_Bplane_palette_flag],a
+	
+	;	ld		a,16
+	;	ld		hl,planeB_file+#10			;palette start
+	;	ld		c,3
+	;	call	carga_paleta_g9b	
 	
 	
 	;G9kWriteReg G9K_SCROLL_LOW_X,#0
@@ -3779,7 +3669,7 @@ update_all_elements_on_list:
 		;;ld		bc,$0001;#0701;				;2  ... 3 empty? 4jump
 		;call	ttsfx_scc_start
 		;;call	ttsfx_psg_start        
-		ld		d,#8D
+		ld		d,KILL_ENEMY
 		call	speak
 		jr.		.process_platform_regular
 
@@ -3789,7 +3679,7 @@ update_all_elements_on_list:
 		
 		;;ld		bc,$0001			;
 		;;;;;;call	ttsfx_scc_start		
-		ld		d,#8E
+		ld		d,BEEN_KILLED
 		call	speak		
 		
 		jr.	.process_platform_regular
@@ -3985,7 +3875,7 @@ update_all_elements_on_list:
 		;;item taken sfx
 		;;ld		bc,$0401				
 		;;call	ttsfx_psg_start	
-		ld		d,#8F
+		ld		d,ITEM_TAKEN
 		call	speak
 		;;hide item
 		ld		[ix+PLATFORM_STR.there_is_item],0
@@ -4023,6 +3913,8 @@ update_all_elements_on_list:
 		ld		[rocket_countdown],hl
 		;;ld		bc,$0801		
 		;;call	ttsfx_psg_start		
+		ld		d,ROCKET_FLYING
+		call	speak
 		jr.		.update_score_item_taken
 				
 .process_xxxxx:
@@ -4054,9 +3946,10 @@ update_all_elements_on_list:
 		jr		z,.update_platform_sprites_attribs		;not hitting, false , skip
 		;hitting platform
 		
-		ld		bc,$0301			;
+		;;;;;;ld		bc,$0301			;
 		;;;;;;call	ttsfx_scc_start
-		
+		ld		d,BOUNCE
+		call	speak
 		
 		;if it's PLATFORM_ONE_TOUCH make it dissapear
 		ld		a,[ix+PLATFORM_STR.type]
@@ -6079,7 +5972,7 @@ start_v9990_ints_stop_vdp_ints:
 	ld	[RG1SAV],a
 	out	(#99),a
 	ld	A,1+128
-	ei
+	;ei
 	out	(#99),a	
 	ret
 
@@ -6726,169 +6619,12 @@ opl4_replayer_inmegarompage_end:
 	ds	#10000+(opl4_replayer_mem_start-#c000) - $
 
 
-;;;;page 7,8,9, 10,11,12
-;page 5
-	org  #8000
-wave_dat:
-	incbin	"music_opl4/village_waves.dat";"music_opl4/waves.dat"
-	;ds	#14000-$
-	ds	#c000-$
-
-
-
-
-
-		   macro sample_header aaa,bbb 
-			;header aaa
-			db     aaa	>> 16, (aaa >> 8) and #ff, aaa and #ff
-			db     (bbb) >> 8
-			db     (bbb) and #ff
-			db     ((bbb) xor #FFFF) >> 8
-			db     ((bbb) xor #FFFF) and #ff
-			db     #00,#f0,#00,#0f,#00 
-		   endm
-		   
-		     
-		   
-			;page 6
-			org                         #00
-headers_begin:               
-			;up to 384 headers, 12bytes per header = 4608 bytes
-			;so #200000 + #1200 = #201200 ... where data should start ...but moonblaster-wave allows just 64 samples so data may start at #200300
-		   
-			;header sample 0
-sample_0_size	equ	sample_0_end - sample_0
-			;db     #20,#12,#00                                                                                   ;8bits & start address at wave memory
-			db	  #20,#2A,#00
-			db    (sample_0_size) >> 8
-			db    (sample_0_size) and #ff
-			db    ((sample_0_size) xor #FFFF) >> 8
-			db    ((sample_0_size) xor #FFFF) and #ff
-			db    #00,#f0,#00,#00,#00;#00,#f0,#00,#0f,#00
-		   
-
-			;header sample 1
-			sample_header	sample_1,(sample_1_end-sample_1)
-
-			;header sample 2
-			sample_header	sample_2,(sample_2_end-sample_2)
-
-			;header sample 3
-			sample_header	sample_3,(sample_3_end-sample_3)
-			
-			;header sample 4
-			sample_header	sample_4,(sample_4_end-sample_4)
-
-			;header sample 5
-			sample_header	sample_5,(sample_5_end-sample_5)
-
-			;header sample 6
-			sample_header	sample_6,(sample_6_end-sample_6)
-
-			;header sample 7
-			sample_header	sample_7,(sample_7_end-sample_7)
-
-			;header sample 8
-			sample_header	sample_8,(sample_8_end-sample_8)
-
-			;header sample 9
-			sample_header	sample_9,(sample_9_end-sample_9)
-
-			;header sample 10
-			sample_header	sample_10,(sample_10_end-sample_10)
-
-			;header sample 11
-			sample_header	sample_11,(sample_11_end-sample_11)
-			
-			;header sample 12
-			sample_header	sample_12,(sample_12_end-sample_12)
-
-			;header sample 13
-			sample_header	sample_13,(sample_13_end-sample_13)
-
-			;header sample 14
-			sample_header	sample_14,(sample_14_end-sample_14)
-
-headers_end:  
-			ds     16*1024 - $
+;page 5 & more 
+	org	   #200000	  
+	incbin	"music_opl4/moonsound_sram_0x0_0x03caa4.dat"	;includes headers & data
+	ds     #200000 + (16384*16) - $	
 		   
 		   
-		   
-		   
-		   
-		   
-			;page 7 & more               
-			org    #202A00;#201200
-sample_0:          
-			incbin    "samples/bitvision_female_british.raw"
-sample_0_end:
-		   
-sample_1:          
-			incbin    "samples/victory.raw"
-sample_1_end:
-		   
-sample_2:          
-			incbin    "samples/defeated.raw"
-sample_2_end:
-
-sample_3:
-			incbin    "samples/female_comeon.raw"
-sample_3_end:		
-
-sample_4:
-			incbin    "samples/female_death_grunt.raw"
-sample_4_end:		
-			
-sample_5:
-			incbin    "samples/female_hit_grunt.raw"
-sample_5_end:
-
-sample_6:
-			incbin    "samples/female_hit_grunt2.raw"
-sample_6_end:
-
-sample_7:
-			incbin    "samples/male_hey.raw"  
-sample_7_end:
-
-sample_8:
-			incbin    "samples/male_death_grunt.raw"
-sample_8_end:
-
-sample_9:
-			incbin    "samples/male_hit_grunt.raw"  
-sample_9_end:
-
-sample_10:
-			incbin    "samples/male_hit_grunt2.raw"  
-sample_10_end:
-			
-sample_11:
-			incbin    "samples/knock_1.raw"  
-sample_11_end:
-
-sample_12:
-			incbin    "samples/knock_2.raw"  
-sample_12_end:
-
-sample_13:
-			incbin    "samples/sword_clash1.raw"  
-sample_13_end:
-
-sample_14:
-			incbin    "samples/sword_clash2.raw"  
-sample_14_end:
-
-		  		  
-			;ds     #201200 + (16384*8) - $			
-			ds     #202A00 + (16384*8) - $			
-			
-
-
-
-
-
-
 
 
 	include "memory.asm"
