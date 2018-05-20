@@ -111,7 +111,8 @@ int_flag								#1	;db	0
 
 shield_sprites_attribs					#4*4	;ds	4*4
 player_sprites_attribs					#4*4	;ds	4*4	
-character_sprites_attribs				#(4*125) - (8*4)  ;ds	(4*125) - (8*4)				;max 125*4-4*4!
+last_height_sprite_attribs				#1*4	;ds	1*4
+character_sprites_attribs				#(4*125) - (9*4)  ;ds	(4*125) - (8*4)				;max 125*4-4*4!
 
 		
 list1									#MAX_LIST_SIZE ;ds		MAX_LIST_SIZE,0			;platforms & enemies
@@ -131,6 +132,6 @@ mem_end:				#0
 cheat					#1	;db	0
 slotvar					#1	;db	0
 music_frame_counter		#1	;db	0
-
+last_height				#2	;dw	0
 ;opl4 replayer from here!
 opl4_replayer_mem_start	#0

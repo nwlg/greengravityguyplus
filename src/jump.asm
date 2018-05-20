@@ -409,7 +409,9 @@ loop_load_sram_data:
 		ld		a,1
 		ld		[#7000],a
 
-
+		ld		hl,#ff00
+		ld		[last_height],hl			;set initially a stupid height !=0
+		
 		;ei
 
 		
@@ -418,6 +420,7 @@ restart_game:
 		di
 
 		call	clean_shield_sprites
+		call	clean_last_height_sprite
 		
 
 		call	setup_presentation		
@@ -585,6 +588,8 @@ restart_game:
 		ei
 
 
+		call	clean_shield_sprites
+		call	clean_last_height_sprite
 
 
 main_loop:
@@ -1342,6 +1347,16 @@ clean_shield_sprites:
 		ldir
 		ret
 
+
+clean_last_height_sprite:
+		push	af
+		ld		hl,last_height_sprite_attribs
+		ld		de,last_height_sprite_attribs+1
+		ld		[hl],#ff
+		ld		bc,3
+		ldir
+		pop		af
+		ret
 
 
 
@@ -2225,6 +2240,7 @@ process_dead_scene:
 		;;just in case 						;;TODO: remove if not needed
 		call	clean_shield_sprites
 
+
 		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
 		;if so triggers the falling down scene
 
@@ -2253,6 +2269,14 @@ process_dead_scene:
 		call	update_text_on_plane_A
 		ld		hl,#c000+#80*12 + 4*2
 		call	print_text_on_plane_A
+
+		;if falling and flashing , restore palette
+		ld		a,1
+		ld		[update_Bplane_palette_flag],a			;flag set
+		call	update_bplane_palette
+		ld		hl,[height]
+		ld		[last_height],hl						;save height
+
 
 		ld		b,200
 .delay_loop_2:
@@ -2317,7 +2341,7 @@ process_dead_scene:
 		
 		;;;ld		bc,$0201			;
 		;;;;;;call	ttsfx_scc_start		
-		ld		d,#91
+		ld		d,FALLING
 		jp		speak
 					;next time wont come here
 
@@ -2537,7 +2561,20 @@ setup_shiftdown:
 		ld		hl,[height]
 		inc		hl
 		ld		[height],hl				;inc height		;TODO:temporary code!!
+		push	hl
+		;let's spawn height
+		ld		a,[last_height]
+		cp		l
+		jr		nz,.last_height_stuff_done
+		ld		a,[last_height+1]
+		cp		h
+		jr		nz,.last_height_stuff_done
+		;if we're here ... reached same height as last_height
+		;spawn last_height memory str
+		call	spawn_last_height
 		
+.last_height_stuff_done:		
+		pop		hl
 		
 	
 	
@@ -3385,7 +3422,7 @@ render_sprites:
 		CALL	G9kSetVramWrite
 
 		ld		a,[number_sprites_used_prev]
-		add		8;4						;player+shield
+		add		9;8;4						;player+shield+last_height
 		ld		h,0
 		ld		l,a	
 		add		hl,hl					;x2
@@ -3393,7 +3430,7 @@ render_sprites:
 		push	hl
 		pop		de
 		ld		hl,[number_bytes_spat_with_ff_to_send]			
-		add		hl,de					;total number of bytes = (number_sprites_used_prev+4)*4 + number_bytes_spat_with_ff_to_send
+		add		hl,de					;total number of bytes = (number_sprites_used_prev+9)*4 + number_bytes_spat_with_ff_to_send
 		ex		de,hl
 
 		;dump all sprites info to VRAM
@@ -3600,7 +3637,8 @@ update_all_elements_on_list:
 		jr.		z,.process_platform_one_touch
 		bit		4,a
 		jr.		nz,.process_enemy
-
+		bit		6,a							;LAST_HEIGHT_MARK
+		jr.		nz,.process_LAST_HEIGHT_MARK
 		
 		
 .list_item_processed:	
@@ -3777,7 +3815,8 @@ update_all_elements_on_list:
 
 
 .process_platform_one_touch:
-.process_platform_regular:		
+.process_platform_regular:	
+.process_LAST_HEIGHT_MARK:	
 		;b index
 		;ix block start
 		
@@ -3836,9 +3875,14 @@ update_all_elements_on_list:
 		xor		a
 		ld		[render_sprite],a					;don't render this sprite
 		
+		
 		ld		a,[ix+PLATFORM_STR.type]
+		bit		6,a									;removed last_height sprite?
+		call	nz,clean_last_height_sprite
 		bit		4,a
-		jr.		nz,.no_creation_so_carry_on			;skip platform number update if it's not a platform
+		jr.		nz,.no_creation_so_carry_on			;skip platform number update if it's not a platform		
+		
+		
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
 
@@ -3855,6 +3899,11 @@ update_all_elements_on_list:
 		ld		a,[ix+PLATFORM_STR.type]
 		bit		4,a
 		jr.		nz,.process_enemy_last_logic
+		
+		ld		a,[ix+PLATFORM_STR.type]
+		bit		6,a
+		jr.		nz,.process_LAST_HEIGHT_MARK_last_logic
+		
 		
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CHECK HIT ITEM
 		ld		iy,pl1
@@ -4159,6 +4208,7 @@ update_all_elements_on_list:
 		;ld		a,01100000b					; palette		
 		pop		af
 		ld		[iy+3],a
+.item_increase_sprite_pointer:
 		;done
 		;increase pointer
 		ld		b,0
@@ -4166,7 +4216,7 @@ update_all_elements_on_list:
 		add		iy,bc					;next two sprites attributes
 		ld		[current_sprite_attrib_list_pointer],iy
 		ld		hl,number_sprites_used_current
-		inc		[hl]					;two sprites more!
+		inc		[hl]					;one sprite more!
 
 		jr.		.list_item_processed
 
@@ -4282,10 +4332,22 @@ update_all_elements_on_list:
 
 
 
-
-
-
-
+;set LAST_HEIGHT_MARK sprite to eventually been rendered
+.process_LAST_HEIGHT_MARK_last_logic:
+		ld		iy,last_height_sprite_attribs
+		;Y
+		ld		a,[ix+PLATFORM_STR.y]
+		ld		[iy],a
+		;X
+		ld		a,[ix+PLATFORM_STR.x]
+		ld		[iy+2],a
+		;scene
+		ld		a,191
+		ld		[iy+1],a
+		;attribs
+		ld		a,01100000b
+		ld		[iy+3],a
+		jr.		.list_item_processed
 
 
 
@@ -5021,6 +5083,29 @@ create_item_on_platform:
 		ret
 
 
+
+
+
+
+spawn_last_height:
+		ld		hl,list1
+		ld		de,heap1
+		call	add_element_list	
+		;hl block start address or 0xFFFF if not more space
+		;b block number
+		push	hl
+		pop		ix
+		inc		ix			;first byte addressed
+		;it's got a platform struct (but different type!)
+		ld		a,#f0
+		ld		[ix+PLATFORM_STR.y],a
+		ld		a,255-16
+		ld		[ix+PLATFORM_STR.x],a
+		ld		a,LAST_HEIGHT_MARK
+		ld		[ix+PLATFORM_STR.type],a
+		xor		a
+		ld		a,[ix+PLATFORM_STR.there_is_item]
+		ret
 
 
 
