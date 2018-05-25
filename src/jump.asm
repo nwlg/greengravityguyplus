@@ -201,6 +201,102 @@ speak:
 			jp     write_opl4_port                                              
 
 
+
+
+business_as_usualB:	
+		ld		iy,btsB						;buffer base
+			
+		ld		hl,[current_map_pointerB]
+		
+		di
+		ld		a,21
+		ld		[#7000],a
+		ld		a,[hl]						;16x16 tile id		
+		push	af
+		ld		a,1
+		ld		[#7000],a
+		ei
+		pop		af
+		
+		ld		b,a							;save tile id for enemy ground generation
+		
+		push	hl							;preserve hl
+		
+		call	get_16x16_tile_record		
+		;ix 	record address
+		
+		ld		a,[low_rowB]
+		bit		0,a
+		jr		z,_low_rowB
+		;upper	row
+
+; 0 1  2 3     8 9  10 11   
+; 4 5  6 7    1213  14 15
+;
+;
+		ld		a,b
+		;ground enemy generation just during upper bit tile check
+		;cp		GROUND_ENEMY_TILE_ON_MAP	;ground enemy?!!
+		;ld		de,0		;offset to apply on vram_scroll_pointer
+		;call	z,generate_ground_enemy
+
+
+		call	copy_tiles_from_lookuptable_to_buffer_upper_row
+		
+		pop		hl
+		inc		hl
+		
+		di
+		ld		a,21
+		ld		[#7000],a
+		ld		a,[hl]						;16x16 tile id		
+		push	af
+		ld		a,1
+		ld		[#7000],a
+		ei
+		pop		af
+
+		;cp		GROUND_ENEMY_TILE_ON_MAP	;ground enemy?!!
+		;ld		de,4
+		;call	z,generate_ground_enemy
+		
+		call	get_16x16_tile_record
+		
+[4]		inc		iy
+		
+		call	copy_tiles_from_lookuptable_to_buffer_upper_row
+		ret			;done!
+		
+_low_rowB:
+			
+		call	copy_tiles_from_lookuptable_to_buffer_low_row
+		
+		pop		hl
+		inc		hl
+		
+		di
+		ld		a,21
+		ld		[#7000],a
+		ld		a,[hl]						;16x16 tile id		
+		push	af
+		ld		a,1
+		ld		[#7000],a
+		ei
+		pop		af
+		call	get_16x16_tile_record
+		
+[4]		inc		iy
+		
+		call	copy_tiles_from_lookuptable_to_buffer_low_row
+		
+		ret		;done!
+
+
+
+
+
+
+
 carry_on:
 		
 		;screen 0
@@ -275,19 +371,7 @@ carry_on:
 
 
 
-	di
-;;;;;;;;;;;;;;;;;;;;;;;planeB , game
-;		ld		a,7
-;		ld		[#b000],a
-		ld		iyl,4
-		ld		de,#0000
-		ld		a,3		;Palette pointer
-		ld		ix,planeB_file
-		call	carga_grafico_g9b
-;		ld		a,3
-;		ld		[#b000],a
 
-	ei
 	di
 ;;;;;;;;;;;;;;;;;;;;;;;planeB background , presentation
 		ld		iyl,5
@@ -296,6 +380,22 @@ carry_on:
 		ld		ix,title_background_B_file
 		call	carga_grafico_g9b
 	ei
+
+
+
+	di
+;B plane tiles image
+		ld		a,21
+		ld		[#7000],a
+		ld		iyl,4
+		ld		de,#0000
+		ld		a,3 		;Palette pointer
+		ld		ix,GRAFONS ;tiles_file
+		call	carga_grafico_g9b
+		ld		a,1
+		ld		[#7000],a		
+	ei
+
 
 	
 ;;;;;;;;;;;;;;;;;;;;;;;;sprites	
@@ -414,6 +514,10 @@ loop_load_sram_data:
 		
 		;ei
 
+
+
+
+
 		
 		
 restart_game:
@@ -531,14 +635,14 @@ restart_game:
 		call	carga_paleta_g9b			
 		
 		
-;		ld		a,7
-;		ld  	[#B000],a
+		ld		a,21
+		ld  	[#7000],a
 		ld		a,16
-		ld		hl,planeB_file+#10			;palette start
+		ld		hl,GRAFONS+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b		
-;		ld		a,3
-;		ld  	[#B000],a
+		ld		a,1
+		ld  	[#7000],a
 
 	di
 		;we may sync here 
@@ -592,6 +696,29 @@ restart_game:
 		call	clean_last_height_sprite
 
 
+
+
+		xor		a
+		ld		b,a		
+		G9kWriteReg G9K_SCROLL_LOW_Y_B,b	
+		G9kWriteReg G9K_SCROLL_HIGH_Y_B,b	
+		G9kWriteReg G9K_SCROLL_LOW_X_B,b	
+		G9kWriteReg G9K_SCROLL_HIGH_X_B,b	
+
+
+		ld		hl,255
+		ld		[cutre_scrollB],a
+
+		call	init_displayed_map
+		call	init_scrollB
+
+
+
+
+		call	write_eight_scroll_VRAM_B		;avoid empty buffer to send to VRAM for the very first time
+
+
+
 main_loop:
 		
 		
@@ -599,11 +726,20 @@ main_loop:
 		or		a
 		jr		z,.no_scroll_b
 	di
-		call	do_scroll_B_plane
+		;;;;call	do_scroll_B_plane
+
+		call	do_scrollB
+		call	feed_scrollB	
+		call	write_eight_scroll_VRAM_B	
+
+
 	ei
 .no_scroll_b:
 
 	di
+	
+	
+	
 		call	render_sprites	
 	ei
 
@@ -677,8 +813,6 @@ main_loop:
 
 		pop		bc
 		djnz	.delay_loop
-
-		
 				
 		jp				main_loop
 
@@ -1451,23 +1585,59 @@ update_inmunity:
 
 
 check_if_update_background_palette:
-	ld		hl,[b_cutre_scroll]
+	ld		hl,[height]
+	
+	ld		a,h
+	cp		1	
+	jr		z,.top
+		
+	ld		a,[last_palette_height_updated]
+	ld		b,a
 	ld		a,l
-	;or		a
-	;and		00111111b			;0 or 128, 64 and 192
-	;ret		nz
-	cp		85
+	cp		b
+	ret		z
+
+	cp		40
 	jr		z,.ok
-	cp		85*2
+	cp		80
 	jr		z,.ok
-	cp		85*3
+	cp		120
+	jr		z,.ok
+	cp		150
+	jr		z,.ok
+	cp		180
+	jr		z,.ok
+	cp		210
+	jr		z,.ok
+	cp		235
+	jr		z,.ok
+	cp		255
+	jr		z,.ok
 	ret		nz
 	
-.ok:	
-	ld		a,[scroll_B_updated]
-	or		a
+.top:
+	ld		a,[last_palette_height_updated]
+	ld		b,a
+	ld		a,l
+	cp		b
 	ret		z
-	
+
+	cp		10
+	jr		z,.ok
+	cp		20
+	jr		z,.ok
+	cp		30
+	jr		z,.ok
+	cp		40
+	jr		z,.ok
+	cp		50
+	jr		z,.ok
+	ret		nz
+
+
+
+.ok:
+	ld		[last_palette_height_updated],a
 	
 	ld		a,1
 	ld		[update_Bplane_palette_flag],a			;flag set
@@ -2945,7 +3115,10 @@ update_scroll_B:
 		ld		a,[shiftDown]
 		or		a
 		ret		z
-		
+
+		ld		a,1
+		ld		[scroll_B_updated],a
+
 ;cutre scroll
 		ld		a,[b_cutre_scroll+2]
 		inc		a
@@ -2965,14 +3138,6 @@ update_scroll_B:
 		ld		hl,512
 .no_reset:	
 		ld		[b_cutre_scroll],hl
-
-
-		;ld		hl,[b_cutre_scroll]
-		;dec		hl
-		;ld		[b_cutre_scroll],hl		
-		
-		ld		a,1
-		ld		[scroll_B_updated],a
 		
 		ret
 
@@ -3554,12 +3719,16 @@ bomb_flash_fx:
 	;ld		c,64*3
 	;ld		b,3*16	
 	;call	g9k_writepalette2	
+		di
+		ld		a,21
+		ld		[#7000],a
 		ld		a,16
-		ld		hl,planeB_file+#10			;palette start
+		ld		hl,GRAFONS+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b
-
-
+		ld		a,1
+		ld		[#7000],a
+		ei
 
 	
 	;G9kWriteReg G9K_SCROLL_LOW_X,#2
@@ -4750,6 +4919,7 @@ init_reset_game:
 		ld		[cycle_counter],a	
 		ld		[update_score_request],a	
 		ld		[kill_all_enemies_at_this_frame],a
+		ld		[last_palette_height_updated],a
 		
 		ld		[flash_battery_already_generated],a
 		ld		[rocket_already_generated],a
@@ -6171,7 +6341,7 @@ my_writepalette:
 
 
 
-
+/*
 ;fades colors 1-14, increases color 15
 ;paleta_planoB mas be up to date
 fade_out_14_palette_colors_make15th_brighter:
@@ -6211,6 +6381,29 @@ fade_out_14_palette_colors_make15th_brighter:
 		ld		[hl],a
 
 		ret
+*/
+
+
+
+
+
+fade_out_14_palette_colors_make15th_brighter:
+		ld		hl,paleta_planoB+(4*3) ; first colour is skipped already ... focus on colour index 5
+		ld		b,3*1
+.loop:
+		ld		a,[hl]
+		;srl		a				;/2
+		or		a
+		jr		z,.skip
+		dec		a
+		ld		[hl],a		
+.skip:
+		inc		hl
+		djnz	.loop
+		ret
+
+
+
 
 
 
@@ -6581,6 +6774,372 @@ gameplay_level:
 
 
 
+;;=============== BSCROLL
+
+MAP_HEIGHT_B			equ		330;40;16 ;400
+REMIENDO_FILL_STILE_ID	equ		33;46		;(see supertile map)
+
+init_displayed_map:
+	di
+	
+	call	remiendo		;we need to write un single line at #7ff80 to #7ffc0 (not included) .. so #40 bytes
+	
+	ld		hl,#e000
+	ld		[vram_scroll_pointerB],hl
+
+
+
+	
+	ld		hl,initial_map
+	ld		b,13
+.next_map_row:	
+	push	bc
+	;upper file
+	push	hl
+	ld		b,16			;16 supertiles
+
+	ld		iy,longBTS_low
+	ld		[lower_iy_buffer],iy
+	ld		iy,longBTS
+	ld		[upper_iy_buffer],iy	
+	
+.loop_upper_line:
+	ld		a,[hl]
+	push	hl	
+	call	get_16x16_tile_record		;ix - record start address
+	ld		iy,[upper_iy_buffer]
+	call	copy_tiles_from_lookuptable_to_buffer_upper_row		;4 bytes
+[4]	inc		iy
+	ld		[upper_iy_buffer],iy
+
+	ld		iy,[lower_iy_buffer]
+	call	copy_tiles_from_lookuptable_to_buffer_low_row		;4 bytes
+[4]	inc		iy
+	ld		[lower_iy_buffer],iy
+
+	pop		hl
+	inc		hl			;next map tile
+	djnz	.loop_upper_line
+	
+	;set VRAM pointer upper row
+	ld		hl,[vram_scroll_pointerB]
+	ld		e,#7
+	CALL	G9kSetVramWrite			
+	ld		de,#80						;get ready for next row (it will be lower supertile row)
+	ld		hl,[vram_scroll_pointerB]
+	add		hl,de
+	ld		[vram_scroll_pointerB],hl		
+
+	ld		hl,longBTS
+	LD		C,G9K_VRAM
+	ld		b,4*16
+	otir	;send upper row to VRAM
+	
+
+	;set VRAM pointer lower row
+	ld		hl,[vram_scroll_pointerB]
+	ld		e,#7
+	CALL	G9kSetVramWrite			
+	ld		de,#80						;get ready for next row (it will be upper supertile row)
+	ld		hl,[vram_scroll_pointerB]
+	add		hl,de
+	ld		[vram_scroll_pointerB],hl		
+
+	ld		hl,longBTS_low
+	LD		C,G9K_VRAM
+	ld		b,4*16
+	otir	;send upper row to VRAM
+	
+	;upper and lower row written .. so let's jump to the next map row
+	pop		hl				;restore map pointer 
+	ld		de,16
+	add		hl,de			;next map line
+	
+	pop		bc
+	dec		b
+	jr.		nz,.next_map_row
+
+	ei
+	ret
+
+
+
+
+
+remiendo:			;si supertile esta hecho por 4 tiles, se usa solo el superior izquierda
+	ld		hl,#ff80
+	ld		e,#7
+	CALL	G9kSetVramWrite			
+
+	
+	LD		C,G9K_VRAM
+	ld		b,#20		;#20 x 2
+.fill:
+	ld		hl,(((REMIENDO_FILL_STILE_ID /16) * 64) + 2*(REMIENDO_FILL_STILE_ID mod 16)) and #FFFF
+	out		[c],l
+	
+	ld		a,REMIENDO_FILL_STILE_ID
+	out		[c],h
+	
+	djnz	.fill
+	
+	ret
+
+
+
+
+init_scrollB:
+
+	ld		hl,MAPAFONS +  (16*MAP_HEIGHT_B)		;one byte per 16x16 big tile
+	ld		[base_map_pointerB],hl
+	ld		[current_map_pointerB],hl
+	
+	ld		hl,#e038+(#80*63);#E038 ;#F038;#D000-(64*2)+#100 - 8
+	ld		[vram_scroll_pointerB],hl  	;64 tiles width (virtual resolution) 2 bytes per tile
+	
+	ld		a,7
+	ld		[current_scroll_lineB],a
+	
+	ld		a,#ff
+	ld		[low_rowB],a					;
+
+	ret
+
+
+
+;writes next scroll bit on VRAM
+feed_scrollB:
+
+		ld		e,#7
+		ld		hl,[vram_scroll_pointerB]			;form #c000 to #d000
+		CALL	G9kSetVramWrite	
+	
+		LD		C,G9K_VRAM		
+		ld      hl,btsB
+
+		ld		b,8						;4 tiles
+		otir
+
+		ret
+
+
+
+
+do_scrollB:
+	ld		hl,[cutre_scrollB]
+	dec		hl
+	ld		[cutre_scrollB],hl
+
+	G9kWriteReg	G9K_SCROLL_LOW_Y_B,l
+	ld		a,h
+	and		#01
+	ld		h,a
+	G9kWriteReg	G9K_SCROLL_HIGH_Y_B,h
+	
+	ret
+
+
+
+
+
+
+
+;a - 16x16 tile number
+; destroys hl,de
+; returns
+;	ix - record start address
+get_16x16_tile_record:
+
+		ld		h,0
+		ld		l,a
+		
+		add		hl,hl
+		add		hl,hl						;x4
+		add		hl,hl						;x8
+			
+		ld		de,map_tiles_lookup			;every record has 4 words (8 bytes)
+		add		hl,de
+		push	hl
+		pop		ix							;ix has the address to the right record at the lookup table
+
+
+		ret
+
+
+
+
+
+;ix -  src
+;iy -  dest
+copy_tiles_from_lookuptable_to_buffer_low_row:
+		;first tile
+		ld		a,[ix+5]					;first low byte
+		ld		[iy],a
+		ld		a,[ix+4]					;second high byte
+		ld		[iy+1],a
+		
+		;second tile
+		ld		a,[ix+7]					;first low byte
+		ld		[iy+2],a
+		ld		a,[ix+6]					;second high byte
+		ld		[iy+3],a
+
+		ret
+
+
+;ix -  src
+;iy -  dest
+copy_tiles_from_lookuptable_to_buffer_upper_row:
+		;first tile
+		ld		a,[ix+1]					;first low byte
+		ld		[iy],a
+		ld		a,[ix]						;second high byte
+		ld		[iy+1],a
+		
+		;second tile
+		ld		a,[ix+3]					;first low byte
+		ld		[iy+2],a
+		ld		a,[ix+2]					;second high byte
+		ld		[iy+3],a
+
+		ret
+
+		
+		
+		
+
+write_eight_scroll_VRAM_B:
+	;think of VRAM working area will be from #7C000 to #7D000 ... #1000 = 4KB ... 64 tiles x 32  = 2048 ... but two bytes per tile = 4KB
+
+	;first, let's calculate next vram address & next current_scroll_line
+		ld		a,[current_scroll_lineB]
+		push	af								;it's gonna update 
+		call	update_vram_scroll_pointerB
+		pop		af								;but we use previous current_scroll_line
+		
+	;now populate vram scroll buffer & update variables
+		cp		7								;scroll line?
+		jr		nz,update_just_current_map_pointerB
+	
+	;update variables
+		ld		a,[low_rowB]
+		cpl
+		ld		[low_rowB],a
+		bit		0,a		
+		ld		hl,[base_map_pointerB]				;for case low_row==1 (upper)
+		jr		nz,dont_change_base_map_pointerB ;  if 1 (upper) begin again with same base_map_pointer
+		;low row again... this is a new tile row from map
+		;base_map_pointer = base_map_pointer - 16, check if 0
+		;new base_map_pointer!
+		SCF
+		CCF				;cf unset
+		
+		ld		hl,[base_map_pointerB]
+		ld		de,MAPAFONS ;map		
+		
+		sbc		hl,de				;substraction
+		ld		a,h
+		or		l				;0? did we reach the map top?
+		jr		nz,didnt_reach_map_topB
+		;reached map top
+		ld		hl,MAPAFONS + (16*MAP_HEIGHT_B)-16
+		jr		update_base_mapB
+didnt_reach_map_topB:		
+
+		ld		hl,[base_map_pointerB]
+		SCF
+		CCF				;cf unset
+		ld		de,16
+		sbc		hl,de
+		
+update_base_mapB:		
+		ld		[base_map_pointerB],hl
+				
+dont_change_base_map_pointerB:		
+		ld		[current_map_pointerB],hl
+		jr.		business_as_usualB
+		
+update_just_current_map_pointerB:		
+		ld		hl,[current_map_pointerB]
+[2]		inc		hl
+		ld		[current_map_pointerB],hl		;next two map 16x16 map tiles
+		jr.		business_as_usualB
+
+	
+	
+
+
+
+
+
+
+
+
+    
+  
+;depends on current_scroll_line
+update_vram_scroll_pointerB:
+		
+		ld		hl,[vram_scroll_pointerB]
+		ld		a,[current_scroll_lineB]
+		cp		7			;is it one?
+		push	af
+		dec		a
+		and		#07
+		ld		[current_scroll_lineB],a			;current_scroll_line updated! (0-7)
+		pop		af		
+		jr		nz,carry_onB
+		;new situation here!
+		
+		;hl=#c000+128?							;checking if VRAM top is reached #c000+128
+		ld		a,#e0	
+		cp		h
+		jr		nz,contB
+		ld		a,#38
+		cp		l
+		jr		nz,contB
+		;we've reached #c000+128
+		ld		hl,0000-(64*2);#F000-(64*2) ;#D000-(64*2)
+		ld		[vram_scroll_pointerB],hl
+		ret
+contB:		
+		;previous line
+		ld		de,#b8;(64*2*2) - 8
+		SCF
+		CCF				;cf unset
+		sbc		hl,de
+		ld		[vram_scroll_pointerB],hl
+		ret
+
+
+carry_onB:
+		;updates vram_scroll_pointer bau
+		ld		de,8
+		add		hl,de
+		ld		[vram_scroll_pointerB],hl
+		ret
+
+
+
+;;================ BSCROLL CODE ENDS
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 score_text:
 		db		"SCORE",0
@@ -6638,6 +7197,18 @@ sfx_SCC_STREAMS:
 	
 
 
+
+
+
+initial_map:
+ INCBIN "bin/test_tilemap_initial.bin"
+
+
+map_tiles_lookup:
+	incbin	"maplookuptable.dat"
+
+
+
 mwk_header:
 	incbin		"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
 
@@ -6646,8 +7217,8 @@ random_file:
 	incbin	"bin/randomnumbers.bin"
 title_background_B_file:
 	incbin		"bin/title_background.G9B"
-planeB_file:
-	incbin		"bin/plane_B.G9B"
+;planeB_file:
+;	incbin		"bin/plane_B.G9B"
 pal2_file:
 	incbin		"bin/pal2.bin"
 pal3_file:
@@ -6694,7 +7265,9 @@ opl4_replayer_inmegarompage_start:
 	include "music_opl4/MBMACROS.asm"		
 	include "music_opl4/defines.asm"
 
-	
+
+
+
 
 ;opl4_isr_start:
 ;opl4_isr_end:
@@ -6710,6 +7283,20 @@ opl4_replayer_inmegarompage_end:
 	ds     #200000 + (16384*16) - $	
 		   
 		   
+
+
+
+;page 16+5=21
+
+		org		#8000
+
+
+MAPAFONS
+ INCBIN "bin/test_tilemap.bin";"MP2.BIN"  ;"MPFONS.BIN"
+
+GRAFONS
+ INCBIN "bin/plane_B_tiles.G9B"  ;"bin/space_tiles.G9B";"CAR2R2.G9B" ;"CAR2"
+		ds	#C000-$
 
 
 	include "memory.asm"

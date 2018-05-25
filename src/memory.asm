@@ -35,6 +35,8 @@ palette_cycling					#1	;db	0		;0 - false, 1 -> true!
 paleta_planoB					#3*15	;ds	3*15	;skip first color , so just 15 colors
 update_Bplane_palette_flag		#1	;db	0	;0 false, 1 true
 palette_delay					#2	;dw	0
+last_palette_height_updated		#1	;db	0
+
 
 pl1 							#16	;PLAYER_STR
 lastHitPlatform					#2	;dw	0
@@ -114,6 +116,20 @@ player_sprites_attribs					#4*4	;ds	4*4
 last_height_sprite_attribs				#1*4	;ds	1*4
 character_sprites_attribs				#(4*125) - (9*4)  ;ds	(4*125) - (8*4)				;max 125*4-4*4!
 
+
+
+
+cutre_scrollB		#2  ; equ 0000E00Ah
+base_map_pointerB	#2  ; equ 0000E00Bh
+current_map_pointerB	#2  ; equ 0000E00Dh
+low_rowB		#1  ; equ 0000E00Fh
+btsB			#8  ; equ 0000E010h
+vram_scroll_pointerB	#2  ; equ 0000E018h
+current_scroll_lineB	#1  ; equ 0000E01Ah
+longBTS			#(2*2)*16	;upper supertile row
+longBTS_low		#(2*2)*16	;lower supertile row
+upper_iy_buffer	#2
+lower_iy_buffer	#2
 		
 list1									#MAX_LIST_SIZE ;ds		MAX_LIST_SIZE,0			;platforms & enemies
 

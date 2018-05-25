@@ -66,7 +66,7 @@ BEHAVIOUR_ENEMY_HOW_LONG_FOR_DELAY_MAX		equ		60		;number of frames before stopin
 BEHAVIOUR_ENEMY_DELAY_MAX					equ		20		;number of frames stopped
 
 
-DELAY				equ		2
+DELAY				equ		2	
 
 
 ;SFXs
