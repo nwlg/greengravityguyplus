@@ -1,7 +1,6 @@
-	output "ggg.rom"
+	output "gggplus.rom"
 
 
-	;include		"memory.sym.asm"
 	include		"constants.asm"
 	include		"macros.asm"
 	include		"structs.asm"
@@ -15,10 +14,10 @@ romheader:
 		word BEGIN
 		word 0,0,0,0,0,0
 		
-		db	"GREEN GRAVITY GUY "
-		db	"BITVISION 2016 "
-		db	"BTV-003"
-		db	3						;btv-02		
+		db	"GREEN GRAVITY GUY +"
+		db	"BITVISION 2018 "
+		db	"BTV-004"
+		db	4						;btv-004
 
 		
 IM1_AND_BIOS	equ			0
@@ -171,25 +170,29 @@ loop_data:
 speak:
 			ld		a,[sample_channel_out]
 			or		a
-			jr		z,.channel_21
-			;.channel_22:
-			xor		a
+			jr		z,.channel_0
+			dec		a
+			jr		z,.channel_1
+			;.channel_2:
+			xor		a							;next channel will be the first (0)
 			ld		[sample_channel_out],a
-			ld     bc,#6900                                             
+			ld     bc,#6A00                                             
 			call   write_opl4_port                                               ;silence please
-			ld     bc,#5100                                             
+			ld     bc,#5200                                             
 			call   write_opl4_port                                      		 ; this could be done just once!!! it's to don't attenuate the volumen. Replayer set this in the begining
-			ld    b,#09                                                              
+			ld    b,#0A                                                              
 			ld	  c,d															;sample number
 			call   write_opl4_port                              
-			ld      bc,#6980                                                              ;play that                                            
+
+			ld		bc,#3AF0
+			call   write_opl4_port                              				;if channel used by replayer, fix its mess		
+		
+			ld      bc,#6A80                                                              ;play that                                            
 			jp     write_opl4_port                                              
 
-
-.channel_21:
+.channel_0:
 			inc		a
 			ld		[sample_channel_out],a
-
 			ld     bc,#6800                                             
 			call   write_opl4_port                                               ;silence please
 			ld     bc,#5000                                             
@@ -197,8 +200,30 @@ speak:
 			ld    b,#08                                                              
 			ld	  c,d															;sample number
 			call   write_opl4_port                              
+
+			ld		bc,#38F0
+			call   write_opl4_port                              			;if channel used by replayer, fix its mess
+
 			ld      bc,#6880                                                              ;play that                                            
 			jp     write_opl4_port                                              
+
+.channel_1:
+			add		2						;comming as 0, set as 2
+			ld		[sample_channel_out],a
+			ld     bc,#6900                                             
+			call   write_opl4_port                                               ;silence please
+			ld     bc,#5100                                             
+			call   write_opl4_port                                               ; this could be done just once!!! it's to don't attenuate the volumen. Replayer set this in the begining
+			ld    b,#09                                                              
+			ld	  c,d															;sample number
+			call   write_opl4_port                              
+
+			ld		bc,#39F0
+			call   write_opl4_port                              			;if channel used by replayer, fix its mess
+
+			ld      bc,#6980                                                              ;play that                                            
+			jp     write_opl4_port                                              
+
 
 
 
@@ -330,8 +355,86 @@ carry_on:
 
 		ei
 		halt	
-		CALL    G9kDisplayDisable		
+		CALL    G9kDisplayDisable
 	
+
+
+		;detect OPL4
+		in		a,[#c4]
+		inc		a			;#ff?
+		jr.		z,skip_opl4
+;------------------------------------------------------------
+		;di
+
+		;load samples
+			;activate reading/writting
+			;setup OPL4 (parte FM)
+			;enable new2:wave registers						(Manual pag 42)
+			ld       a,5
+			out      [#c6],a                                ;#c4+2
+			ld       a,2
+			out      [#c7],a                                ;#c4+2+1
+
+			ld 		bc,#0210				;device ID 0, Wave table header 100b = 5 => from wave 384 to 511 starts at #200000 (Check manual pages 14,15)
+			call    write_opl4_port
+		   
+			;activate channels for samples (sfxs). It will be 3 channels, All channels: 0-23 , selected channels 0,1,2  
+			ld      bc,#2001				;channel 0, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			call    write_opl4_port
+			ld      bc,#2101				;channel 1, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			call    write_opl4_port
+			ld      bc,#2201				;channel 2, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
+			call    write_opl4_port
+
+			ld      bc,#38F0				;channel 0, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			call    write_opl4_port
+			ld      bc,#39F0				;channel 1, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			call    write_opl4_port
+			ld      bc,#3AF0				;channel 2, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
+			call    write_opl4_port
+						
+			ld      b,2
+			call    read_opl4_port
+			or      1                                        ;bit 0 to 1 => reading/writting wave memory
+		   
+;           ld      b,2                                      ;b keeps value
+			ld      c,a
+			call    write_opl4_port
+		   
+			;uploading values extracted from openMSX
+			;set up wave ram writting address		#200000
+			ld      bc,#0320
+			call    write_opl4_port
+			ld      bc,#0400
+			call    write_opl4_port
+			ld      bc,#0500
+			call    write_opl4_port                              
+		   
+			
+
+			ld      a,5
+loop_load_sram_data:			
+			ld      [#7000],a								;megarom block from #8000
+			call	load_16kb_chunk			
+			inc		a
+			cp		16+5
+			jr.		nz,loop_load_sram_data
+		    
+		   
+		   	;restore regular operation (play music!)
+			ld      b,2
+			call    read_opl4_port
+			and     11111110b                                    ;bit 0 to 0 => reading/writting wave memory disabled
+;           ld                            b,2                    ;b keeps value
+			ld      c,a
+			call    write_opl4_port		;will ret from here
+
+		ld		a,1
+		ld		[#7000],a
+;------------------------------------------------------------
+skip_opl4:
+
+
 
 
 
@@ -390,7 +493,7 @@ carry_on:
 		ld		iyl,4
 		ld		de,#0000
 		ld		a,3 		;Palette pointer
-		ld		ix,GRAFONS ;tiles_file
+		ld		ix,background_tiles_G9B ;tiles_file
 		call	carga_grafico_g9b
 		ld		a,1
 		ld		[#7000],a		
@@ -445,66 +548,7 @@ carry_on:
 
 
 
-
-		;load samples
-			;activate reading/writting
-			;setup OPL4 (parte FM)
-			;enable new2:wave registers						(Manual pag 42)
-			ld       a,5
-			out      [#c6],a                                ;#c4+2
-			ld       a,2
-			out      [#c7],a                                ;#c4+2+1
-
-			ld 		bc,#0210				;device ID 0, Wave table header 100b = 5 => from wave 384 to 511 starts at #200000 (Check manual pages 14,15)
-			call    write_opl4_port
-		   
-			;activate channels for samples (sfxs). It will be 2 channels, All channels: 0-23 , selected channels 21,22  
-			ld      bc,#2001				;channel 21, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
-			call    write_opl4_port
-			ld      bc,#2101				;channel 22, wave most significant bit (MSB) always 1 ... so 1xxxxxxxxb 
-			call    write_opl4_port
-
-			ld      bc,#38F0				;channel 21, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
-			call    write_opl4_port
-			ld      bc,#39F0				;channel 22, octave 15 (max). Play this with FNumber (Check manual page 17). Our samples are 11Kz
-			call    write_opl4_port
-						
-			ld      b,2
-			call    read_opl4_port
-			or      1                                        ;bit 0 to 1 => reading/writting wave memory
-		   
-;           ld      b,2                                      ;b keeps value
-			ld      c,a
-			call    write_opl4_port
-		   
-			;uploading values extracted from openMSX
-			;set up wave ram writting address		#200000
-			ld      bc,#0320
-			call    write_opl4_port
-			ld      bc,#0400
-			call    write_opl4_port
-			ld      bc,#0500
-			call    write_opl4_port                              
-		   
-			
-
-			ld      a,5
-loop_load_sram_data:			
-			ld      [#7000],a								;megarom block from #8000
-			call	load_16kb_chunk			
-			inc		a
-			cp		16+5
-			jr.		nz,loop_load_sram_data
-		    
-		   
-		   	;restore regular operation (play music!)
-			ld      b,2
-			call    read_opl4_port
-			and     11111110b                                    ;bit 0 to 0 => reading/writting wave memory disabled
-;           ld                            b,2                    ;b keeps value
-			ld      c,a
-			call    write_opl4_port		;will ret from here
-		
+;;;;;;;;;;;;;;;;;;;;;;;		
 
 		ld		a,1
 		ld		[#7000],a
@@ -525,7 +569,6 @@ restart_game:
 
 		call	clean_shield_sprites
 		call	clean_last_height_sprite
-		
 
 		call	setup_presentation		
 		call	do_presentation		
@@ -540,10 +583,10 @@ restart_game:
 
 
 		ld		hl,mwk_header
-		call	load_mwkdata				;populates waves and tones_data RAM variables
+;		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
-		LD HL,MUSICA
+		LD HL,MUSICA_opening
 		CALL _msx_opl4_playMusic			;start music
 		ld		a,1
 		ld  	[#7000],a
@@ -638,7 +681,7 @@ restart_game:
 		ld		a,21
 		ld  	[#7000],a
 		ld		a,16
-		ld		hl,GRAFONS+#10			;palette start
+		ld		hl,background_tiles_G9B+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b		
 		ld		a,1
@@ -672,16 +715,14 @@ restart_game:
 		call	check_if_update_score
 
 
-		CALL    G9kDisplayEnable
-		call	myG9KVSync
+
 
 
 
 		di
 
-
 		ld		hl,mwk_header
-		call	load_mwkdata				;populates waves and tones_data RAM variables
+;		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
@@ -694,7 +735,6 @@ restart_game:
 
 		call	clean_shield_sprites
 		call	clean_last_height_sprite
-
 
 
 
@@ -717,7 +757,8 @@ restart_game:
 
 		call	write_eight_scroll_VRAM_B		;avoid empty buffer to send to VRAM for the very first time
 
-
+		CALL    G9kDisplayEnable
+		call	myG9KVSync
 
 main_loop:
 		
@@ -793,12 +834,14 @@ main_loop:
 		call	update_player_sprites_attribs
 		call	update_inmunity
 		call	update_rocket_on
-		call	update_shield_sprites
+		call	update_shield_sprites		
+		call	update_background_spaceship
 
 		call 	fix_sprite_attribs
 		
 		call	check_if_update_score
 		call	check_if_update_background_palette
+		call 	check_if_background_spaceship_showsup
 
 		ld		hl,cycle_counter
 		inc		[hl]
@@ -1468,6 +1511,7 @@ update_rocket_on:
 
 		xor		a
 		ld		[rocket_on],a
+		ld		[inmune_flag],a
 		ret
 
 
@@ -1495,10 +1539,18 @@ clean_last_height_sprite:
 
 
 
+
+
+
+
 update_shield_sprites:
 		ld		a,[inmune_flag]
 		or		a
 		ret		z
+		ld		a,[rocket_on]
+		or		a
+		ret		nz				;if inmune & rocket on ... don't show shield
+		
 
 		;flashing shield ? (running out of shield)
 		ld		a,[inmune_countdown+1]		;;;upper byte
@@ -1568,6 +1620,10 @@ update_inmunity:
 		ld		a,[inmune_flag]
 		or		a
 		ret		z
+		ld		a,[rocket_on]
+		or		a
+		ret		nz				;if inmune & rocket on ... don't show shield
+		
 		ld		hl,[inmune_countdown]
 		dec		hl
 		ld		[inmune_countdown],hl
@@ -1583,6 +1639,127 @@ update_inmunity:
 
 
 
+
+
+;;background_spaceship trigger here!!
+check_if_background_spaceship_showsup:
+		ld		a,[background_spaceship_on]
+		or		a
+		ret		nz		;get out if already active
+
+		ld		hl,[height]
+		ld		a,h
+		or		a
+		jr.		z,.h_is_zero
+		;h is 1
+		ld		a,l
+		cp		15			;means height is 270 (or so)
+		jr.		z,.show_background_spaceship
+		ret
+.h_is_zero:
+		ld		a,l
+		cp		90;90
+		jr.		z,.show_background_spaceship
+		cp		90*2		
+		jr.		z,.show_background_spaceship
+		ret
+.show_background_spaceship:
+		ld		a,1
+		ld		[background_spaceship_on],a
+		call	rand
+		and		#03
+		dec		a	
+		jr		nz,.cont1			;1?
+		ld		hl,movement_background_spaceship_2
+		jr		.carry_on		
+.cont1:
+		dec		a
+		jr		nz,.cont2			;2?
+		ld		hl,movement_background_spaceship_1
+		jr		.carry_on		
+.cont2:		
+		ld		hl,movement_background_spaceship_0		;3 or 0
+.carry_on:
+		ld		[background_spaceship_command_pointer],hl
+		ld		d,UFO_COMING_UP
+		jp		speak		
+
+
+
+
+
+
+
+;if background_spaceship is on ... this one consumes trajectory and get ready sprite attribs
+update_background_spaceship:
+		ld		a,[background_spaceship_on]
+		or		a
+		ret		z
+		ld		hl,[background_spaceship_command_pointer]
+		
+		di
+		ld		a,2
+		ld		[#7000],a					;set megarom page
+		
+		ld		a,[hl]
+		cp		#ff					;end of trajectory?
+		jr.		z,.disable_background_spaceship
+		;regular coordinates list consumption
+		;set sprite attribs
+		ld		iy,[current_sprite_attrib_list_pointer]
+		;X
+		ld		[iy+2],a
+		add		a,16	
+		ld		[iy+2+4],a		
+		inc		hl
+		;Y
+		ld		a,[hl]
+		ld		[iy],a
+		ld		[iy+4],a
+		
+		ld		a,1
+		ei
+		ld		[#7000],a					;set megarom page
+
+
+		inc		hl					;get ready list for next iteration
+		ld		[background_spaceship_command_pointer],hl
+		
+		;pattern
+		ld		a,(5*16)+4
+		ld		[iy+1],a
+		inc		a
+		ld		[iy+1+4],a
+		;attribs
+		ld		a,00100000b
+		ld		[iy+3],a
+		ld		[iy+3+4],a		
+		;done
+		;increase pointer
+		ld		b,0
+		ld		c,4*2
+		add		iy,bc					;next sprite attributes
+		ld		[current_sprite_attrib_list_pointer],iy
+		ld		hl,number_sprites_used_current
+[2]		inc		[hl]					;one sprite more!
+		ret
+
+.disable_background_spaceship:
+		ld		a,1
+		ei
+		ld		[#7000],a					;set megarom page
+
+		xor		a
+		ld		[background_spaceship_on],a
+		ret
+
+
+
+
+
+
+
+;TODO: optimize!!!
 
 check_if_update_background_palette:
 	ld		hl,[height]
@@ -1701,18 +1878,26 @@ do_presentation:
 		ld		hl,green_guy_standingup_scene0
 		ld		b,1*30
 		call	update_presentation_scene
+
+
+		call	update_controllers_status	
+		;a holds  0P2TRLDU
+		bit		4,a
+		jr.		nz,.jump_logo_stuff_fix_stack
+
 		
 		;wait 1
 		ld		hl,green_guy_standingup_scene1
 		ld		b,1*30
 		call	update_presentation_scene
 
-/*
+
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
 		bit		4,a
-		jr.		nz,.jump_logo_stuff
-*/		
+		jr.		nz,.jump_logo_stuff_fix_stack
+
+		
 		pop		bc
 		djnz	.loop_waiting
 		
@@ -2410,7 +2595,6 @@ process_dead_scene:
 		;;just in case 						;;TODO: remove if not needed
 		call	clean_shield_sprites
 
-
 		;checks if our player is really low (because was hit by an enemy and is falling or is falling)
 		;if so triggers the falling down scene
 
@@ -2430,6 +2614,10 @@ process_dead_scene:
 [4]		inc		hl
 		ld		[b_cutre_scroll],hl		
 		
+		ld		hl,[cutre_scrollB]
+[4]		inc		hl
+		ld		[cutre_scrollB],hl		
+
 		ld		a,1
 		ld		[scroll_B_updated],a		
 		ret
@@ -3587,7 +3775,7 @@ render_sprites:
 		CALL	G9kSetVramWrite
 
 		ld		a,[number_sprites_used_prev]
-		add		9;8;4						;player+shield+last_height
+		add		9;8;4						;player+shield+last_height+background_spaceship
 		ld		h,0
 		ld		l,a	
 		add		hl,hl					;x2
@@ -3723,7 +3911,7 @@ bomb_flash_fx:
 		ld		a,21
 		ld		[#7000],a
 		ld		a,16
-		ld		hl,GRAFONS+#10			;palette start
+		ld		hl,background_tiles_G9B+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b
 		ld		a,1
@@ -3852,9 +4040,9 @@ update_all_elements_on_list:
 		ld		a,[ix+ENEMY_STR.dying]
 		or		a
 		jr.		nz,.process_platform_regular	;if enemy dying don't check collisions with it
-		ld		a,[rocket_on]
-		or		a
-		jr.		nz,.process_platform_regular	;skip enemy collision if player flying rocket
+;		ld		a,[rocket_on]
+;		or		a
+;		jr.		nz,.process_platform_regular	;skip enemy collision if player flying rocket
 		call	checkHitEnemy
 		or		a
 		jr.		nz,.end_because_of_enemy
@@ -4023,15 +4211,33 @@ update_all_elements_on_list:
 		ld		[ix+PLATFORM_STR.y],a	;save new Y
 
 .cont1_1:
-		;if platform moves off bottom of screen
-		;bottom is between 212<y<240 (not inclusive!)
+		;;;;if platform moves off bottom of screen
+		;;;;bottom is between 212<y<240 (not inclusive!)
+		;algorith to remove platforms & enemies
+		; if enemy and dying and y>=212 ... remove it
+		; if another thing (platform or flying enemy) apply inf_lim<y<max_lim
+		ld		a,[ix+PLATFORM_STR.type]
+		bit		4,a
+		jr		z,.not_enemy
+		ld		a,[ix+ENEMY_STR.dying]
+		or		a
+		jr		z,.enemy_not_dying
+		;enemy falling at hight speed!
+		ld		a,[ix+ENEMY_STR.y]
+		cp		212
+		jr		c,.cont2				;out		;still on screen!
+		cp		235
+		jr		nc,.cont2				;out		;still on screen!
+		jr.		.remove_enemy
+.enemy_not_dying:		
+.not_enemy:		
 		ld		a,[ix+PLATFORM_STR.y]
-		cp		213
+		cp		222-4;213;213
 		jr		c,.cont2				;out!
-		cp		240
+		cp		225;213+4;235;240
 		jr		nc,.cont2				;out
 		
-	
+.remove_enemy:	
 		ld		a,[current_list_index]
 		ld		hl,list1
 		ld		de,heap1
@@ -4048,6 +4254,7 @@ update_all_elements_on_list:
 		ld		a,[ix+PLATFORM_STR.type]
 		bit		6,a									;removed last_height sprite?
 		call	nz,clean_last_height_sprite
+		jr		nz,.no_creation_so_carry_on			;flags for bit 6 are still available. If it's just the last_height sprite doesn't count as platform so don't decrease number of platforms
 		bit		4,a
 		jr.		nz,.no_creation_so_carry_on			;skip platform number update if it's not a platform		
 		
@@ -4124,7 +4331,7 @@ update_all_elements_on_list:
 .process_start_boost:
 		ld		a,1
 		ld		[rocket_on],a
-		xor		a
+		;xor		a		
 		ld		[inmune_flag],a						;inmunity item disabled
 		call	clean_shield_sprites
 		ld		hl,ROCKET_ON_TIME
@@ -4920,6 +5127,7 @@ init_reset_game:
 		ld		[update_score_request],a	
 		ld		[kill_all_enemies_at_this_frame],a
 		ld		[last_palette_height_updated],a
+		ld		[background_spaceship_on],a
 		
 		ld		[flash_battery_already_generated],a
 		ld		[rocket_already_generated],a
@@ -5131,7 +5339,8 @@ generate_enemy:
 		ld		[ix+ENEMY_STR.velocity],a	
 		call	rand
 		push	af
-		or		#f0
+		ld		a,223
+		;or		223; (255-32) #f0
 		;ld		a,#f0							;enemy initial Y coord is always #f0
 		ld		[ix+ENEMY_STR.y],a
 		ld		a,MAX_ENEMY_SCENE_DELAY
@@ -5236,19 +5445,42 @@ create_item_on_platform:
 		;set_flash
 		ld		a,1
 		ld		[flash_battery_already_generated],a
+		ld		a,[height+1]
+		or		a
+		jr		nz,.easier1
 		ld		a,FLASH_CREATION_COUNTDOWN
+		jr.		.cont1
+.easier1:
+		ld		a,FLASH_CREATION_COUNTDOWN/4
+.cont1:
 		ld		[flash_battery_to_allow_generation_coundown],a
 		ret
+		
 .set_rocket:		
 		ld		a,1
 		ld		[rocket_already_generated],a
+		ld		a,[height+1]
+		or		a
+		jr		nz,.easier2
 		ld		a,ROCKET_CREATION_COUNTDOWN
+		jr.		.cont2
+.easier2:
+		ld		a,ROCKET_CREATION_COUNTDOWN/4
+.cont2:
 		ld		[rocket_to_allow_generation_coundown],a		
 		ret
+		
 .set_inmune:
 		ld		a,1
 		ld		[inmune_already_generated],a
+		ld		a,[height+1]
+		or		a
+		jr		nz,.easier3
 		ld		a,INMUNE_CREATION_COUNTDOWN
+		jr.		.cont3
+.easier3:
+		ld		a,INMUNE_CREATION_COUNTDOWN/4
+.cont3:		
 		ld		[inmune_to_allow_generation_coundown],a		
 		ret
 
@@ -5529,68 +5761,75 @@ rand:
 
 ;cleans  from #00000 to #3FE00-1 and #40000 to #7c000
 clean_pattern_model_table:
-;plane A
-	ld		e,#0
-	ld		hl,#0000			;form #e000 to #f000
-	CALL	G9kSetVramWrite	
-		
-	call	clean_3_times		
-	
-;from #30000 to #3fe00-1
-	ld		de,#fe00-1
-.loop_1:
-	xor		a
-	out		[c],a
-	inc		de
-	
-	ld		a,d
-	or		e
-	jr		nz,.loop_1
-	
 
-
-
-;plane B
-	ld		e,#4
-	ld		hl,#0000			;form #e000 to #f000
-	CALL	G9kSetVramWrite	
-
-	call	clean_3_times
-
-;from #30000 to #7c000-1
-	ld		de,#c000-1
-.loop_2:
-	xor		a
-	out		[c],a
-	inc		de
-	
-	ld		a,d
-	or		e
-	jr		nz,.loop_2
-	
-	ret
-
-
-
-clean_3_times:
-	xor		a
-	ld		c,G9K_VRAM
-	ld		b,3
-.loop_2:
+	;let's clean tile 0 plane A at #00000
+	ld		b,16
+	ld		hl,0
+.loop1:
 	push	bc
-	ld		de,#0000
-.loop:	
+	push	hl
+	ld		e,#0
+	;hl set
+	CALL	G9kSetVramWrite	
 	xor		a
-	out		[c],a
-	inc		de
-	
-	ld		a,d
-	or		e
-	jr		nz,.loop
-
+	;4 bytes per 8x8 tile row (8 pixels)
+	ld		c,G9K_VRAM
+[4]	out		[c],a
+	pop		hl
+	ld		de,#80			;32 8x8 tiles per row, every line is 4 bytes long so 32x4=128=#80
+	add		hl,de
 	pop		bc
-	djnz	.loop_2
+	djnz	.loop1
+		
+
+
+	;let's clean tile 0 plane B	at #40000
+	ld		b,16
+	ld		hl,0
+.loop2:
+	push	bc
+	push	hl
+	ld		e,#4
+	;hl set
+	CALL	G9kSetVramWrite	
+	xor		a
+	;ld		b,4				;4 bytes per 8x8 tile row (8 pixels)
+	ld		c,G9K_VRAM
+[4]	out		[c],a
+	pop		hl
+	ld		de,#80			;32 8x8 tiles per row, every line is 4 bytes long so 32x4=128=#80
+	add		hl,de
+	pop		bc
+	djnz	.loop2
+
+
+;now clean name tables
+	;plane A, #7c000 - 7dfff
+	;plane B, #7c000 - 7dfff
+	
+	ld		e,#7
+	ld		hl,#c000
+	CALL	G9kSetVramWrite	
+	ld		hl,#4000
+	ld		c,G9K_VRAM
+	ld		b,0
+
+.loop3:
+	out		[c],b
+	dec		hl
+	
+	ld		a,h
+	or		l
+	jr		nz,.loop3
 	ret
+
+
+
+
+
+
+
+
 
 
 
@@ -6756,11 +6995,11 @@ gameplay_level:
 	dw	150,190
 	db	00000011b, 100, 150, 230, 255
 	dw	190,230
-	db	00000001b, 80, 200, 210, 255
+	db	00000001b, 100, 200, 210, 255
 	dw	230,270
-	db	00000001b, 30, 150, 180, 255
+	db	00000001b, 60, 160, 180, 255
 	dw	270,310
-	db	00000000b, 20, 180, 200, 255
+	db	00000000b, 30, 180, 200, 255
 	dw	310,1000
 	db	00000000b, 10, 200, 210, 255
 
@@ -6890,7 +7129,7 @@ remiendo:			;si supertile esta hecho por 4 tiles, se usa solo el superior izquie
 
 init_scrollB:
 
-	ld		hl,MAPAFONS +  (16*MAP_HEIGHT_B)		;one byte per 16x16 big tile
+	ld		hl,background_tilemap +  (16*MAP_HEIGHT_B)		;one byte per 16x16 big tile
 	ld		[base_map_pointerB],hl
 	ld		[current_map_pointerB],hl
 	
@@ -7035,14 +7274,14 @@ write_eight_scroll_VRAM_B:
 		CCF				;cf unset
 		
 		ld		hl,[base_map_pointerB]
-		ld		de,MAPAFONS ;map		
+		ld		de,background_tilemap ;map		
 		
 		sbc		hl,de				;substraction
 		ld		a,h
 		or		l				;0? did we reach the map top?
 		jr		nz,didnt_reach_map_topB
 		;reached map top
-		ld		hl,MAPAFONS + (16*MAP_HEIGHT_B)-16
+		ld		hl,background_tilemap + (16*MAP_HEIGHT_B)-16
 		jr		update_base_mapB
 didnt_reach_map_topB:		
 
@@ -7166,36 +7405,6 @@ flash_battery_delete:
 
 
 
-;	include	"./music/ttreplay.asm"
-;	include	"./music/ttreplayDAT.asm"
-;	include	"./music/ttsfxplay.asm"
-
-/*
-ttsfx_waveforms:
-sfx_PSG_STREAMS:
-	dw	sfx0
-	dw	sfx1
-	dw	sfx2
-	dw	sfx3
-	dw	sfx4
-	dw	sfx5
-	dw	sfx6
-	dw	sfx7
-	dw	sfx8
-	
-sfx_SCC_STREAMS:
-	dw	sfx0
-	dw	sfx1
-	dw	sfx2
-	dw	sfx3
-	dw	sfx4
-	dw	sfx5
-	dw	sfx6
-	dw	sfx7
-	dw	sfx8
-*/	
-	
-
 
 
 
@@ -7238,6 +7447,16 @@ logoV9990:
 sprites_file:
 	incbin		"bin/sprites.G9B"
 
+
+movement_background_spaceship_0:
+	incbin		"bin/movement_double_loop.bin"
+movement_background_spaceship_1:
+	incbin		"bin/movement_z.bin";"bin/movement_sin_mirror.bin"
+movement_background_spaceship_2:
+	incbin		"bin/movement_two_montains.bin"
+
+
+
 	ds	#c000-$
 
 
@@ -7246,7 +7465,9 @@ sprites_file:
 	org  #8000
 	
 MUSICA
-	INCBIN "music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+	INCBIN "music_opl4/tunes/WORLD1";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+MUSICA_opening
+	INCBIN "music_opl4/tunes/WORLD3";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
 	
 	;ds	#08c1
 ;title_song:
@@ -7291,10 +7512,10 @@ opl4_replayer_inmegarompage_end:
 		org		#8000
 
 
-MAPAFONS
+background_tilemap:
  INCBIN "bin/test_tilemap.bin";"MP2.BIN"  ;"MPFONS.BIN"
 
-GRAFONS
+background_tiles_G9B:
  INCBIN "bin/plane_B_tiles.G9B"  ;"bin/space_tiles.G9B";"CAR2R2.G9B" ;"CAR2"
 		ds	#C000-$
 

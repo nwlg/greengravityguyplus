@@ -59,6 +59,11 @@ falling_counter							#1	;db	0
 last_score_enemy_rendered				#2	;dw	0
 
 
+
+background_spaceship_on:				#1	;db	0
+background_spaceship_command_pointer:	#2	;dw	0
+
+
 inmune_flag								#1	;db	0			;0 false, 1 true
 inmune_countdown						#2	;dw	0			;ticks to finish inmunity & used to switch shield_scene
 shield_scene							#1	;db	0			;0 or 1
@@ -114,7 +119,7 @@ int_flag								#1	;db	0
 shield_sprites_attribs					#4*4	;ds	4*4
 player_sprites_attribs					#4*4	;ds	4*4	
 last_height_sprite_attribs				#1*4	;ds	1*4
-character_sprites_attribs				#(4*125) - (9*4)  ;ds	(4*125) - (8*4)				;max 125*4-4*4!
+character_sprites_attribs				#(4*125) - (9*4)  ;ds	(4*125) - (8*4)			
 
 
 
