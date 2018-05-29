@@ -89,6 +89,28 @@ variable_behaviour_delay_moving		byte	;0 false, 1 true
 
 
 
+		STRUCT BACKGROUND_ANIMATION_STR
+type					byte
+id						byte
+x						byte			;no in use
+y						byte
+;width					byte
+;height					byte
+
+vram_ptr				word			;very important
+code_action				word			;pointer to deal with this animation
+max_delay_counter		byte
+current_delay_counter	word			;extra byte for 6 frames background animations
+current_delay_counter_extra_max	byte	;
+stile_first_scene		byte		
+stile_last_scene		byte
+stile_current			byte			;next stile to render
+
+		ENDSTRUCT
+
+
+
+
 
 /*
 

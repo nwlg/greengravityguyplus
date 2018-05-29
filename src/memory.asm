@@ -1,6 +1,6 @@
 ;lists constants
 LIST_NULL			equ		#ff
-MAX_LIST_SIZE		equ		15		
+MAX_LIST_SIZE		equ		20		
 LIST_BLOCK_SIZE		equ		32
 
 

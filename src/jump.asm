@@ -260,16 +260,16 @@ business_as_usualB:
 ;
 ;
 		ld		a,b
-		;ground enemy generation just during upper bit tile check
-		;cp		GROUND_ENEMY_TILE_ON_MAP	;ground enemy?!!
-		;ld		de,0		;offset to apply on vram_scroll_pointer
-		;call	z,generate_ground_enemy
+		;background animations
+		cp		13*16		
+		ld		de,0		;offset to apply on vram_scroll_pointer
+		call	nc,generate_background_animation
 
 
 		call	copy_tiles_from_lookuptable_to_buffer_upper_row
 		
 		pop		hl
-		inc		hl
+		inc		hl							;pointer to the next supertile on the map
 		
 		di
 		ld		a,21
@@ -281,9 +281,10 @@ business_as_usualB:
 		ei
 		pop		af
 
-		;cp		GROUND_ENEMY_TILE_ON_MAP	;ground enemy?!!
-		;ld		de,4
-		;call	z,generate_ground_enemy
+		;background animations
+		cp		13*16		
+		ld		de,4		;offset to apply on vram_scroll_pointer
+		call	nc,generate_background_animation
 		
 		call	get_16x16_tile_record
 		
@@ -1653,12 +1654,12 @@ check_if_background_spaceship_showsup:
 		jr.		z,.h_is_zero
 		;h is 1
 		ld		a,l
-		cp		15			;means height is 270 (or so)
+		cp		14			;means height is 270 (or so)
 		jr.		z,.show_background_spaceship
 		ret
 .h_is_zero:
 		ld		a,l
-		cp		90;90
+		cp		90
 		jr.		z,.show_background_spaceship
 		cp		90*2		
 		jr.		z,.show_background_spaceship
@@ -3996,6 +3997,8 @@ update_all_elements_on_list:
 		jr.		nz,.process_enemy
 		bit		6,a							;LAST_HEIGHT_MARK
 		jr.		nz,.process_LAST_HEIGHT_MARK
+		bit		7,a							;BACKGROUND_ANIMATION
+		jr.		nz,.process_BACKGROUND_ANIMATION
 		
 		
 .list_item_processed:	
@@ -4096,6 +4099,27 @@ update_all_elements_on_list:
 
 
 
+.process_BACKGROUND_ANIMATION:
+		call	update_BACKGROUND_ANIM
+		
+		;;similar to platform, but increases y just one unit
+		;render sprite by default
+		ld		a,1
+		ld		[render_sprite],a		;true
+		
+		ld		a,[shiftDown]
+		and		a
+		jr.		z,.not_enemy				;out!		;no falling_counter check
+		ld		a,[samePlatform]
+		and		a
+		jr.		nz,.not_enemy				;out!		;no falling_counter check
+				
+		inc		[ix+PLATFORM_STR.y]		;scroll speed
+		
+		jr.		.not_enemy			;
+
+
+
 
 
 
@@ -4174,6 +4198,7 @@ update_all_elements_on_list:
 .process_platform_one_touch:
 .process_platform_regular:	
 .process_LAST_HEIGHT_MARK:	
+
 		;b index
 		;ix block start
 		
@@ -4216,6 +4241,9 @@ update_all_elements_on_list:
 		;algorith to remove platforms & enemies
 		; if enemy and dying and y>=212 ... remove it
 		; if another thing (platform or flying enemy) apply inf_lim<y<max_lim
+;;;		ld		a,[ix+PLATFORM_STR.type]
+;;;		bit		7,a
+;;;		jr		nz,.not_enemy				;background animation?
 		ld		a,[ix+PLATFORM_STR.type]
 		bit		4,a
 		jr		z,.not_enemy
@@ -4257,7 +4285,8 @@ update_all_elements_on_list:
 		jr		nz,.no_creation_so_carry_on			;flags for bit 6 are still available. If it's just the last_height sprite doesn't count as platform so don't decrease number of platforms
 		bit		4,a
 		jr.		nz,.no_creation_so_carry_on			;skip platform number update if it's not a platform		
-		
+		bit		7,a
+		jr.		nz,.no_creation_so_carry_on			;skip platform number dec if it's just a background animation
 		
 		ld		hl,number_platforms
 		dec		[hl]								;update number of platforms
@@ -4275,10 +4304,12 @@ update_all_elements_on_list:
 		ld		a,[ix+PLATFORM_STR.type]
 		bit		4,a
 		jr.		nz,.process_enemy_last_logic
-		
-		ld		a,[ix+PLATFORM_STR.type]
+		;ld		a,[ix+PLATFORM_STR.type]
 		bit		6,a
 		jr.		nz,.process_LAST_HEIGHT_MARK_last_logic
+		bit		7,a
+		jr.		nz,.list_item_processed				;nothing else to do with Background Animation
+		
 		
 		
 		;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; CHECK HIT ITEM
@@ -4721,7 +4752,7 @@ update_all_elements_on_list:
 		ld		a,191
 		ld		[iy+1],a
 		;attribs
-		ld		a,01100000b
+		ld		a,10100000b
 		ld		[iy+3],a
 		jr.		.list_item_processed
 
@@ -6627,7 +6658,7 @@ fade_out_14_palette_colors_make15th_brighter:
 
 
 fade_out_14_palette_colors_make15th_brighter:
-		ld		hl,paleta_planoB+(4*3) ; first colour is skipped already ... focus on colour index 5
+		ld		hl,paleta_planoB+(2*3) ; first colour is skipped already ... focus on colour index 3
 		ld		b,3*1
 .loop:
 		ld		a,[hl]
@@ -7016,7 +7047,7 @@ gameplay_level:
 ;;=============== BSCROLL
 
 MAP_HEIGHT_B			equ		330;40;16 ;400
-REMIENDO_FILL_STILE_ID	equ		33;46		;(see supertile map)
+REMIENDO_FILL_STILE_ID	equ		1;33;46		;(see supertile map)
 
 init_displayed_map:
 	di
@@ -7360,6 +7391,7 @@ carry_onB:
 
 
 
+
 ;;================ BSCROLL CODE ENDS
 
 
@@ -7368,8 +7400,221 @@ carry_onB:
 
 
 
+;
+;it's just an entity on the list of enemies
+;de - vram_scroll_pointer offset
+;a - supertile
+generate_background_animation:
+		push	ix
+
+		push	af
+		push	de
+
+		ld		hl,list1
+		ld		de,heap1
+		call	add_element_list	
+		;hl block start address or 0xFFFF if not more space
+		;b block number
+		inc		hl			;skip first control byte
+		push	hl
+		pop		ix		
+
+		pop		de
+		ld		hl,[vram_scroll_pointerB]
+		add		hl,de				;hl current vram pointer
+		ld		[ix+BACKGROUND_ANIMATION_STR.vram_ptr],l
+		ld		[ix+BACKGROUND_ANIMATION_STR.vram_ptr+1],h
+
+		pop		af
+		push	af
+		call	get_background_animation_type_from_supertile
+		;a holds background animation type
+		ld		[ix+BACKGROUND_ANIMATION_STR.type],a
+		ld		[ix+BACKGROUND_ANIMATION_STR.y],255-8				;******************************************************* WARNING ... if you change this tile will be killed at wrong time
+		ld		[ix+BACKGROUND_ANIMATION_STR.max_delay_counter],b
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter],b		
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter+1],c
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter_extra_max],c		
+		ld		[ix+BACKGROUND_ANIMATION_STR.code_action],l 
+		ld		[ix+BACKGROUND_ANIMATION_STR.code_action+1],h
+		ld		[ix+BACKGROUND_ANIMATION_STR.stile_first_scene],d
+		ld		[ix+BACKGROUND_ANIMATION_STR.stile_current],d
+		ld		[ix+BACKGROUND_ANIMATION_STR.stile_last_scene],e
+
+		pop		af
+		pop		ix
+
+		ret
 
 
+
+;a - supertile id
+; ret 
+;	a - background_animation_type constant
+;	hl - specific code to deal with such type
+;	b - max delay counter
+;	c - extra delay
+;	d - first stile scene
+;	e - last stile scene
+get_background_animation_type_from_supertile:
+		cp		15*16
+		jr		z,.set_BACKGROUND_ANIM0
+		cp		(15*16)+4
+		jr		z,.set_BACKGROUND_ANIM0
+		cp		(15*16)+8
+		jr		z,.set_BACKGROUND_ANIM0
+		cp		(13*16)+6
+		jr		z,.set_BACKGROUND_ANIM0
+		cp		(13*16)+10
+		jr		z,.set_BACKGROUND_ANIM0
+
+
+
+		cp		13*16
+		jr		z,.set_BACKGROUND_ANIM1
+		cp		14*16
+		jr		z,.set_BACKGROUND_ANIM1
+		cp		(14*16)+6
+		jr		z,.set_BACKGROUND_ANIM1	
+		;if not found ... error!
+		jr		$	
+		;ret
+.set_BACKGROUND_ANIM0:
+		ld		d,a
+		add		3
+		ld		e,a
+		ld		a,BACKGROUND_ANIM0
+		ld		hl,update_BACKGROUND_ANIM0
+		ld		b,6;4
+		ld		c,0
+		ret
+.set_BACKGROUND_ANIM1:
+		ld		d,a
+		add		5
+		ld		e,a
+		ld		a,BACKGROUND_ANIM1
+		ld		hl,update_BACKGROUND_ANIM1
+		ld		b,5;3
+		ld		c,4								;first frame set 4 countdowns
+		ret
+
+
+
+
+;ix - BACKGROUND_ANIMATION_STR
+update_BACKGROUND_ANIM:
+		dec		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter]
+		ret		nz
+
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.max_delay_counter]
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter],a		;reset counter
+		;render stile
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.stile_current]
+		
+		ld 		l,[ix+BACKGROUND_ANIMATION_STR.vram_ptr]
+		ld		h,[ix+BACKGROUND_ANIMATION_STR.vram_ptr+1]
+
+		push	ix							;save struct to be updated later		
+		push	hl							;vram pointer
+		call	get_16x16_tile_record
+		;ix 	record address					
+		pop		hl							;vram pointer
+		push	ix							;save tiles from stile base		(*1)
+		
+		;send to vram		
+		ld		e,#7
+		push	hl							;save VRAM pointer
+		CALL	G9kSetVramWrite	
+		ld		a,[ix+1]
+		out		[G9K_VRAM],a
+		ld		a,[ix+0]
+		out		[G9K_VRAM],a
+		ld		a,[ix+3]
+		out		[G9K_VRAM],a
+		ld		a,[ix+2]
+		out		[G9K_VRAM],a
+
+
+		;stack here top-> ix  vrampointer, stile base, ix struct
+
+
+		;;;ojo aqui! .. ahora deberiamos sumar 128 bytes para que pinte la fila de abajo de tiles del supertile
+		;;;NO HAY PELIGRO DE QUE PINTE MAL EN EL BORDE DE LA VRAM #7E000- #7FFFF ... ES DECIR ... la direccion mas cercana al borde (#7FFFF) de la parte superior
+		;;;sera #7FFFD - #80 donde va escribir ... asi que al sumar #80 se quedara en #7FFFD (y luego se escribirian 4 bytes hasta #7FFFF)
+
+		pop		hl					;get previous VRAM pointer
+		ld		de,#80
+		add		hl,de				;new pointer below the original vram address to draw lower row
+		jr		nc,.not_overflow
+		ld		h,#e0				;fix if overflow for the lowerline (hl came as #FFA4, adding #80 is overflow ... (#0024) now will be #e024
+.not_overflow:
+		ld		e,#7
+		CALL	G9kSetVramWrite		
+		
+		pop		ix					;restore tiles from stile source		(1*)
+		ld		de,4
+		add		ix,de				;skip 4 bytes
+		ld		a,[ix+1]
+		out		[G9K_VRAM],a
+		ld		a,[ix+0]
+		out		[G9K_VRAM],a
+		ld		a,[ix+3]
+		out		[G9K_VRAM],a
+		ld		a,[ix+2]
+		out		[G9K_VRAM],a
+		
+		pop		ix					;restore struct
+			
+		ld 		l,[ix+BACKGROUND_ANIMATION_STR.code_action]
+		ld		h,[ix+BACKGROUND_ANIMATION_STR.code_action+1]
+		jp		[hl]		;jp update_BACKGROUND_ANIM0 or jp update_BACKGROUND_ANIM1
+	
+
+		
+		
+;ix - BACKGROUND_ANIMATION_STR
+update_BACKGROUND_ANIM0
+		;next
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.stile_current]
+		inc		a
+		ld		b,[ix+BACKGROUND_ANIMATION_STR.stile_last_scene]
+		inc		b
+		cp		b	;if new a<b+1 everything ok
+		jr		c,.set_new_scene
+		;reset scene
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.stile_first_scene]
+.set_new_scene:
+		ld		[ix+BACKGROUND_ANIMATION_STR.stile_current],a
+		ret
+
+
+
+;ix - BACKGROUND_ANIMATION_STR
+update_BACKGROUND_ANIM1:
+		;next
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.stile_current]
+		;if a is stile_first_scene ?
+		ld		b,[ix+BACKGROUND_ANIMATION_STR.stile_first_scene]
+		cp		b
+		jr		nz,.carry_on
+		dec		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter+1]
+		ret		nz
+		push	af
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.current_delay_counter_extra_max]
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter+1],a
+		pop		af
+		;current scene
+.carry_on:		
+		inc		a	;next scene
+		ld		b,[ix+BACKGROUND_ANIMATION_STR.stile_last_scene]
+		inc		b
+		cp		b	;if new a<b+1 everything ok
+		jr		c,.set_new_scene
+		;reset scene
+		ld		a,[ix+BACKGROUND_ANIMATION_STR.stile_first_scene]
+.set_new_scene:
+		ld		[ix+BACKGROUND_ANIMATION_STR.stile_current],a
+		ret
 
 
 
