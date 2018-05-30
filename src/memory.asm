@@ -30,6 +30,7 @@ b_cutre_scroll					#3	;ds	3
 vram_first_pattern_name			#2	;dw	0
 
 
+press_fire_delay_state			#2	;dw	
 puntero_paleta_logo				#2	;dw	0
 palette_cycling					#1	;db	0		;0 - false, 1 -> true!
 paleta_planoB					#3*15	;ds	3*15	;skip first color , so just 15 colors
@@ -154,5 +155,6 @@ cheat					#1	;db	0
 slotvar					#1	;db	0
 music_frame_counter		#1	;db	0
 last_height				#2	;dw	0
+hi_score				#4
 ;opl4 replayer from here!
 opl4_replayer_mem_start	#0

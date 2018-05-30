@@ -558,7 +558,9 @@ skip_opl4:
 		ld		[last_height],hl			;set initially a stupid height !=0
 		
 		;ei
-
+		ld		hl,#0000					;just in case
+		ld		[hi_score],hl
+		ld		[hi_score+2],hl
 
 
 
@@ -596,11 +598,35 @@ restart_game:
 
 		call	print_bitvision_minilogo
 
-		;ld		hl,#500
-		;ld		[palette_delay],a
+
+
+
+		ld		hl,hi_score_text
+		call	update_text_on_plane_A
+		ld		hl,#c980+(2*3)
+		call	print_text_on_plane_A
+
+		;current_score is BCD we need to move it as ASCII
+		ld		ix,hi_score
+		ld		iy,text_buffer_to_set_on_VRAM		
+		ld		a,8				;4 tiles, 4 double tiles names
+		ld		[iy],a
+		inc		iy
+		repeat	4
+		ld		[iy+1],#07
+		ld		a,[ix]		
+		add		(#a0-32)+'0'		
+		ld		[iy],a
+[2]		inc		iy
+		inc		ix
+		endrepeat
+		ld		hl,#c980+(2*3)+(8*2)+(1*2)
+		call	print_text_on_plane_A
 
 		ld		a,1
 		ld		[palette_cycling],a					;switch palette cycling on
+		ld		hl,#0008						
+		ld		[press_fire_delay_state],hl			;delay, status
 		
 .reset_palette_round:
 		ld		hl,logo_glowing_effect
@@ -621,6 +647,31 @@ restart_game:
 		
 
 [3]		call	myG9KVSync
+
+		ld		hl,[press_fire_delay_state]
+		dec		l
+		jr		nz,.store
+		ld		l,#08
+		ld		a,h
+		cpl			;it doesn't update Z flag 
+		or		a
+		ld		h,a
+		push	hl
+		jr		nz,.show
+	;hide
+		ld		hl,press_fire_to_start_blank
+		jr.		.display
+.show:	
+		ld		hl,press_fire_to_start
+.display:
+		call	update_text_on_plane_A
+		ld		hl,#c880
+		call	print_text_on_plane_A		
+		pop		hl
+.store:
+		ld		[press_fire_delay_state],hl
+
+
 		
 ;;;;		push	hl
 ;;;;		call	delay_palette_shit
@@ -636,6 +687,9 @@ restart_game:
 		pop		bc
 		dec		b
 		jr.		z,.reset_palette_round
+		
+		
+		
 		jr		.end
 
 
@@ -2601,7 +2655,7 @@ process_dead_scene:
 
 		ld		a,[its_player_dead]
 		or		a
-		jr		z,.check_if_very_low
+		jr.		z,.check_if_very_low
 		;ok...this guy is dead... Is he already falling?
 		cp		DEAD_BECAUSE_OF_FALLING
 		jr		z,.end							;die straight away
@@ -2636,7 +2690,39 @@ process_dead_scene:
 		ld		hl,[height]
 		ld		[last_height],hl						;save height
 
+		ld		ix,hi_score
+		ld		iy,current_score
+		ld		a,[ix]
+		cp		[iy+0]				;hiscore - score  , nC-> hiscore is greater
+		jr		z,.cont_0
+		jr		c,.new_high_score
+		jr.		.after_high_score
+.cont_0:
+		ld		a,[ix+1]
+		cp		[iy+1]				
+		jr		z,.cont_1
+		jr		c,.new_high_score
+		jr.		.after_high_score
+.cont_1:
+		ld		a,[ix+2]
+		cp		[iy+2]				
+		jr		z,.cont_2
+		jr		c,.new_high_score
+		jr.		.after_high_score
+.cont_2:
+		ld		a,[ix+3]
+		cp		[iy+3]				
+		jr		c,.new_high_score
+		jr.		.after_high_score
 
+.new_high_score:
+		ld		hl,current_score
+		ld		de,hi_score
+		ld		bc,4
+		ldir
+
+
+.after_high_score:
 		ld		b,200
 .delay_loop_2:
 		call	myG9KVSync
@@ -5195,6 +5281,7 @@ init_reset_game:
 		ld		[current_score+2],hl
 		ld		[current_height],hl
 		ld		[current_height+2],hl
+
 		ld		[inmune_countdown],hl
 		ld		[rocket_countdown],hl
 
@@ -7061,7 +7148,7 @@ init_displayed_map:
 
 	
 	ld		hl,initial_map
-	ld		b,13
+	ld		b,14			;14 16x16 rows (actually is 13.25 ;-) )
 .next_map_row:	
 	push	bc
 	;upper file
@@ -7432,7 +7519,7 @@ generate_background_animation:
 		ld		[ix+BACKGROUND_ANIMATION_STR.type],a
 		ld		[ix+BACKGROUND_ANIMATION_STR.y],255-8				;******************************************************* WARNING ... if you change this tile will be killed at wrong time
 		ld		[ix+BACKGROUND_ANIMATION_STR.max_delay_counter],b
-		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter],b		
+		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter],1			
 		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter+1],c
 		ld		[ix+BACKGROUND_ANIMATION_STR.current_delay_counter_extra_max],c		
 		ld		[ix+BACKGROUND_ANIMATION_STR.code_action],l 
@@ -7467,6 +7554,8 @@ get_background_animation_type_from_supertile:
 		jr		z,.set_BACKGROUND_ANIM0
 		cp		(13*16)+10
 		jr		z,.set_BACKGROUND_ANIM0
+		cp		(14*16)+12
+		jr		z,.set_BACKGROUND_ANIM0
 
 
 
@@ -7495,7 +7584,7 @@ get_background_animation_type_from_supertile:
 		ld		a,BACKGROUND_ANIM1
 		ld		hl,update_BACKGROUND_ANIM1
 		ld		b,5;3
-		ld		c,4								;first frame set 4 countdowns
+		ld		c,3								;first frame set 4 countdowns
 		ret
 
 
@@ -7525,7 +7614,7 @@ update_BACKGROUND_ANIM:
 		ld		e,#7
 		push	hl							;save VRAM pointer
 		CALL	G9kSetVramWrite	
-		ld		a,[ix+1]
+		ld		a,[ix+1]					;I don't bloody remember why this table is not well sorted  ... TODO: Review this!!!
 		out		[G9K_VRAM],a
 		ld		a,[ix+0]
 		out		[G9K_VRAM],a
@@ -7539,14 +7628,13 @@ update_BACKGROUND_ANIM:
 
 
 		;;;ojo aqui! .. ahora deberiamos sumar 128 bytes para que pinte la fila de abajo de tiles del supertile
-		;;;NO HAY PELIGRO DE QUE PINTE MAL EN EL BORDE DE LA VRAM #7E000- #7FFFF ... ES DECIR ... la direccion mas cercana al borde (#7FFFF) de la parte superior
-		;;;sera #7FFFD - #80 donde va escribir ... asi que al sumar #80 se quedara en #7FFFD (y luego se escribirian 4 bytes hasta #7FFFF)
+		;;;HAY PELIGRO DE QUE PINTE MAL EN EL BORDE DE LA VRAM #7E000- #7FFFF ... ES DECIR ... la direccion mas cercana al borde (#7FFFF) de la parte superior
 
 		pop		hl					;get previous VRAM pointer
 		ld		de,#80
 		add		hl,de				;new pointer below the original vram address to draw lower row
 		jr		nc,.not_overflow
-		ld		h,#e0				;fix if overflow for the lowerline (hl came as #FFA4, adding #80 is overflow ... (#0024) now will be #e024
+		ld		h,#e0				;;;;fix if overflow for the lowerline (hl came as #FFA4, adding #80 is overflow ... (#0024) now will be #e024
 .not_overflow:
 		ld		e,#7
 		CALL	G9kSetVramWrite		
@@ -7554,7 +7642,7 @@ update_BACKGROUND_ANIM:
 		pop		ix					;restore tiles from stile source		(1*)
 		ld		de,4
 		add		ix,de				;skip 4 bytes
-		ld		a,[ix+1]
+		ld		a,[ix+1]			;I don't bloody remember why this table is not well sorted  ... TODO: Review this!!!
 		out		[G9K_VRAM],a
 		ld		a,[ix+0]
 		out		[G9K_VRAM],a
@@ -7624,7 +7712,12 @@ update_BACKGROUND_ANIM1:
 
 
 
-
+press_fire_to_start:
+		db		"PRESS FIRE TO START",0
+press_fire_to_start_blank:
+		db		"                   ",0	
+hi_score_text:
+		db		"HI-SCORE",0
 score_text:
 		db		"SCORE",0
 height_text:
