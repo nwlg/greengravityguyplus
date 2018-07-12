@@ -234,7 +234,7 @@ business_as_usualB:
 		ld		hl,[current_map_pointerB]
 		
 		di
-		ld		a,21
+		ld		a,28;21
 		ld		[#7000],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
@@ -272,7 +272,7 @@ business_as_usualB:
 		inc		hl							;pointer to the next supertile on the map
 		
 		di
-		ld		a,21
+		ld		a,28;21
 		ld		[#7000],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
@@ -301,7 +301,7 @@ _low_rowB:
 		inc		hl
 		
 		di
-		ld		a,21
+		ld		a,28;21
 		ld		[#7000],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
@@ -428,9 +428,9 @@ carry_on:
 			ld      a,5
 loop_load_sram_data:			
 			ld      [#7000],a								;megarom block from #8000
-			call	load_16kb_chunk			
+			;call	load_16kb_chunk			
 			inc		a
-			cp		16+5
+			cp		23+5;16+5
 			jr.		nz,loop_load_sram_data
 		    
 		   
@@ -501,7 +501,7 @@ skip_opl4:
 
 	di
 ;B plane tiles image
-		ld		a,21
+		ld		a,28;21
 		ld		[#7000],a
 		ld		iyl,4
 		ld		de,#0000
@@ -598,7 +598,7 @@ restart_game:
 
 
 		ld		hl,mwk_header
-;		call	load_mwkdata				;populates waves and tones_data RAM variables
+		;call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA_opening
@@ -742,7 +742,7 @@ restart_game:
 		call	carga_paleta_g9b			
 		
 		
-		ld		a,21
+		ld		a,28;21
 		ld  	[#7000],a
 		ld		a,16
 		ld		hl,background_tiles_G9B+#10			;palette start
@@ -786,7 +786,7 @@ restart_game:
 		di
 
 		ld		hl,mwk_header
-;		call	load_mwkdata				;populates waves and tones_data RAM variables
+		;call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
@@ -4001,7 +4001,7 @@ bomb_flash_fx:
 	;ld		b,3*16	
 	;call	g9k_writepalette2	
 		di
-		ld		a,21
+		ld		a,28;21
 		ld		[#7000],a
 		ld		a,16
 		ld		hl,background_tiles_G9B+#10			;palette start
@@ -7751,7 +7751,7 @@ map_tiles_lookup:
 
 
 mwk_header:
-	incbin		"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
+	incbin		"music_opl4/main.mwm";ggg_mwm_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
 
 
 random_file:
@@ -7834,14 +7834,14 @@ opl4_replayer_inmegarompage_end:
 
 ;page 5 & more 
 	org	   #200000	  
-	incbin	"music_opl4/moonsound_sram_0x0_0x03caa4.dat"	;includes headers & data
-	ds     #200000 + (16384*16) - $	
+	incbin	"music_opl4/moonsound_wav_mem_0x0_0x595a0.dat";"music_opl4/moonsound_sram_0x0_0x03caa4.dat"	;includes headers & data
+	ds     #200000 + (16384*23) - $	
 		   
 		   
 
 
 
-;page 16+5=21
+;page 23+5=28;16+5=21
 
 		org		#8000
 

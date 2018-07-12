@@ -73,17 +73,17 @@ DELAY				equ		2
 
 ;SFXs
 
-STEP1				equ		#89
-STEP2				equ		#8a
-BOUNCE				equ		#8b
-FALLING				equ		#8c
-ITEM_TAKEN			equ		#8d
-KILL_ENEMY			equ		#8e
-UFO_COMING_UP		equ		#8f
-BEEN_KILLED			equ		#90
-JET_IGNITION		equ		#91
-ROCKET_FLYING		equ		#92
-KILL_THEM_ALL		equ		#93
+STEP1				equ		#89+10
+STEP2				equ		#8a+10
+BOUNCE				equ		#8b+10
+FALLING				equ		#8c+10
+ITEM_TAKEN			equ		#8d+10
+KILL_ENEMY			equ		#8e+10
+UFO_COMING_UP		equ		#8f+10
+BEEN_KILLED			equ		#90+10
+JET_IGNITION		equ		#91+10
+ROCKET_FLYING		equ		#92+10
+KILL_THEM_ALL		equ		#93+10
 
 
 
