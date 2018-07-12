@@ -428,7 +428,7 @@ carry_on:
 			ld      a,5
 loop_load_sram_data:			
 			ld      [#7000],a								;megarom block from #8000
-			;call	load_16kb_chunk			
+			call	load_16kb_chunk			
 			inc		a
 			cp		23+5;16+5
 			jr.		nz,loop_load_sram_data
@@ -598,7 +598,7 @@ restart_game:
 
 
 		ld		hl,mwk_header
-		;call	load_mwkdata				;populates waves and tones_data RAM variables
+		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA_opening
@@ -786,7 +786,7 @@ restart_game:
 		di
 
 		ld		hl,mwk_header
-		;call	load_mwkdata				;populates waves and tones_data RAM variables
+		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
 		ld		[#7000],a		
 		LD HL,MUSICA
@@ -7751,7 +7751,7 @@ map_tiles_lookup:
 
 
 mwk_header:
-	incbin		"music_opl4/main.mwm";ggg_mwm_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
+	incbin		"music_opl4/ggg_mwk_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
 
 
 random_file:
