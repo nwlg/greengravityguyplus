@@ -320,7 +320,19 @@ _low_rowB:
 
 
 
+G9kSetVramWrite:
+; Function :    Sets Vram write address
+; Input    : 	E:HL VRAM address
+; Output   : 	none
+; Modifies : 	A,C
 
+                 LD      A,G9K_WRITE_ADDR
+                 OUT     (G9K_REG_SELECT),A
+                 LD      C,G9K_REG_DATA
+                 OUT     (C),L
+                 OUT     (C),H
+                 OUT     (C),E
+                 RET
 
 
 carry_on:
@@ -672,10 +684,7 @@ restart_game:
 		ld		[press_fire_delay_state],hl
 
 
-		
-;;;;		push	hl
-;;;;		call	delay_palette_shit
-;;;;		pop		hl
+	
 
 		;palette load on the isr
 
@@ -1451,9 +1460,6 @@ l8:
 
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-
-
 
 
 
@@ -6360,19 +6366,7 @@ G9kSetupCopyRamToXY:
 
 
 
-G9kSetVramWrite:
-; Function :    Sets Vram write address
-; Input    : 	E:HL VRAM address
-; Output   : 	none
-; Modifies : 	A,C
 
-                 LD      A,G9K_WRITE_ADDR
-                 OUT     (G9K_REG_SELECT),A
-                 LD      C,G9K_REG_DATA
-                 OUT     (C),L
-                 OUT     (C),H
-                 OUT     (C),E
-                 RET
 
 G9kSetVramRead:
 ; Function :    Sets Vram read address
@@ -7731,7 +7725,7 @@ score_text_delete:
 final_message:
 		db		"CONGRATULATIONS!!!",0
 game_over_text:
-		db		"GAME OVER",0
+		db		"GAME  OVER",0
 flash_battery_sign:
 		db		127,0					;last character
 flash_battery_delete:
@@ -7785,6 +7779,8 @@ logoV9990:
 sprites_file:
 	incbin		"bin/sprites.G9B"
 
+;help_tiles:
+;	incbin		"bin/help/buttons.G9B"
 
 movement_background_spaceship_0:
 	incbin		"bin/movement_double_loop.bin"
@@ -7803,7 +7799,7 @@ movement_background_spaceship_2:
 	org  #8000
 	
 MUSICA
-	INCBIN "music_opl4/tunes/WORLD1";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+	INCBIN "music_opl4/original_tunes/main_tune";"music_opl4/tunes/WORLD1";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
 MUSICA_opening
 	INCBIN "music_opl4/tunes/WORLD3";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
 	
@@ -7849,13 +7845,18 @@ opl4_replayer_inmegarompage_end:
 
 		org		#8000
 
-
 background_tilemap:
  INCBIN "bin/test_tilemap.bin";"MP2.BIN"  ;"MPFONS.BIN"
 
 background_tiles_G9B:
  INCBIN "bin/plane_B_tiles.G9B"  ;"bin/space_tiles.G9B";"CAR2R2.G9B" ;"CAR2"
 		ds	#C000-$
+
+
+
+
+
+
 
 
 	include "memory.asm"

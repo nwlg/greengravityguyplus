@@ -1,0 +1,352 @@
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.06.08 - 09:42:01]
+
+memory.asm
+Errors: 4
+
+       1   00:0000                      ;lists constants
+       2   00:0000  (00:00FF)           LIST_NULL			equ		#ff
+       3   00:0000  (00:0014)           MAX_LIST_SIZE		equ		20		
+       4   00:0000  (00:0020)           LIST_BLOCK_SIZE		equ		32
+       5   00:0000                      
+       6   00:0000                      
+       7   00:0000                      	;;include	"structs.asm"
+       8   00:0000                      	
+       9   00:0000                      	
+      10   00:0000                      	;org		#c000    ;#C2DE
+      11   00:0000  (C000)              	map	0xc000	
+      12   00:0000                      ;;	include	"music/ttreplayRAM.asm"
+      13   00:0000                      ;;	include	"music/ttsfxplay_RAM.asm"
+      14   00:0000                      
+      15   00:0000                      
+      16   00:0000                      	include	"music_opl4/ramvariables.asm"
+       1.  00:0000                      ;.area _DATA
+       2.  00:0000                      
+       3.  00:0000  (00:C000)           waves:          #48*25 ;ds 48 * 25
+       4.  00:0000  (00:C4B0)           tones_data:     #64
+       5.  00:0000                      
+music_opl4/ramvariables.asm(6) : Label not found: wav_tbl_end
+music_opl4/ramvariables.asm(6) : Label not found: wav_tbl_start
+       6.  00:0000  (00:C4F0)           play_table_wav: #wav_tbl_end - wav_tbl_start  ;ds wav_tbl_end - wav_tbl_start ; 480 bytes
+       7.  00:0000                      
+       8.  00:0000  (00:C4F0)           play_busy:      #1      ; status:   0 = not playing
+       9.  00:0000  (00:C4F1)           songdata_adres: #2      ; address of song data
+      10.  00:0000  (00:C4F3)           play_pos:       #1      ; current position
+      11.  00:0000  (00:C4F4)           play_step:      #1      ; current step
+      12.  00:0000  (00:C4F5)           status:         #3      ; status bytes (0 = off)
+      13.  00:0000  (00:C4F8)           step_buffer:    #25     ; decrunched step, played next int
+      14.  00:0000  (00:C511)           play_speed:     #1      ; current play speed
+      15.  00:0000  (00:C512)           play_tspval:    #1      ; current transpose
+      16.  00:0000  (00:C513)           play_timercnt:  #1      ; tempo counter
+      17.  00:0000  (00:C514)           current_pat:    #1
+      18.  00:0000  (00:C515)           play_fading:    #1
+      19.  00:0000  (00:C516)           play_fadecnt:   #1
+      20.  00:0000  (00:C517)           play_fadespd:   #1
+      21.  00:0000  (00:C518)           play_fadetcnt:  #1
+      22.  00:0000                      
+      23.  00:0000                      ;; song settings loaded from file
+      24.  00:0000  (00:C519)           xleng:          #1      ; Song length
+      25.  00:0000  (00:C51A)           xloop:          #1      ; Loop position
+      26.  00:0000  (00:C51B)           xwvstpr:        #24     ; Stereo settings Wave
+      27.  00:0000  (00:C533)           xtempo:         #1      ; Tempo
+      28.  00:0000  (00:C534)           xhzequal:       #1      ; Base frequency
+      29.  00:0000  (00:C535)           xdetune:        #24     ; Detune settings
+      30.  00:0000  (00:C54D)           xmodtab:        #3*16   ; Modulation tables
+      31.  00:0000  (00:C57D)           xbegwav:        #24     ; Start waves
+      32.  00:0000  (00:C595)           xwavnrs:        #48     ; Wave numbers
+      33.  00:0000  (00:C5C5)           xwavvols:       #48     ; Wave volumes
+      34.  00:0000                      
+      35.  00:0000  (00:C5F5)           pat_address:    #2
+      36.  00:0000  (00:C5F7)           pos_address:    #2
+      37.  00:0000  (00:C5F9)           songdata_ptr:   #2
+      38.  00:0000                      
+      39.  00:0000                      ;; ISR
+      40.  00:0000  (00:C5FB)           old_int:        #5
+music_opl4/ramvariables.asm(41) : Label not found: opl4_isr_end
+music_opl4/ramvariables.asm(41) : Label not found: opl4_isr_start
+      41.  00:0000  (00:C600)           new_int:        #opl4_isr_end - opl4_isr_start
+      42.  00:0000                      
+      43.  00:0000                      ;; extra-lfo settings
+      44.  00:0000  (00:C600)           xls_tabel:      #18
+      45.  00:0000                      
+      46.  00:0000                      ;.area _CODE
+      17   00:0000                      
+      18   00:0000                      	
+      19   00:0000  (00:C612)           current_skill_level_pointer		#2 	;dw	0
+      20   00:0000  (00:C614)           puntero_g9b						#2	;dw	0
+      21   00:0000  (00:C616)           block_size						#2	;dw	0
+      22   00:0000  (00:C618)           blocks							#1	;db	0
+      23   00:0000                      ;bitbuster stuff
+      24   00:0000  (00:C619)           source_length:					#2	;dw	0		; length of source string
+      25   00:0000  (00:C61B)           aux								#2	;dw	0
+      26   00:0000                      
+      27   00:0000                      
+      28   00:0000  (00:C61D)           scroll_B_updated				#1	;db	0		;0 false, 1 true
+      29   00:0000  (00:C61E)           b_cutre_scroll					#3	;ds	3
+      30   00:0000  (00:C621)           vram_first_pattern_name			#2	;dw	0
+      31   00:0000                      
+      32   00:0000                      
+      33   00:0000  (00:C623)           press_fire_delay_state			#2	;dw	
+      34   00:0000  (00:C625)           puntero_paleta_logo				#2	;dw	0
+      35   00:0000  (00:C627)           palette_cycling					#1	;db	0		;0 - false, 1 -> true!
+      36   00:0000  (00:C628)           paleta_planoB					#3*15	;ds	3*15	;skip first color , so just 15 colors
+      37   00:0000  (00:C655)           update_Bplane_palette_flag		#1	;db	0	;0 false, 1 true
+      38   00:0000  (00:C656)           palette_delay					#2	;dw	0
+      39   00:0000  (00:C658)           last_palette_height_updated		#1	;db	0
+      40   00:0000                      
+      41   00:0000                      
+      42   00:0000  (00:C659)           pl1 							#16	;PLAYER_STR
+      43   00:0000  (00:C669)           lastHitPlatform					#2	;dw	0
+      44   00:0000                      
+      45   00:0000  (00:C66B)           controller_status				#1	;db	0
+      46   00:0000                      
+      47   00:0000  (00:C66C)           random_index					#1	;db	0
+      48   00:0000  (00:C66D)           current_list_index				#1	;db	0
+      49   00:0000  (00:C66E)           current_list_address			#2	;dw	0
+      50   00:0000  (00:C670)           current_sprite_attrib_list_pointer		#2	;dw	0
+      51   00:0000  (00:C672)           number_sprites_used_current				#1	;db	0
+      52   00:0000  (00:C673)           number_sprites_used_prev				#1	;db	0
+      53   00:0000  (00:C674)           number_bytes_spat_with_ff_to_send		#2	;dw	0
+      54   00:0000  (00:C676)           number_platforms						#1	;db	0
+      55   00:0000  (00:C677)           render_sprite							#1	;db	0				;0 false, 1 true
+      56   00:0000  (00:C678)           its_player_dead							#1	;db	0			;0 false, 1 true					;;;TODO: rename this var to is_player_dead
+      57   00:0000  (00:C679)           enemy_generation_mask					#1	;db	0
+      58   00:0000  (00:C67A)           falling_counter							#1	;db	0
+      59   00:0000                      
+      60   00:0000  (00:C67B)           last_score_enemy_rendered				#2	;dw	0
+      61   00:0000                      
+      62   00:0000                      
+      63   00:0000                      
+      64   00:0000  (00:C67D)           background_spaceship_on:				#1	;db	0
+      65   00:0000  (00:C67E)           background_spaceship_command_pointer:	#2	;dw	0
+      66   00:0000                      
+      67   00:0000                      
+      68   00:0000  (00:C680)           inmune_flag								#1	;db	0			;0 false, 1 true
+      69   00:0000  (00:C681)           inmune_countdown						#2	;dw	0			;ticks to finish inmunity & used to switch shield_scene
+      70   00:0000  (00:C683)           shield_scene							#1	;db	0			;0 or 1
+      71   00:0000                      
+      72   00:0000  (00:C684)           rocket_on								#1	;db	0			;0 false, 1 true
+      73   00:0000  (00:C685)           rocket_countdown						#2	;dw	0			;ticks to finish rocket item
+      74   00:0000                      
+      75   00:0000                      
+      76   00:0000  (00:C687)           sample_channel_out						#1	;dw	0			;0->opl4 channel 21, 1->opl4 channel 22
+      77   00:0000                      
+      78   00:0000  (00:C688)           flash_battery							#1	;db	0			;0 false, 1 true   (owns or not that battery)
+      79   00:0000  (00:C689)           kill_all_enemies_at_this_frame:			#1	;db	0		;0 false, 1 true   
+      80   00:0000  (00:C68A)           bomb_flash_countdown					#2	;dw	0		;+0 active true/false +1 counter
+      81   00:0000                      
+      82   00:0000  (00:C68C)           flash_battery_already_generated			#1	;db	0		;0 false, 1 true			;to avoid several identical items at same screen
+      83   00:0000  (00:C68D)           rocket_already_generated				#1	;db	0		;0 false, 1 true
+      84   00:0000  (00:C68E)           inmune_already_generated				#1	;db	0		;0 false, 1 true
+      85   00:0000                      
+      86   00:0000                      
+      87   00:0000  (00:C68F)           flash_battery_to_allow_generation_coundown	#1	;db	0		;until 0 not chance to generate this item again
+      88   00:0000  (00:C690)           rocket_to_allow_generation_coundown			#1	;db	0				
+      89   00:0000  (00:C691)           inmune_to_allow_generation_coundown			#1	;db	0				
+      90   00:0000                      
+      91   00:0000                      
+      92   00:0000                      
+      93   00:0000  (00:C692)           shiftDown								#1	;db	0				;0 false, 1 true
+      94   00:0000  (00:C693)           samePlatform							#1	;db	0				;0 false, 1 true
+      95   00:0000  (00:C694)           height									#2	;dw	0
+      96   00:0000  (00:C696)           creationCounter							#1	;db	0
+      97   00:0000  (00:C697)           maxCreationCounter						#1	;db	0				;threshold ... game difficulty depends on this ... from 30*1 to 30*4
+      98   00:0000  (00:C698)           cycle_counter							#1	;db	0
+      99   00:0000                      
+     100   00:0000  (00:C699)           up_key_down								#1	;db	0
+     101   00:0000                      
+     102   00:0000                      
+     103   00:0000  (00:C69A)           SDV										#1	;db	0
+     104   00:0000  (00:C69B)           DSDS									#1	;db	0				;DOODLE SCROLL DOWN SPEED (higher number to fall faster)
+     105   00:0000  (00:C69C)           BSDS									#1	;db	0				;PLATFORM SCROLL DOWN SPEED (higher number to fall faster)
+     106   00:0000                      
+     107   00:0000                      ;acceleration			db		0
+     108   00:0000                      ;velocity				db		0
+     109   00:0000                      ;movement_counter		db		0
+     110   00:0000                      
+     111   00:0000  (00:C69D)           update_score_request					#1	;db	0		;0 false, 1 true
+     112   00:0000  (00:C69E)           current_score							#4	;ds		4,0
+     113   00:0000  (00:C6A2)           current_height							#4	;ds		4,0
+     114   00:0000  (00:C6A6)           text_buffer_to_set_on_VRAM				#65	;ds		65		;max 32 characters , first byte: number of bytes to send, next bytes: pairs with the right tile number
+     115   00:0000  (00:C6E7)           text_buffer_to_set_on_VRAM2				#65	;ds		65		;max 32 characters , first byte: number of bytes to send, next bytes: pairs with the right tile number
+     116   00:0000                      
+     117   00:0000                      
+     118   00:0000  (00:C728)           int_flag								#1	;db	0
+     119   00:0000                      
+     120   00:0000  (00:C729)           shield_sprites_attribs					#4*4	;ds	4*4
+     121   00:0000  (00:C739)           player_sprites_attribs					#4*4	;ds	4*4	
+     122   00:0000  (00:C749)           last_height_sprite_attribs				#1*4	;ds	1*4
+     123   00:0000  (00:C74D)           character_sprites_attribs				#(4*125) - (9*4)  ;ds	(4*125) - (8*4)			
+     124   00:0000                      
+     125   00:0000                      
+     126   00:0000                      
+     127   00:0000                      
+     128   00:0000  (00:C91D)           cutre_scrollB		#2  ; equ 0000E00Ah
+     129   00:0000  (00:C91F)           base_map_pointerB	#2  ; equ 0000E00Bh
+     130   00:0000  (00:C921)           current_map_pointerB	#2  ; equ 0000E00Dh
+     131   00:0000  (00:C923)           low_rowB		#1  ; equ 0000E00Fh
+     132   00:0000  (00:C924)           btsB			#8  ; equ 0000E010h
+     133   00:0000  (00:C92C)           vram_scroll_pointerB	#2  ; equ 0000E018h
+     134   00:0000  (00:C92E)           current_scroll_lineB	#1  ; equ 0000E01Ah
+     135   00:0000  (00:C92F)           longBTS			#(2*2)*16	;upper supertile row
+     136   00:0000  (00:C96F)           longBTS_low		#(2*2)*16	;lower supertile row
+     137   00:0000  (00:C9AF)           upper_iy_buffer	#2
+     138   00:0000  (00:C9B1)           lower_iy_buffer	#2
+     139   00:0000                      		
+     140   00:0000  (00:C9B3)           list1									#MAX_LIST_SIZE ;ds		MAX_LIST_SIZE,0			;platforms & enemies
+     141   00:0000                      
+     142   00:0000  (00:C9C7)           heap1									#MAX_LIST_SIZE*LIST_BLOCK_SIZE ;ds		MAX_LIST_SIZE*LIST_BLOCK_SIZE
+     143   00:0000                      
+     144   00:0000                      
+     145   00:0000                      
+     146   00:0000                      
+     147   00:0000                      
+     148   00:0000                      
+     149   00:0000                      
+     150   00:0000                      
+     151   00:0000                      
+     152   00:0000  (00:CC47)           mem_end:				#0	
+     153   00:0000                      
+     154   00:0000  (00:CC47)           cheat					#1	;db	0
+     155   00:0000  (00:CC48)           slotvar					#1	;db	0
+     156   00:0000  (00:CC49)           music_frame_counter		#1	;db	0
+     157   00:0000  (00:CC4A)           last_height				#2	;dw	0
+     158   00:0000  (00:CC4C)           hi_score				#4
+     159   00:0000                      ;opl4 replayer from here!
+     160   00:0000  (00:CC50)           opl4_replayer_mem_start	#0
+
+    LABELS
+-------------------------------------------------
+00:000000FF X LIST_NULL
+00:00000014   MAX_LIST_SIZE
+00:00000020   LIST_BLOCK_SIZE
+00:0000C000 X waves
+00:0000C4B0 X tones_data
+00:0000C4F0 X play_table_wav
+00:0000C4F0 X play_busy
+00:0000C4F1 X songdata_adres
+00:0000C4F3 X play_pos
+00:0000C4F4 X play_step
+00:0000C4F5 X status
+00:0000C4F8 X step_buffer
+00:0000C511 X play_speed
+00:0000C512 X play_tspval
+00:0000C513 X play_timercnt
+00:0000C514 X current_pat
+00:0000C515 X play_fading
+00:0000C516 X play_fadecnt
+00:0000C517 X play_fadespd
+00:0000C518 X play_fadetcnt
+00:0000C519 X xleng
+00:0000C51A X xloop
+00:0000C51B X xwvstpr
+00:0000C533 X xtempo
+00:0000C534 X xhzequal
+00:0000C535 X xdetune
+00:0000C54D X xmodtab
+00:0000C57D X xbegwav
+00:0000C595 X xwavnrs
+00:0000C5C5 X xwavvols
+00:0000C5F5 X pat_address
+00:0000C5F7 X pos_address
+00:0000C5F9 X songdata_ptr
+00:0000C5FB X old_int
+00:0000C600 X new_int
+00:0000C600 X xls_tabel
+00:0000C612 X current_skill_level_pointer
+00:0000C614 X puntero_g9b
+00:0000C616 X block_size
+00:0000C618 X blocks
+00:0000C619 X source_length
+00:0000C61B X aux
+00:0000C61D X scroll_B_updated
+00:0000C61E X b_cutre_scroll
+00:0000C621 X vram_first_pattern_name
+00:0000C623 X press_fire_delay_state
+00:0000C625 X puntero_paleta_logo
+00:0000C627 X palette_cycling
+00:0000C628 X paleta_planoB
+00:0000C655 X update_Bplane_palette_flag
+00:0000C656 X palette_delay
+00:0000C658 X last_palette_height_updated
+00:0000C659 X pl1
+00:0000C669 X lastHitPlatform
+00:0000C66B X controller_status
+00:0000C66C X random_index
+00:0000C66D X current_list_index
+00:0000C66E X current_list_address
+00:0000C670 X current_sprite_attrib_list_pointer
+00:0000C672 X number_sprites_used_current
+00:0000C673 X number_sprites_used_prev
+00:0000C674 X number_bytes_spat_with_ff_to_send
+00:0000C676 X number_platforms
+00:0000C677 X render_sprite
+00:0000C678 X its_player_dead
+00:0000C679 X enemy_generation_mask
+00:0000C67A X falling_counter
+00:0000C67B X last_score_enemy_rendered
+00:0000C67D X background_spaceship_on
+00:0000C67E X background_spaceship_command_pointer
+00:0000C680 X inmune_flag
+00:0000C681 X inmune_countdown
+00:0000C683 X shield_scene
+00:0000C684 X rocket_on
+00:0000C685 X rocket_countdown
+00:0000C687 X sample_channel_out
+00:0000C688 X flash_battery
+00:0000C689 X kill_all_enemies_at_this_frame
+00:0000C68A X bomb_flash_countdown
+00:0000C68C X flash_battery_already_generated
+00:0000C68D X rocket_already_generated
+00:0000C68E X inmune_already_generated
+00:0000C68F X flash_battery_to_allow_generation_coundown
+00:0000C690 X rocket_to_allow_generation_coundown
+00:0000C691 X inmune_to_allow_generation_coundown
+00:0000C692 X shiftDown
+00:0000C693 X samePlatform
+00:0000C694 X height
+00:0000C696 X creationCounter
+00:0000C697 X maxCreationCounter
+00:0000C698 X cycle_counter
+00:0000C699 X up_key_down
+00:0000C69A X SDV
+00:0000C69B X DSDS
+00:0000C69C X BSDS
+00:0000C69D X update_score_request
+00:0000C69E X current_score
+00:0000C6A2 X current_height
+00:0000C6A6 X text_buffer_to_set_on_VRAM
+00:0000C6E7 X text_buffer_to_set_on_VRAM2
+00:0000C728 X int_flag
+00:0000C729 X shield_sprites_attribs
+00:0000C739 X player_sprites_attribs
+00:0000C749 X last_height_sprite_attribs
+00:0000C74D X character_sprites_attribs
+00:0000C91D X cutre_scrollB
+00:0000C91F X base_map_pointerB
+00:0000C921 X current_map_pointerB
+00:0000C923 X low_rowB
+00:0000C924 X btsB
+00:0000C92C X vram_scroll_pointerB
+00:0000C92E X current_scroll_lineB
+00:0000C92F X longBTS
+00:0000C96F X longBTS_low
+00:0000C9AF X upper_iy_buffer
+00:0000C9B1 X lower_iy_buffer
+00:0000C9B3 X list1
+00:0000C9C7 X heap1
+00:0000CC47 X mem_end
+00:0000CC47 X cheat
+00:0000CC48 X slotvar
+00:0000CC49 X music_frame_counter
+00:0000CC4A X last_height
+00:0000CC4C X hi_score
+00:0000CC50 X opl4_replayer_mem_start
+
+
+ Output: memory.out
+-------------------------------------------------
+
+ Page: 00
+  Org: 00000000  Size: *  Used: 00000000
+
+    No output
