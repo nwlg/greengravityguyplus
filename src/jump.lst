@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.07.12 - 20:28:39]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2018.07.13 - 09:09:57]
 
 jump.asm
 Errors: 0
@@ -4457,7 +4457,7 @@ Errors: 0
      459   00:6CB3  FD 2E 00            	ld		iyl,0
      460   00:6CB6  11 00 00            	ld		de,#0000
      461   00:6CB9  3E 02               	ld		a,2		;Palette pointer
-     462   00:6CBB  DD 21 27 B6         	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
+     462   00:6CBB  DD 21 FA B5         	ld		ix,logoV9990;DATA_BUFFER;sprites_g9b
      463   00:6CBF  CD 85 70            	call	carga_grafico_g9b
      464   00:6CC2                      
      465   00:6CC2                      
@@ -4491,7 +4491,7 @@ Errors: 0
      493   00:6CD6  FD 2E 05            		ld		iyl,5
      494   00:6CD9  11 00 00            		ld		de,#0000
      495   00:6CDC  3E 03               		ld		a,3		;Palette pointer
-     496   00:6CDE  DD 21 48 9D         		ld		ix,title_background_B_file
+     496   00:6CDE  DD 21 1B 9D         		ld		ix,title_background_B_file
      497   00:6CE2  CD 85 70            		call	carga_grafico_g9b
      498   00:6CE5  FB                  	ei
      499   00:6CE6                      
@@ -4754,12 +4754,12 @@ Errors: 0
      732   00:6E7F                      		;palette 2,  sprites 2
      733   00:6E7F                      		;palette 3,  plane A & B 3
      734   00:6E7F  3E 10               		ld		a,16
-     735   00:6E81  21 97 B5            		ld		hl,pal2_file			;palette start
+     735   00:6E81  21 6A B5            		ld		hl,pal2_file			;palette start
      736   00:6E84  0E 01               		ld		c,1
      737   00:6E86  CD B8 70            		call	carga_paleta_g9b	
      738   00:6E89                      
      739   00:6E89  3E 10               		ld		a,16
-     740   00:6E8B  21 C7 B5            		ld		hl,pal3_file			;palette start
+     740   00:6E8B  21 9A B5            		ld		hl,pal3_file			;palette start
      741   00:6E8E  0E 02               		ld		c,2
      742   00:6E90  CD B8 70            		call	carga_paleta_g9b			
      743   00:6E93                      		
@@ -6591,13 +6591,13 @@ Errors: 0
     2384   00:774D                      		
     2385   00:774D                      		;LOGO palette (plane A)
     2386   00:774D  3E 10               		ld		a,16
-    2387   00:774F  21 F7 B5            		ld		hl,pal_title_logo_file			;palette start
+    2387   00:774F  21 CA B5            		ld		hl,pal_title_logo_file			;palette start
     2388   00:7752  0E 01               		ld		c,1
     2389   00:7754  CD B8 70            		call	carga_paleta_g9b	
     2390   00:7757                      		
     2391   00:7757                      		;background palette (plane B)
     2392   00:7757  3E 10               		ld		a,16
-    2393   00:7759  21 58 9D            		ld		hl,title_background_B_file+#10			;palette start
+    2393   00:7759  21 2B 9D            		ld		hl,title_background_B_file+#10			;palette start
     2394   00:775C  0E 03               		ld		c,3
     2395   00:775E  CD B8 70            		call	carga_paleta_g9b	
     2396   00:7761                      
@@ -7554,7 +7554,7 @@ Errors: 0
     3313   00:7C2F                      		;palette change
     3314   00:7C2F                      		;palette 2 (the third!)
     3315   00:7C2F  3E 10               		ld		a,16
-    3316   00:7C31  21 C7 B5            		ld		hl,pal3_file			;palette start
+    3316   00:7C31  21 9A B5            		ld		hl,pal3_file			;palette start
     3317   00:7C34  0E 02               		ld		c,2
     3318   00:7C36  CD B8 70            		call	carga_paleta_g9b	
     3319   00:7C39                      
@@ -10120,7 +10120,7 @@ Errors: 0
     5841   00:88BF  21 54 C8            	ld		hl,random_index
     5842   00:88C2  34                  	inc		[hl]
     5843   00:88C3  7E                  	ld		a,[hl]
-    5844   00:88C4  21 48 9C            	ld		hl,random_file	
+    5844   00:88C4  21 1B 9C            	ld		hl,random_file	
     5845   00:88C7  06 00               	ld		b,0
     5846   00:88C9  4F                  	ld		c,a
     5847   00:88CA  09                  	add		hl,bc
@@ -12494,24 +12494,24 @@ Errors: 0
     7751   00:9B55                      
     7752   00:9B55                      
     7753   00:9B55                      mwk_header:
-    7754   00:9B55  (00F3)              	incbin		"music_opl4/ggg_mwk_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
-    7755   00:9C48                      
-    7756   00:9C48                      
-    7757   00:9C48                      random_file:
-    7758   00:9C48  (0100)              	incbin	"bin/randomnumbers.bin"
-    7759   00:9D48                      title_background_B_file:
-    7760   00:9D48  (184F)              	incbin		"bin/title_background.G9B"
-    7761   00:B597                      ;planeB_file:
-    7762   00:B597                      ;	incbin		"bin/plane_B.G9B"
-    7763   00:B597                      pal2_file:
-    7764   00:B597  (0030)              	incbin		"bin/pal2.bin"
-    7765   00:B5C7                      pal3_file:
-    7766   00:B5C7  (0030)              	incbin		"bin/pal3.bin"
-    7767   00:B5F7                      pal_title_logo_file:
-    7768   00:B5F7  (0030)              	incbin		"bin/title_logo_pal.bin"
-    7769   00:B627                      logoV9990:
-    7770   00:B627  (0252)              	incbin		"bin/logov9990.G9B"
-    7771   00:B879  00 (1927)           	ds	#c000-$
+    7754   00:9B55  (00C6)              	incbin		"music_opl4/ggg_mwk_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
+    7755   00:9C1B                      
+    7756   00:9C1B                      
+    7757   00:9C1B                      random_file:
+    7758   00:9C1B  (0100)              	incbin	"bin/randomnumbers.bin"
+    7759   00:9D1B                      title_background_B_file:
+    7760   00:9D1B  (184F)              	incbin		"bin/title_background.G9B"
+    7761   00:B56A                      ;planeB_file:
+    7762   00:B56A                      ;	incbin		"bin/plane_B.G9B"
+    7763   00:B56A                      pal2_file:
+    7764   00:B56A  (0030)              	incbin		"bin/pal2.bin"
+    7765   00:B59A                      pal3_file:
+    7766   00:B59A  (0030)              	incbin		"bin/pal3.bin"
+    7767   00:B5CA                      pal_title_logo_file:
+    7768   00:B5CA  (0030)              	incbin		"bin/title_logo_pal.bin"
+    7769   00:B5FA                      logoV9990:
+    7770   00:B5FA  (0252)              	incbin		"bin/logov9990.G9B"
+    7771   00:B84C  00 (1972)           	ds	#c000-$
     7772   00:C000                      
     7773   00:C000                      
     7774   00:C000                      
@@ -15831,12 +15831,12 @@ Errors: 0
 00:00009275   initial_map
 00:00009355   map_tiles_lookup
 00:00009B55   mwk_header
-00:00009C48   random_file
-00:00009D48   title_background_B_file
-00:0000B597   pal2_file
-00:0000B5C7   pal3_file
-00:0000B5F7   pal_title_logo_file
-00:0000B627   logoV9990
+00:00009C1B   random_file
+00:00009D1B   title_background_B_file
+00:0000B56A   pal2_file
+00:0000B59A   pal3_file
+00:0000B5CA   pal_title_logo_file
+00:0000B5FA   logoV9990
 00:00008000   sprites_file
 00:0000A767   movement_background_spaceship_0
 00:0000A8DC   movement_background_spaceship_1
