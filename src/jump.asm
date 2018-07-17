@@ -335,6 +335,47 @@ G9kSetVramWrite:
                  RET
 
 
+
+load_and_loop_bitvision_logo:
+	di
+	ld		a,2
+	ld		[#7000],a
+	
+	ld		iyl,0
+	ld		de,#0000
+	ld		a,0		;Palette pointer
+	ld		ix,bitvision_logo0
+	call	carga_grafico_g9b
+	ld		iyl,0
+	ld		de,#6A00 + 512
+	ld		a,0		;Palette pointer
+	ld		ix,bitvision_logo1
+	call	carga_grafico_g9b
+	ld		iyl,0
+	ld		de,#D400 + 512*2
+	ld		a,0		;Palette pointer
+	ld		ix,bitvision_logo2
+	call	carga_grafico_g9b
+	ld		a,3
+	ld		[#7000],a		
+	ld		iyl,#1
+	ld		de,#3E00 + 512*3
+	ld		a,0		;Palette pointer
+	ld		ix,bitvision_logo3
+	call	carga_grafico_g9b
+	ld		a,1
+	ld		[#7000],a
+	ei
+	jp		loop_bitvision_logo
+
+
+
+
+
+
+
+
+
 carry_on:
 		
 		;screen 0
@@ -477,6 +518,8 @@ skip_opl4:
 .cont:		
 		
 		CALL    G9kDisplayDisable
+		
+		call	load_and_loop_bitvision_logo
 
 
 		;;;;;;;;;;;;;;;;;;;;;;;;;;call	start_v9990_ints_stop_vdp_ints
@@ -7703,6 +7746,68 @@ update_BACKGROUND_ANIM1:
 
 
 
+	
+loop_bitvision_logo:		
+	CALL    G9kDisplayEnable
+
+	ld		hl,#08
+.loop:	
+	push	hl
+	
+	ld		hl,falling_counter					;any var ... it will be a counter
+	ld		a,BITVISION_LOGO_LOOP_DELAY
+	ld		[hl],a	
+.temp_loop_delay0:
+	G9kWaitVsync
+	dec		[hl]
+	jr		nz,.temp_loop_delay0
+	ld		hl,#0000
+	ld		[vram_first_pattern_name],hl
+	call	setup_nametable_Aplane
+
+
+	ld		a,BITVISION_LOGO_LOOP_DELAY
+	ld		[hl],a	
+.temp_loop_delay1:
+	G9kWaitVsync
+	dec		[hl]
+	jr		nz,.temp_loop_delay1
+	ld		hl,#360
+	ld		[vram_first_pattern_name],hl
+	call	setup_nametable_Aplane
+
+	ld		a,BITVISION_LOGO_LOOP_DELAY
+	ld		[hl],a	
+.temp_loop_delay2:
+	G9kWaitVsync
+	dec		[hl]
+	jr		nz,.temp_loop_delay2
+	ld		hl,#360 * 2
+	ld		[vram_first_pattern_name],hl
+	call	setup_nametable_Aplane
+
+
+	ld		a,BITVISION_LOGO_LOOP_DELAY
+	ld		[hl],a	
+.temp_loop_delay3:
+	G9kWaitVsync
+	dec		[hl]
+	jr		nz,.temp_loop_delay3
+	ld		hl,#360 * 3
+	ld		[vram_first_pattern_name],hl
+	call	setup_nametable_Aplane
+	
+	pop		hl
+	dec		hl
+	ld		a,h
+	or		l
+	
+	jr.		nz,.loop
+
+	jp    G9kDisplayDisable
+
+
+
 
 
 
@@ -7751,15 +7856,13 @@ map_tiles_lookup:
 
 
 mwk_header:
-	incbin		"music_opl4/ggg_mwk_header.dat";"music_opl4/village_header.dat";"music_opl4/mwm15_header.dat"
+	incbin		"music_opl4/ggg_mwk_header.dat"
 
 
 random_file:
 	incbin	"bin/randomnumbers.bin"
 title_background_B_file:
 	incbin		"bin/title_background.G9B"
-;planeB_file:
-;	incbin		"bin/plane_B.G9B"
 pal2_file:
 	incbin		"bin/pal2.bin"
 pal3_file:
@@ -7779,17 +7882,15 @@ logoV9990:
 sprites_file:
 	incbin		"bin/sprites.G9B"
 
-;help_tiles:
-;	incbin		"bin/help/buttons.G9B"
-
 movement_background_spaceship_0:
 	incbin		"bin/movement_double_loop.bin"
 movement_background_spaceship_1:
-	incbin		"bin/movement_z.bin";"bin/movement_sin_mirror.bin"
+	incbin		"bin/movement_z.bin"
 movement_background_spaceship_2:
 	incbin		"bin/movement_two_montains.bin"
 
-
+bitvision_logo3:
+	incbin	"bin/bitvision_logos/BITVISION4.G9B"
 
 	ds	#c000-$
 
@@ -7799,17 +7900,15 @@ movement_background_spaceship_2:
 	org  #8000
 	
 MUSICA
-	INCBIN "music_opl4/original_tunes/main_tune";"music_opl4/tunes/WORLD1";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
+	INCBIN "music_opl4/tunes/main"
 MUSICA_opening
-	INCBIN "music_opl4/tunes/WORLD3";"music_opl4/tunes/VILLAGE" ;"music_opl4/tunes/MBW115" ;AAMB";life.output";"tunes/AAMB"  ;
-	
-	;ds	#08c1
-;title_song:
-;	include	"./music/title_music.asm"
-
-;main_song:
-;	include	"./music/main_music.asm" ;"./music/demosong.asm"
-
+	INCBIN "music_opl4/tunes/title"
+bitvision_logo0:
+	incbin	"bin/bitvision_logos/BITVISION1.G9B"
+bitvision_logo1:
+	incbin	"bin/bitvision_logos/BITVISION2.G9B"
+bitvision_logo2:
+	incbin	"bin/bitvision_logos/BITVISION3.G9B"
 	ds	#c000-$
 	
 
@@ -7834,7 +7933,7 @@ opl4_replayer_inmegarompage_end:
 
 ;page 5 & more 
 	org	   #200000	  
-	incbin	"music_opl4/moonsound_wav_mem_0x0_0x595a0.dat";"music_opl4/moonsound_sram_0x0_0x03caa4.dat"	;includes headers & data
+	incbin	"music_opl4/moonsound_wav_mem_0x0_0x595a0.dat"
 	ds     #200000 + (16384*23) - $	
 		   
 		   
@@ -7846,10 +7945,10 @@ opl4_replayer_inmegarompage_end:
 		org		#8000
 
 background_tilemap:
- INCBIN "bin/test_tilemap.bin";"MP2.BIN"  ;"MPFONS.BIN"
+ INCBIN "bin/test_tilemap.bin"
 
 background_tiles_G9B:
- INCBIN "bin/plane_B_tiles.G9B"  ;"bin/space_tiles.G9B";"CAR2R2.G9B" ;"CAR2"
+ INCBIN "bin/plane_B_tiles.G9B"
 		ds	#C000-$
 
 

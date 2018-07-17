@@ -69,7 +69,7 @@ BEHAVIOUR_ENEMY_DELAY_MAX					equ		20		;number of frames stopped
 
 
 DELAY				equ		2	
-
+BITVISION_LOGO_LOOP_DELAY	equ	5
 
 ;SFXs
 

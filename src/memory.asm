@@ -9,8 +9,6 @@ LIST_BLOCK_SIZE		equ		32
 	
 	;org		#c000    ;#C2DE
 	map	0xc000	
-;;	include	"music/ttreplayRAM.asm"
-;;	include	"music/ttsfxplay_RAM.asm"
 
 
 	include	"music_opl4/ramvariables.asm"
