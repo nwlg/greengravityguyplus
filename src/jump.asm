@@ -91,8 +91,11 @@ BEGIN:
 		ld		[#fd9f],a			;Sony HB-G900P BIOS is ...simply shit 
 
 ;clean memory
-		ld		a,1
-		ld		[#7000],a
+		
+		xor		a
+		ld		[#6000],a
+		inc		a
+		ld		[#77FF],a			;openMSX to autodetect ASCII16 needs to see many accesses to #6000 and #77FF
 
 		call	clean_mem
 
@@ -235,11 +238,11 @@ business_as_usualB:
 		
 		di
 		ld		a,28;21
-		ld		[#7000],a
+		ld		[#77FF],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 		ei
 		pop		af
 		
@@ -273,11 +276,11 @@ business_as_usualB:
 		
 		di
 		ld		a,28;21
-		ld		[#7000],a
+		ld		[#77FF],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 		ei
 		pop		af
 
@@ -302,11 +305,11 @@ _low_rowB:
 		
 		di
 		ld		a,28;21
-		ld		[#7000],a
+		ld		[#77FF],a
 		ld		a,[hl]						;16x16 tile id		
 		push	af
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 		ei
 		pop		af
 		call	get_16x16_tile_record
@@ -335,11 +338,11 @@ G9kSetVramWrite:
                  RET
 
 
-
+/*
 load_and_loop_bitvision_logo:
 	di
 	ld		a,2
-	ld		[#7000],a
+	ld		[#77FF],a
 	
 	ld		iyl,0
 	ld		de,#0000
@@ -357,17 +360,17 @@ load_and_loop_bitvision_logo:
 	ld		ix,bitvision_logo2
 	call	carga_grafico_g9b
 	ld		a,3
-	ld		[#7000],a		
+	ld		[#77FF],a		
 	ld		iyl,#1
 	ld		de,#3E00 + 512*3
 	ld		a,0		;Palette pointer
 	ld		ix,bitvision_logo3
 	call	carga_grafico_g9b
 	ld		a,1
-	ld		[#7000],a
+	ld		[#77FF],a
 	ei
 	jp		loop_bitvision_logo
-
+*/
 
 
 
@@ -468,7 +471,7 @@ carry_on:
 
 			ld      a,5
 loop_load_sram_data:			
-			ld      [#7000],a								;megarom block from #8000
+			ld      [#77FF],a								;megarom block from #8000
 			call	load_16kb_chunk			
 			inc		a
 			cp		23+5;16+5
@@ -484,7 +487,7 @@ loop_load_sram_data:
 			call    write_opl4_port		;will ret from here
 
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 ;------------------------------------------------------------
 skip_opl4:
 
@@ -519,11 +522,35 @@ skip_opl4:
 		
 		CALL    G9kDisplayDisable
 		
-		call	load_and_loop_bitvision_logo
+		;;call	setup_nametable
+		
+		;;call	load_and_loop_bitvision_logo
+		
+		ld		a,2
+		ld		[#77FF],a
+
+		ld		iyl,0
+		ld		de,#0000
+		ld		a,2		;Palette pointer
+		ld		ix,bitvision_logo0
+		call	carga_grafico_g9b
+		
+		ld		a,1
+		ld		[#77FF],a
+		
+		CALL    G9kDisplayEnable
+		
+		ld		b,200
+.bitvision_loop:		
+		halt
+		djnz	.bitvision_loop
 
 
 		;;;;;;;;;;;;;;;;;;;;;;;;;;call	start_v9990_ints_stop_vdp_ints
 
+
+		CALL    G9kDisplayDisable
+		
 
 		call	clean_pattern_model_table
 
@@ -545,14 +572,14 @@ skip_opl4:
 	di
 ;B plane tiles image
 		ld		a,28;21
-		ld		[#7000],a
+		ld		[#77FF],a
 		ld		iyl,4
 		ld		de,#0000
 		ld		a,3 		;Palette pointer
 		ld		ix,background_tiles_G9B ;tiles_file
 		call	carga_grafico_g9b
 		ld		a,1
-		ld		[#7000],a		
+		ld		[#77FF],a		
 	ei
 
 
@@ -564,7 +591,7 @@ skip_opl4:
 		call	G9kSpritesEnable
 ;;;;0-5 pags de 8kb   fix:0,1,   2,3  4,5 NOT ANYMORE
 		ld		a,2
-		ld		[#7000],a
+		ld		[#77FF],a
 
 		ld		iyl,0
 		ld		de,#8000
@@ -573,7 +600,7 @@ skip_opl4:
 		call	carga_grafico_g9b
 		
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 
 	ei	
 		
@@ -591,13 +618,13 @@ skip_opl4:
 		
 		
 		ld		a,4
-		ld		[#7000],a		
+		ld		[#77FF],a		
 		ld		hl,#8000					;opl4 replayer 
 		ld		de,opl4_replayer_mem_start
 		ld		bc,opl4_replayer_inmegarompage_end-opl4_replayer_inmegarompage_start
 		ldir		
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 
 
 		call	start_v9990_ints_stop_vdp_ints
@@ -607,7 +634,7 @@ skip_opl4:
 ;;;;;;;;;;;;;;;;;;;;;;;		
 
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 
 		ld		hl,#ff00
 		ld		[last_height],hl			;set initially a stupid height !=0
@@ -643,11 +670,11 @@ restart_game:
 		ld		hl,mwk_header
 		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
-		ld		[#7000],a		
+		ld		[#77FF],a		
 		LD HL,MUSICA_opening
 		CALL _msx_opl4_playMusic			;start music
 		ld		a,1
-		ld  	[#7000],a
+		ld  	[#77FF],a
 
 		ei
 
@@ -786,13 +813,13 @@ restart_game:
 		
 		
 		ld		a,28;21
-		ld  	[#7000],a
+		ld  	[#77FF],a
 		ld		a,16
 		ld		hl,background_tiles_G9B+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b		
 		ld		a,1
-		ld  	[#7000],a
+		ld  	[#77FF],a
 
 	di
 		;we may sync here 
@@ -831,11 +858,11 @@ restart_game:
 		ld		hl,mwk_header
 		call	load_mwkdata				;populates waves and tones_data RAM variables
 		ld		a,3
-		ld		[#7000],a		
+		ld		[#77FF],a		
 		LD HL,MUSICA
 		CALL _msx_opl4_playMusic
 		ld		a,1
-		ld  	[#7000],a
+		ld  	[#77FF],a
 		
 		ei
 
@@ -989,10 +1016,10 @@ isr:
 
 
 		ld		a,3					;megarom page where MUSIC is stored
-		ld		[#7000],a		
+		ld		[#77FF],a		
 	call	opl4_int_han
 		ld		a,1
-		ld  	[#7000],a
+		ld  	[#77FF],a
 
 
 	in	a,(0x99)
@@ -1803,7 +1830,7 @@ update_background_spaceship:
 		
 		di
 		ld		a,2
-		ld		[#7000],a					;set megarom page
+		ld		[#77FF],a					;set megarom page
 		
 		ld		a,[hl]
 		cp		#ff					;end of trajectory?
@@ -1823,7 +1850,7 @@ update_background_spaceship:
 		
 		ld		a,1
 		ei
-		ld		[#7000],a					;set megarom page
+		ld		[#77FF],a					;set megarom page
 
 
 		inc		hl					;get ready list for next iteration
@@ -1851,7 +1878,7 @@ update_background_spaceship:
 .disable_background_spaceship:
 		ld		a,1
 		ei
-		ld		[#7000],a					;set megarom page
+		ld		[#77FF],a					;set megarom page
 
 		xor		a
 		ld		[background_spaceship_on],a
@@ -3207,7 +3234,7 @@ game_ending_scene:
 
 		di
 		ld		a,2
-		ld		[#7000],a
+		ld		[#77FF],a
 
 		;palette change
 		;palette 2 (the third!)
@@ -3217,7 +3244,7 @@ game_ending_scene:
 		call	carga_paleta_g9b	
 		
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 		ei
 		
 		
@@ -4045,13 +4072,13 @@ bomb_flash_fx:
 	;call	g9k_writepalette2	
 		di
 		ld		a,28;21
-		ld		[#7000],a
+		ld		[#77FF],a
 		ld		a,16
 		ld		hl,background_tiles_G9B+#10			;palette start
 		ld		c,3
 		call	carga_paleta_g9b
 		ld		a,1
-		ld		[#7000],a
+		ld		[#77FF],a
 		ei
 
 	
@@ -7746,7 +7773,7 @@ update_BACKGROUND_ANIM1:
 
 
 
-	
+	/*
 loop_bitvision_logo:		
 	CALL    G9kDisplayEnable
 
@@ -7806,6 +7833,7 @@ loop_bitvision_logo:
 
 	jp    G9kDisplayDisable
 
+*/
 
 
 
@@ -7889,8 +7917,8 @@ movement_background_spaceship_1:
 movement_background_spaceship_2:
 	incbin		"bin/movement_two_montains.bin"
 
-bitvision_logo3:
-	incbin	"bin/bitvision_logos/BITVISION4.G9B"
+bitvision_logo0:
+	incbin	"bin/bitvision_logos/BITVISION1.G9B"
 
 	ds	#c000-$
 
@@ -7903,12 +7931,12 @@ MUSICA
 	INCBIN "music_opl4/tunes/main"
 MUSICA_opening
 	INCBIN "music_opl4/tunes/title"
-bitvision_logo0:
-	incbin	"bin/bitvision_logos/BITVISION1.G9B"
-bitvision_logo1:
-	incbin	"bin/bitvision_logos/BITVISION2.G9B"
-bitvision_logo2:
-	incbin	"bin/bitvision_logos/BITVISION3.G9B"
+;bitvision_logo0:
+;	incbin	"bin/bitvision_logos/BITVISION1.G9B"
+;bitvision_logo1:
+;	incbin	"bin/bitvision_logos/BITVISION2.G9B"
+;bitvision_logo2:
+;	incbin	"bin/bitvision_logos/BITVISION3.G9B"
 	ds	#c000-$
 	
 
