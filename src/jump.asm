@@ -5498,7 +5498,7 @@ generate_enemy:
 		ld		[ix+ENEMY_STR.scene],a
 
 		;X
-		call	rand
+/*		call	rand
 		push	af
 		ld		iy,pl1
 		ld		a,[iy+PLAYER_STR.x]
@@ -5512,6 +5512,23 @@ generate_enemy:
 		pop		af
 		and		01111111b	;enemy X smaller than 128	
 .cont:			
+*/		
+
+		call	rand
+		and		00001111b	;max 15
+		ld		b,a
+		ld		a,[pl1+PLAYER_STR.x]
+		cp		128
+		jr.		nc,.gggright
+		;gggleft
+		ld		a,128+64
+		add		b
+		jr.		.cont
+.gggright:		
+		ld		a,64
+		sub		b
+.cont:
+
 		;quick fix to avoid >255-32
 		and		11011111b
 		ld		[ix+ENEMY_STR.x],a		
