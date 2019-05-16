@@ -980,11 +980,19 @@ main_loop:
 		ld		hl,cycle_counter
 		inc		[hl]
 
+
+
+
+
+
+
+
+
+
 		ld		b,DELAY
 .delay_loop:
 		ei
 		push	bc
-
 		
 		call	myG9KVSync		
 
@@ -1014,15 +1022,6 @@ isr:
 	push	iy
 	push	ix
 
-
-		ld		a,3					;megarom page where MUSIC is stored
-		ld		[#77FF],a		
-	call	opl4_int_han
-		ld		a,1
-		ld  	[#77FF],a
-
-
-	in	a,(0x99)
 	
 	in		a,[#66]
 	and		7
@@ -1031,6 +1030,10 @@ isr:
 		
 	bit		0,a
 	jr.		z,.no_update		
+
+
+
+
 	
 	;first update palette if needed
 	ld		a,[palette_cycling]
@@ -1047,15 +1050,28 @@ isr:
 		
 	
 .palette_stuff_done:	
-	
-	ld		a,[music_frame_counter]					
-	dec		a
+
+
+		ld		a,3					;megarom page where MUSIC is stored
+		ld		[#77FF],a		
+	;call	opl4_int_han
+	call	play_int
+		ld		a,1
+		ld  	[#77FF],a
+
+
+	ld		hl,music_frame_counter
+	dec		[hl]
 	jr		nz,.cont
-	ld		a,10			;lower ... slower
-	ld		[music_frame_counter],a
-	jr.		.no_update
+	ld		[hl],10
+	;ld		a,[music_frame_counter]					
+	;dec		a
+	;jr		nz,.cont
+	;ld		a,10			;lower ... slower
+	;ld		[music_frame_counter],a
+	;jr.		.no_update
 .cont:
-	ld		[music_frame_counter],a	
+	;ld		[music_frame_counter],a	
 	
 		
 	xor		a
@@ -2252,7 +2268,8 @@ do_presentation:
 
 		ld		b,10
 		ei
-.loop_2
+.loop_2:
+
 		call	myG9KVSync
 
 		call	update_controllers_status	

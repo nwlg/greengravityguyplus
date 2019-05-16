@@ -3,7 +3,7 @@
 waves:          #48*25 ;ds 48 * 25
 tones_data:     #64
 
-play_table_wav: #wav_tbl_end - wav_tbl_start  ;ds wav_tbl_end - wav_tbl_start ; 480 bytes
+play_table_wav: #480 ;#wav_tbl_end - wav_tbl_start  ;ds wav_tbl_end - wav_tbl_start ; 480 bytes
 
 play_busy:      #1      ; status:   0 = not playing
 songdata_adres: #2      ; address of song data
@@ -38,7 +38,7 @@ songdata_ptr:   #2
 
 ;; ISR
 old_int:        #5
-new_int:        #opl4_isr_end - opl4_isr_start
+new_int:        #10;#opl4_isr_end - opl4_isr_start
 
 ;; extra-lfo settings
 xls_tabel:      #18
