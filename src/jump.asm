@@ -1,9 +1,45 @@
 	output "gggplus.rom"
 
 
+
 	include		"constants.asm"
 	include		"macros.asm"
 	include		"structs.asm"
+
+
+
+
+/*
+
+	MACRO setBlackBorder
+		ld		hl,#0000
+		ld		b,#00
+		;di
+		call	set_border_color_to_any_color		
+		;ei	
+	ENDM
+
+	MACRO setWhiteBorder
+		ld		hl,#1f1f
+		ld		b,#1f
+		;di
+		call	set_border_color_to_any_color		
+		;ei		
+	ENDM
+
+
+	MACRO setBlueBorder
+		ld		hl,#0000
+		ld		b,#1F
+		;di
+		call	set_border_color_to_any_color		
+		;ei	
+	ENDM
+
+*/
+
+
+
 
 
 	org	#4000
@@ -18,6 +54,13 @@ romheader:
 		db	"BITVISION 2018 "
 		db	"BTV-004"
 		db	4						;btv-004
+
+
+
+
+
+
+
 
 		
 IM1_AND_BIOS	equ			0
@@ -77,6 +120,26 @@ clean_mem:
 		ldir
 		ret
 	
+
+
+/*
+;h - r
+;l - g
+;b - b
+set_border_color_to_any_color:
+	ld	a,14;g9k_palette_ptr
+	out	[0x64],a
+	xor		a
+	out	[0x63],a
+	ld	c,0x61; g9k_palette
+	out	[c],h
+	out	[c],l
+	out	[c],b
+
+	ret
+*/
+
+
 
 
 		
@@ -727,8 +790,14 @@ restart_game:
 .after_keyboard
 		;G9kWaitVsync
 		
+		call	play_music_chunk
+		call	myG9KVSync
+		call	play_music_chunk
+		call	myG9KVSync
+		call	play_music_chunk
+		call	myG9KVSync
 
-[3]		call	myG9KVSync
+;;;;[3]		call	myG9KVSync
 
 		ld		hl,[press_fire_delay_state]
 		dec		l
@@ -982,25 +1051,40 @@ main_loop:
 
 
 
+		call	play_music_chunk
+		call	myG9KVSync		
+		call	play_music_chunk
+		call	myG9KVSync		
 
 
 
-
-
-
-
+/*
 		ld		b,DELAY
 .delay_loop:
 		ei
 		push	bc
-		
+		call	play_music_chunk
 		call	myG9KVSync		
 
 		pop		bc
 		djnz	.delay_loop
-				
+*/				
 		jp				main_loop
 
+
+
+
+
+play_music_chunk:
+		;setBlueBorder
+		ld		a,3					;megarom page where MUSIC is stored
+		ld		[#77FF],a		
+	;call	opl4_int_han
+	call	play_int
+		ld		a,1
+		ld  	[#77FF],a
+		;setBlackBorder
+		ret
 
 
 
@@ -1022,6 +1106,7 @@ isr:
 	push	iy
 	push	ix
 
+	
 	
 	in		a,[#66]
 	and		7
@@ -1052,14 +1137,6 @@ isr:
 .palette_stuff_done:	
 
 
-		ld		a,3					;megarom page where MUSIC is stored
-		ld		[#77FF],a		
-	;call	opl4_int_han
-	call	play_int
-		ld		a,1
-		ld  	[#77FF],a
-
-
 	ld		hl,music_frame_counter
 	dec		[hl]
 	jr		nz,.cont
@@ -1081,8 +1158,6 @@ isr:
 	ld	a,2
 	ld  (0x9000),a
 .no_update:
-
-
 
 		pop ix
 		pop iy
@@ -2298,7 +2373,7 @@ do_presentation:
 		;ld		h,0
 .logo_scroll_loop:
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
-		;G9kWriteReg	G9K_SCROLL_HIGH_X,h
+		;G9kWriteReg	G9K_SCROLL_HIGH_X,h		
 		call	myG9KVSync
 [4]		dec		l
 		jr		nz,.logo_scroll_loop
@@ -2818,10 +2893,15 @@ process_dead_scene:
 .after_high_score:
 		ld		b,200
 .delay_loop_2:
+		push	bc
+		call	play_music_chunk
+		pop		bc
 		call	myG9KVSync
 		djnz	.delay_loop_2
 
 .end_1:
+		call	play_music_chunk
+		call	myG9KVSync
 		call	update_controllers_status	
 		;a holds  0P2TRLDU
 		bit		4,a
@@ -3268,6 +3348,10 @@ game_ending_scene:
 		ld		l,#FF
 
 .loop:
+		push	hl
+		call	play_music_chunk
+		pop		hl
+
 		call	myG9KVSync
 		G9kWriteReg	G9K_SCROLL_LOW_Y,l
 		
@@ -3308,6 +3392,8 @@ game_ending_scene:
 
 			
 		call	update_player_sprites_attribs
+
+		call	play_music_chunk
 		call	myG9KVSync
 		call	render_sprites
 		
@@ -3383,7 +3469,17 @@ game_ending_scene:
 		dec		a
 		ld		[ix+PLAYER_STR.y],a
 
+		push	bc
+		push	af
+		push	ix
+		push	iy
+		call	play_music_chunk
+		pop		iy
+		pop		ix
+		pop		af
+		pop		bc
 		call	myG9KVSync		
+
 		G9kWriteReg	G9K_SCROLL_LOW_Y,b
 
 		call	render_sprites
@@ -3410,8 +3506,12 @@ game_ending_scene:
 		ld		hl,#c000 + #80*12 + 2*1
 		call	print_text_on_plane_A
 		
+.inf_loop:
+		call	play_music_chunk
+		call	myG9KVSync
 
-		jp		$
+
+		jp		.inf_loop
 
 
 
