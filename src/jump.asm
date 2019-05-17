@@ -773,6 +773,12 @@ restart_game:
 		ld		hl,#0008						
 		ld		[press_fire_delay_state],hl			;delay, status
 		
+		push	hl
+		call	play_music_chunk
+		call	myG9KVSync
+		pop		hl
+		
+		
 .reset_palette_round:
 		ld		hl,logo_glowing_effect
 		ld		[puntero_paleta_logo],hl			;init for the isr int rountine
@@ -789,13 +795,16 @@ restart_game:
 
 .after_keyboard
 		;G9kWaitVsync
-		
+
+
 		call	play_music_chunk
 		call	myG9KVSync
 		call	play_music_chunk
 		call	myG9KVSync
 		call	play_music_chunk
 		call	myG9KVSync
+
+
 
 ;;;;[3]		call	myG9KVSync
 
