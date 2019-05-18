@@ -3855,6 +3855,7 @@ check_on_controller_p1:
 		
 		
 		ld		a,[SDV]
+		;dec		a									;;;;;;;;;;;;;jet impulse!!!!!!!!!!!!!!!!!
 		ld		[ix+PLAYER_STR.velocity],a
 		ld		a,1
 		ld		[up_key_down],a
@@ -4643,7 +4644,7 @@ update_all_elements_on_list:
 .process_get_shield:
 		ld		a,1
 		ld		[inmune_flag],a
-		ld		hl,60*5
+		ld		hl,SHIELD_INMUNE_COUNTDOWN
 		ld		[inmune_countdown],hl
 		jr.		.update_score_item_taken
 
