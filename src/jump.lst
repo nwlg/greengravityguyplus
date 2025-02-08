@@ -1,4 +1,4 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2019.05.18 - 09:11:04]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2025.02.08 - 09:16:52]
 
 jump.asm
 Errors: 0
@@ -5509,10 +5509,10 @@ Errors: 0
     1448   00:7146                      depack_loop:    GET_BIT_FROM_BITSTREAM		; get compression type bit
     1448   00:7146  87                >  add a,a
     1448   00:7147  C2 4D 71          >  jp nz,.done
-    1448   00:714A                    > 
+    1448   00:714A                    >  
     1448   00:714A  7E                >  ld a,[hl]
     1448   00:714B  23                >  inc hl
-    1448   00:714C                    > 
+    1448   00:714C                    >  
     1448   00:714C  17                >  rla
     1448   00:714D                    > .done:
     1449   00:714D  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
@@ -5533,10 +5533,10 @@ Errors: 0
     1464   00:715F                      		GET_BIT_FROM_BITSTREAM		; get compression type bit
     1464   00:715F  87                >  add a,a
     1464   00:7160  C2 66 71          >  jp nz,.done
-    1464   00:7163                    > 
+    1464   00:7163                    >  
     1464   00:7163  7E                >  ld a,[hl]
     1464   00:7164  23                >  inc hl
-    1464   00:7165                    > 
+    1464   00:7165                    >  
     1464   00:7165  17                >  rla
     1464   00:7166                    > .done:
     1465   00:7166  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
@@ -5557,10 +5557,10 @@ Errors: 0
     1480   00:7178                      		GET_BIT_FROM_BITSTREAM		; get compression type bit
     1480   00:7178  87                >  add a,a
     1480   00:7179  C2 7F 71          >  jp nz,.done
-    1480   00:717C                    > 
+    1480   00:717C                    >  
     1480   00:717C  7E                >  ld a,[hl]
     1480   00:717D  23                >  inc hl
-    1480   00:717E                    > 
+    1480   00:717E                    >  
     1480   00:717E  17                >  rla
     1480   00:717F                    > .done:
     1481   00:717F  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
@@ -5589,10 +5589,10 @@ Errors: 0
     1504   00:7197                      	  	GET_BIT_FROM_BITSTREAM   	; get more bits
     1504   00:7197  87                >  add a,a
     1504   00:7198  C2 9E 71          >  jp nz,.done
-    1504   00:719B                    > 
+    1504   00:719B                    >  
     1504   00:719B  7E                >  ld a,[hl]
     1504   00:719C  23                >  inc hl
-    1504   00:719D                    > 
+    1504   00:719D                    >  
     1504   00:719D  17                >  rla
     1504   00:719E                    > .done:
     1505   00:719E  30 0F               	  	jr 	nc,get_gamma_value_end
@@ -5600,10 +5600,10 @@ Errors: 0
     1507   00:71A0                      	  	GET_BIT_FROM_BITSTREAM   	; get next bit of value from bitstream
     1507   00:71A0  87                >  add a,a
     1507   00:71A1  C2 A7 71          >  jp nz,.done
-    1507   00:71A4                    > 
+    1507   00:71A4                    >  
     1507   00:71A4  7E                >  ld a,[hl]
     1507   00:71A5  23                >  inc hl
-    1507   00:71A6                    > 
+    1507   00:71A6                    >  
     1507   00:71A6  17                >  rla
     1507   00:71A7                    > .done:
     1508   00:71A7  CB 11               	  	rl	c
@@ -5626,10 +5626,10 @@ Errors: 0
     1525   00:71BC                      		GET_BIT_FROM_BITSTREAM		; get offset bit 10
     1525   00:71BC  87                >  add a,a
     1525   00:71BD  C2 C3 71          >  jp nz,.done
-    1525   00:71C0                    > 
+    1525   00:71C0                    >  
     1525   00:71C0  7E                >  ld a,[hl]
     1525   00:71C1  23                >  inc hl
-    1525   00:71C2                    > 
+    1525   00:71C2                    >  
     1525   00:71C2  17                >  rla
     1525   00:71C3                    > .done:
     1526   00:71C3  CB 10               		rl	b
@@ -5637,10 +5637,10 @@ Errors: 0
     1528   00:71C5                      		GET_BIT_FROM_BITSTREAM		; get offset bit 9
     1528   00:71C5  87                >  add a,a
     1528   00:71C6  C2 CC 71          >  jp nz,.done
-    1528   00:71C9                    > 
+    1528   00:71C9                    >  
     1528   00:71C9  7E                >  ld a,[hl]
     1528   00:71CA  23                >  inc hl
-    1528   00:71CB                    > 
+    1528   00:71CB                    >  
     1528   00:71CB  17                >  rla
     1528   00:71CC                    > .done:
     1529   00:71CC  CB 10               		rl	b
@@ -5648,10 +5648,10 @@ Errors: 0
     1531   00:71CE                      		GET_BIT_FROM_BITSTREAM		; get offset bit 8
     1531   00:71CE  87                >  add a,a
     1531   00:71CF  C2 D5 71          >  jp nz,.done
-    1531   00:71D2                    > 
+    1531   00:71D2                    >  
     1531   00:71D2  7E                >  ld a,[hl]
     1531   00:71D3  23                >  inc hl
-    1531   00:71D4                    > 
+    1531   00:71D4                    >  
     1531   00:71D4  17                >  rla
     1531   00:71D5                    > .done:
     1532   00:71D5  CB 10               		rl	b
@@ -5659,10 +5659,10 @@ Errors: 0
     1534   00:71D7                      		GET_BIT_FROM_BITSTREAM		; get offset bit 7
     1534   00:71D7  87                >  add a,a
     1534   00:71D8  C2 DE 71          >  jp nz,.done
-    1534   00:71DB                    > 
+    1534   00:71DB                    >  
     1534   00:71DB  7E                >  ld a,[hl]
     1534   00:71DC  23                >  inc hl
-    1534   00:71DD                    > 
+    1534   00:71DD                    >  
     1534   00:71DD  17                >  rla
     1534   00:71DE                    > .done:
     1535   00:71DE                      
@@ -5728,10 +5728,10 @@ Errors: 0
     1595   00:7221                      		GET_BIT_FROM_BITSTREAM		; get compression type bit
     1595   00:7221  87                >  add a,a
     1595   00:7222  C2 28 72          >  jp nz,.done
-    1595   00:7225                    > 
+    1595   00:7225                    >  
     1595   00:7225  7E                >  ld a,[hl]
     1595   00:7226  23                >  inc hl
-    1595   00:7227                    > 
+    1595   00:7227                    >  
     1595   00:7227  17                >  rla
     1595   00:7228                    > .done:
     1596   00:7228  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
@@ -5752,10 +5752,10 @@ Errors: 0
     1611   00:723A                      		GET_BIT_FROM_BITSTREAM		; get compression type bit
     1611   00:723A  87                >  add a,a
     1611   00:723B  C2 41 72          >  jp nz,.done
-    1611   00:723E                    > 
+    1611   00:723E                    >  
     1611   00:723E  7E                >  ld a,[hl]
     1611   00:723F  23                >  inc hl
-    1611   00:7240                    > 
+    1611   00:7240                    >  
     1611   00:7240  17                >  rla
     1611   00:7241                    > .done:
     1612   00:7241  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
@@ -13071,7 +13071,7 @@ Errors: 0
      174.  00:CEE5                    ~     ;opl4_wait   ; wait if Turbo-R
      175.  00:CEE5                    ~     ld  a,00100001b
      176.  00:CEE5                    ~     out (0xc5),a */
-     177.  00:CEE5                       ;/////////////////////////////////////////////////// TIMERS DISABLED
+     177.  00:CEE5                       ;/////////////////////////////////////////////////// TIMERS DISABLED //////////////////////////////////////////////////////////////////////////////////////////////////// !!!!!!!!!!!!!!!!!!!!!!!!!!!
      178.  00:CEE5                      ;;;;We don't want ints generated by the OPL4. There are two timer... let's inhibit them    
      179.  00:CEE5  3E 04                   ld  a,4
      180.  00:CEE7  D3 C4                   out (0xc4),a						;FM reg 4 (pag 42(45) OPL4 manual
@@ -13770,9 +13770,9 @@ Errors: 0
      855.  00:D265  D3 7E                   out (WVIO),a
      856.  00:D267  FD 7E 07                ld  a,(iy+7)
      857.  00:D26A                          opl4_7Mhz   ; wait if 7Mhz
-     857.  00:D26A                    > 
+     857.  00:D26A                    >  
      857.  00:D26A  00                >  nop
-     857.  00:D26B                    > 
+     857.  00:D26B                    >  
      858.  00:D26B                          ;opl4_wait   ; wait if Turbo-R
      859.  00:D26B  D3 7F                   out (WVIO+1),a ; tone
      860.  00:D26D                      
@@ -13808,9 +13808,9 @@ Errors: 0
      890.  00:D291  D3 7E                   out (WVIO),a
      891.  00:D293  7E                      ld  a,(hl)
      892.  00:D294                          opl4_7Mhz
-     892.  00:D294                    > 
+     892.  00:D294                    >  
      892.  00:D294  00                >  nop
-     892.  00:D295                    > 
+     892.  00:D295                    >  
      893.  00:D295                          ;opl4_wait   ; wait if Turbo-R
      894.  00:D295  D3 7F                   out (WVIO+1),a
      895.  00:D297  23                      inc hl
@@ -13830,9 +13830,9 @@ Errors: 0
      909.  00:D2A6  23                      inc hl
      910.  00:D2A7  7E                      ld  a,(hl)
      911.  00:D2A8                          opl4_7Mhz
-     911.  00:D2A8                    > 
+     911.  00:D2A8                    >  
      911.  00:D2A8  00                >  nop
-     911.  00:D2A9                    > 
+     911.  00:D2A9                    >  
      912.  00:D2A9                          ;opl4_wait   ; wait if Turbo-R
      913.  00:D2A9  D3 7F                   out (WVIO+1),a ; header byte
      914.  00:D2AB  23                      inc hl
@@ -13868,15 +13868,15 @@ Errors: 0
      944.  00:D2CD  FD 36 02 00             ld  (iy+2),0    ; pb/mod off
      945.  00:D2D1                          ;opl4_wait   ; wait if Turbo-R
      946.  00:D2D1                          opl4_7Mhz
-     946.  00:D2D1                    > 
+     946.  00:D2D1                    >  
      946.  00:D2D1  00                >  nop
-     946.  00:D2D2                    > 
+     946.  00:D2D2                    >  
      947.  00:D2D2  DB 7F                   in  a,(WVIO + 1)
      948.  00:D2D4  E6 7F                   and 01111111b
      949.  00:D2D6                          opl4_7Mhz   ; wait if 7Mhz
-     949.  00:D2D6                    > 
+     949.  00:D2D6                    >  
      949.  00:D2D6  00                >  nop
-     949.  00:D2D7                    > 
+     949.  00:D2D7                    >  
      950.  00:D2D7                          ;opl4_wait   ; wait if Turbo-R
      951.  00:D2D7  D3 7F                   out (WVIO + 1),a
      952.  00:D2D9  C9                      ret
@@ -14122,16 +14122,16 @@ Errors: 0
     1176.  00:D409  D3 7E                   out (WVIO),a
     1177.  00:D40B  FD 36 02 00             ld  (iy+2),0    ; pb/mod off
     1178.  00:D40F                          opl4_7Mhz
-    1178.  00:D40F                    > 
+    1178.  00:D40F                    >  
     1178.  00:D40F  00                >  nop
-    1178.  00:D410                    > 
+    1178.  00:D410                    >  
     1179.  00:D410                          ;opl4_wait   ; wait if Turbo-R
     1180.  00:D410  DB 7F                   in  a,(WVIO+1)
     1181.  00:D412  F6 40                   or  01000000b
     1182.  00:D414                          opl4_7Mhz   ; wait if 7Mhz
-    1182.  00:D414                    > 
+    1182.  00:D414                    >  
     1182.  00:D414  00                >  nop
-    1182.  00:D415                    > 
+    1182.  00:D415                    >  
     1183.  00:D415                          ;opl4_wait   ; wait if Turbo-R
     1184.  00:D415  D3 7F                   out (WVIO + 1),a
     1185.  00:D417  C9                      ret
@@ -14155,16 +14155,16 @@ Errors: 0
     1203.  00:D424  80                      add a,b ; calc. register
     1204.  00:D425  D3 7E                   out (WVIO),a
     1205.  00:D427                          opl4_7Mhz   ; wait if 7Mhz
-    1205.  00:D427                    > 
+    1205.  00:D427                    >  
     1205.  00:D427  00                >  nop
-    1205.  00:D428                    > 
+    1205.  00:D428                    >  
     1206.  00:D428                          ;opl4_wait   ; wait if Turbo-R
     1207.  00:D428  DB 7F                   in  a,(WVIO+1)
     1208.  00:D42A  EE 20                   xor 100000b
     1209.  00:D42C                          opl4_7Mhz   ; wait if 7Mhz
-    1209.  00:D42C                    > 
+    1209.  00:D42C                    >  
     1209.  00:D42C  00                >  nop
-    1209.  00:D42D                    > 
+    1209.  00:D42D                    >  
     1210.  00:D42D                          ;opl4_wait   ; wait if Turbo-R
     1211.  00:D42D  D3 7F                   out (WVIO+1),a
     1212.  00:D42F  C9                      ret
@@ -14186,16 +14186,16 @@ Errors: 0
     1224.  00:D43E  57                      ld  d,a ; Save calculation for later
     1225.  00:D43F  D3 7E                   out (WVIO),a
     1226.  00:D441                          opl4_7Mhz   ; wait if 7Mhz
-    1226.  00:D441                    > 
+    1226.  00:D441                    >  
     1226.  00:D441  00                >  nop
-    1226.  00:D442                    > 
+    1226.  00:D442                    >  
     1227.  00:D442                          ;opl4_wait   ; wait if Turbo-R
     1228.  00:D442  DB 7F                   in  a,(WVIO+1)
     1229.  00:D444                          ;opl4_wait   ; wait if Turbo-R
     1230.  00:D444                          opl4_7Mhz
-    1230.  00:D444                    > 
+    1230.  00:D444                    >  
     1230.  00:D444  00                >  nop
-    1230.  00:D445                    > 
+    1230.  00:D445                    >  
     1231.  00:D445  4F                      ld  c,a
     1232.  00:D446  CB EF                   set 5,a
     1233.  00:D448  D3 7F                   out (WVIO+1),a
@@ -14206,9 +14206,9 @@ Errors: 0
     1238.  00:D44F  7E                      ld  a,(hl)
     1239.  00:D450                          ;opl4_wait   ; wait if Turbo-R
     1240.  00:D450                          opl4_7Mhz
-    1240.  00:D450                    > 
+    1240.  00:D450                    >  
     1240.  00:D450  00                >  nop
-    1240.  00:D451                    > 
+    1240.  00:D451                    >  
     1241.  00:D451  D3 7F                   out (WVIO+1),a
     1242.  00:D453  23                      inc hl
     1243.  00:D454                      
@@ -14220,9 +14220,9 @@ Errors: 0
     1249.  00:D45A  D3 7F                   out (WVIO+1),a
     1250.  00:D45C                          ;opl4_wait   ; wait if Turbo-R
     1251.  00:D45C                          opl4_7Mhz
-    1251.  00:D45C                    > 
+    1251.  00:D45C                    >  
     1251.  00:D45C  00                >  nop
-    1251.  00:D45D                    > 
+    1251.  00:D45D                    >  
     1252.  00:D45D  7A                      ld  a,d ; Reg d = 68
     1253.  00:D45E  D3 7E                   out (WVIO),a
     1254.  00:D460                          ;opl4_wait
@@ -14394,24 +14394,24 @@ Errors: 0
     1412.  00:D528  FD B6 06                or  (iy+6)
     1413.  00:D52B                          ;opl4_wait   ; wait if Turbo-R
     1414.  00:D52B                          opl4_7Mhz
-    1414.  00:D52B                    > 
+    1414.  00:D52B                    >  
     1414.  00:D52B  00                >  nop
-    1414.  00:D52C                    > 
+    1414.  00:D52C                    >  
     1415.  00:D52C  D3 7F                   out (WVIO+1),a ; freq + tone
     1416.  00:D52E                      
     1417.  00:D52E  79                      ld  a,c
     1418.  00:D52F  C6 18                   add a,24
     1419.  00:D531                          opl4_7Mhz   ; wait if 7Mhz
-    1419.  00:D531                    > 
+    1419.  00:D531                    >  
     1419.  00:D531  00                >  nop
-    1419.  00:D532                    > 
+    1419.  00:D532                    >  
     1420.  00:D532                          ;opl4_wait   ; wait if Turbo-R
     1421.  00:D532  D3 7E                   out (WVIO),a
     1422.  00:D534  7C                      ld  a,h
     1423.  00:D535                          opl4_7Mhz   ; wait if 7Mhz
-    1423.  00:D535                    > 
+    1423.  00:D535                    >  
     1423.  00:D535  00                >  nop
-    1423.  00:D536                    > 
+    1423.  00:D536                    >  
     1424.  00:D536                          ;opl4_wait   ; wait if Turbo-R
     1425.  00:D536  D3 7F                   out (WVIO+1),a ; freq
     1426.  00:D538  D9                      exx
@@ -14501,9 +14501,9 @@ Errors: 0
     1506.  00:D59F  D3 7E                   out (WVIO),a
     1507.  00:D5A1  08                      ex  af,af'
     1508.  00:D5A2                          opl4_7Mhz   ; wait if 7Mhz
-    1508.  00:D5A2                    > 
+    1508.  00:D5A2                    >  
     1508.  00:D5A2  00                >  nop
-    1508.  00:D5A3                    > 
+    1508.  00:D5A3                    >  
     1509.  00:D5A3                          ;opl4_wait   ; wait if Turbo-R
     1510.  00:D5A3  D3 7F                   out (WVIO+1),a
     1511.  00:D5A5  C9                      ret
