@@ -1,4 +1,4 @@
-	output "gggplus.rom"
+	output "gggplus_Kraken_port_range_50to5f.rom"
 
 
 
@@ -128,10 +128,10 @@ clean_mem:
 ;b - b
 set_border_color_to_any_color:
 	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
+	out	[G9K_REG_SELECT],a
 	xor		a
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
+	out	[G9K_REG_DATA],a
+	ld	c,G9K_PALETTE; g9k_palette
 	out	[c],h
 	out	[c],l
 	out	[c],b
@@ -1117,9 +1117,9 @@ isr:
 
 	
 	
-	in		a,[#66]
+	in		a,[G9K_INT_FLAG]
 	and		7
-	out		[#66],a
+	out		[G9K_INT_FLAG],a
 		
 		
 	bit		0,a
@@ -1276,8 +1276,8 @@ carga_grafico_g9b:
 	
 	ld b,a
     xor a
-	out [0x64],a
-	ld c,0x63
+	out [G9K_REG_SELECT],a
+	ld c,G9K_REG_DATA
 	out [c],e
 	out [c],d
 	ld a,iyl
@@ -1312,10 +1312,10 @@ carga_grafico_g9b:
 set_border_color_to_pitch_black:
 
 	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
+	out	[G9K_REG_SELECT],a
 	xor		a
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
+	out	[G9K_REG_DATA],a
+	ld	c,G9K_PALETTE; g9k_palette
 	out	[c],a
 	out	[c],a
 	out	[c],a
@@ -1347,10 +1347,10 @@ carga_paleta_g9b:
 
 
 	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
+	out	[G9K_REG_SELECT],a
 	ld	a,c
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
+	out	[G9K_REG_DATA],a
+	ld	c,G9K_PALETTE; g9k_palette
 	otir
 	ret
 
@@ -1369,10 +1369,10 @@ carga_paleta_g9b:
 load_palette_from_color:
 
 	ld	a,14;g9k_palette_ptr
-	out	[0x64],a
+	out	[G9K_REG_SELECT],a
 	ld	a,c
-	out	[0x63],a
-	ld	c,0x61; g9k_palette
+	out	[G9K_REG_DATA],a
+	ld	c,G9K_PALETTE; g9k_palette
 .loop:
 	outi
 	outi
@@ -1449,7 +1449,7 @@ depack_loop:    GET_BIT_FROM_BITSTREAM		; get compression type bit
 		jp	c,output_compressed	; if set, we got lz77 compression
 		ex af,af'
 		ld a,[hl]
-		out [0x60],a
+		out [G9K_VRAM],a
 		ex af,af'
 		inc hl
 		inc e
@@ -1465,7 +1465,7 @@ l1:
 		jp	c,output_compressed	; if set, we got lz77 compression
 		ex af,af'
 		ld a,[hl]
-		out [0x60],a
+		out [G9K_VRAM],a
 		ex af,af'
 		inc hl
 		inc e
@@ -1481,7 +1481,7 @@ l2:
 		jp	c,output_compressed	; if set, we got lz77 compression
 		ex af,af'
 		ld a,[hl]
-		out [0x60],a
+		out [G9K_VRAM],a
 		ex af,af'
 		inc hl
 		inc e
@@ -1558,16 +1558,16 @@ output_match2:	push	hl			; address compressed data on stack
 
 
 	        ld a,3
-	        out [0x64],a
+	        out [G9K_REG_SELECT],a
 	        ld a,l
-	        out [0x63],a
+	        out [G9K_REG_DATA],a
 	        ld a,h
-	        out [0x63],a
+	        out [G9K_REG_DATA],a
 	        ld a,iyh
-	        out [0x63],a
+	        out [G9K_REG_DATA],a
 
 
-		in a,[0x60]
+		in a,[G9K_VRAM]
 		dec bc
 		inc l
                 jr nz,.no_mas_inc_iyhhl
@@ -1581,7 +1581,7 @@ output_match2:	push	hl			; address compressed data on stack
 		jr nz,.no_mas_inc_iylde
 		inc iyl
 .no_mas_inc_iylde:		
-		out [0x60],a
+		out [G9K_VRAM],a
 		ld a,b
 		or c
 		jr nz,.otrobyte
@@ -1596,7 +1596,7 @@ output_match2:	push	hl			; address compressed data on stack
 		jp	c,output_compressed	; if set, we got lz77 compression
 		ex af,af'
 		ld a,[hl]
-		out [0x60],a
+		out [G9K_VRAM],a
 		ex af,af'
 		inc hl
 		inc e
@@ -1612,7 +1612,7 @@ l8:
 		jp	c,output_compressed	; if set, we got lz77 compression
 		ex af,af'
 		ld a,[hl]
-		out [0x60],a
+		out [G9K_VRAM],a
 		ex af,af'
 		inc hl
 		inc e
@@ -6863,7 +6863,7 @@ its_between_word:
 
 
 
-g9k_base equ 60h
+g9k_base equ 50h
 
 my_readpalette:
  ;  HL=pointer to buffer wherin palette data is stored: 1 byte per colour
@@ -6875,10 +6875,10 @@ my_readpalette:
         out [g9k_base+4],a
         ld a,c
         out [g9k_base+3],a
-        ld c,0x61
+        ld c,G9K_PALETTE
 .bucle:
         ;ini
-        in a,[0x61]
+        in a,[G9K_PALETTE]
         and 00011111b
         ld [hl],a
         inc hl
@@ -6897,7 +6897,7 @@ my_writepalette:
         out [g9k_base+4],a
         ld a,c
         out [g9k_base+3],a
-        ld c,0x61
+        ld c,G9K_PALETTE
 .bucle:
 		otir	
 		ret

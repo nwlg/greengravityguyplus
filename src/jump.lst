@@ -1,9 +1,9 @@
-Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2025.02.08 - 09:16:52]
+Sjasm Z80 Assembler v0.42c - www.xl2s.tk             [2025.02.08 - 09:46:22]
 
 jump.asm
 Errors: 0
 
-       1   00:0000                      	output "gggplus.rom"
+       1   00:0000                      	output "gggplus_Kraken_port_range_50to5f.rom"
        2   00:4000                      
        3   00:4000                      
        4   00:4000                      
@@ -110,7 +110,7 @@ Errors: 0
      100.  00:4000  (00:F3E0)           RG1SAV			equ	#F3E0
      101.  00:4000  (00:FFE8)           RG9SAV			equ	#FFE8
      102.  00:4000                      
-     103.  00:4000                      ;g9k_base: 		equ 0x60
+     103.  00:4000                      
      104.  00:4000                      
      105.  00:4000                      
      106.  00:4000                      
@@ -197,95 +197,98 @@ Errors: 0
      187.  00:4000                      
      188.  00:4000                      
      189.  00:4000                      ; Port defines
-     190.  00:4000  (00:0060)           G9K_VRAM		EQU	60h	; R/W
-     191.  00:4000  (00:0061)           G9K_PALETTE		EQU	61h	; R/W
-     192.  00:4000  (00:0062)           G9K_CMD_DATA		EQU	62h	; R/W
-     193.  00:4000  (00:0063)           G9K_REG_DATA		EQU	63h	; R/W
-     194.  00:4000  (00:0064)           G9K_REG_SELECT		EQU	64h	; W
-     195.  00:4000  (00:0065)           G9K_STATUS		EQU	65h	; R
-     196.  00:4000  (00:0066)           G9K_INT_FLAG		EQU	66h	; R/W
-     197.  00:4000  (00:0067)           G9K_SYS_CTRL		EQU	67h	; W
-     198.  00:4000  (00:006F)           G9K_OUTPUT_CTRL         EQU     6Fh     ; R/W
-     199.  00:4000                      
-     200.  00:4000                      
-     201.  00:4000                      
-     202.  00:4000                      ; Bit defines G9K_STATUS
-     203.  00:4000  (00:0080)           G9K_STATUS_TR           EQU     128
-     204.  00:4000  (00:0040)           G9K_STATUS_VR           EQU     64
-     205.  00:4000  (00:0020)           G9K_STATUS_HR           EQU     32
-     206.  00:4000  (00:0010)           G9K_STATUS_BD           EQU     16
-     207.  00:4000  (00:0004)           G9K_STATUS_MSC          EQU     4
-     208.  00:4000  (00:0002)           G9K_STATUS_EO           EQU     2
-     209.  00:4000  (00:0001)           G9K_STATUS_CE           EQU     1
-     210.  00:4000                      
-     211.  00:4000                      
-     212.  00:4000                      
-     213.  00:4000                      ; Blitter Commands G9K_OPCODE    (Register 52)
-     214.  00:4000  (00:0000)           G9K_OPCODE_STOP		EQU	00h	; Command being excuted is stopped 
-     215.  00:4000  (00:0010)           G9K_OPCODE_LMMC		EQU	10h     ; Data is transferred from CPU to VRAM rectangle area
-     216.  00:4000  (00:0020)           G9K_OPCODE_LMMV		EQU	20h     ; VRAM rectangle area is painted out
-     217.  00:4000  (00:0030)           G9K_OPCODE_LMCM		EQU	30h     ; VRAM rectangle area is transferred to CPU
-     218.  00:4000  (00:0040)           G9K_OPCODE_LMMM		EQU	40h     ; Rectangle area os transferred from VRAM to VRAM
-     219.  00:4000  (00:0050)           G9K_OPCODE_CMMC		EQU	050h    ; CPU character data is color-developed and transferred to VRAM rectangle area
-     220.  00:4000  (00:0060)           G9K_OPCODE_CMMK		EQU	060h    ; Kanji ROM data is is color-developed and transferred to VRAM rectangle area
-     221.  00:4000  (00:0070)           G9K_OPCODE_CMMM		EQU	070h    ; VRAM character data is color-developed and transferred to VRAM rectangle area 
-     222.  00:4000  (00:0080)           G9K_OPCODE_BMXL		EQU	080h    ; Data on VRAM linear address is transferred to VRAM rectangle area
-     223.  00:4000  (00:0090)           G9K_OPCODE_BMLX		EQU	090h    ; VRAM rectangle area is transferred to VRAM linear address 
-     224.  00:4000  (00:00A0)           G9K_OPCODE_BMLL		EQU	0A0h    ; Data on VRAM linear address is transferred to VRAM linear address 
-     225.  00:4000  (00:00B0)           G9K_OPCODE_LINE		EQU	0B0h    ; Straight line is drawer on X-Y co-ordinates
-     226.  00:4000  (00:00C0)           G9K_OPCODE_SRCH		EQU	0C0h    ; Border color co-ordinates on X-Y are detected
-     227.  00:4000  (00:00D0)           G9K_OPCODE_POINT	EQU	0D0h    ; Color code on specified point on X-Y is read out
-     228.  00:4000  (00:00E0)           G9K_OPCODE_PSET		EQU	0E0h    ; Drawing is executed at drawing point on X-Y co-ordinates
-     229.  00:4000  (00:00F0)           G9K_OPCODE_ADVN		EQU	0F0h    ; Drawing point on X-Y co-ordinates is shifted
-     230.  00:4000                      
-     231.  00:4000                      
-     232.  00:4000                      
+     190.  00:4000                      
+     191.  00:4000                      
+     192.  00:4000                      
+     193.  00:4000  (00:0050)           G9K_VRAM		EQU	50h	; R/W
+     194.  00:4000  (00:0051)           G9K_PALETTE		EQU	51h	; R/W
+     195.  00:4000  (00:0052)           G9K_CMD_DATA		EQU	52h	; R/W
+     196.  00:4000  (00:0053)           G9K_REG_DATA		EQU	53h	; R/W
+     197.  00:4000  (00:0054)           G9K_REG_SELECT		EQU	54h	; W
+     198.  00:4000  (00:0055)           G9K_STATUS		EQU	55h	; R
+     199.  00:4000  (00:0056)           G9K_INT_FLAG		EQU	56h	; R/W
+     200.  00:4000  (00:0057)           G9K_SYS_CTRL		EQU	57h	; W
+     201.  00:4000  (00:005F)           G9K_OUTPUT_CTRL         EQU     5Fh     ; R/W
+     202.  00:4000                      
+     203.  00:4000                      
+     204.  00:4000                      
+     205.  00:4000                      ; Bit defines G9K_STATUS
+     206.  00:4000  (00:0080)           G9K_STATUS_TR           EQU     128
+     207.  00:4000  (00:0040)           G9K_STATUS_VR           EQU     64
+     208.  00:4000  (00:0020)           G9K_STATUS_HR           EQU     32
+     209.  00:4000  (00:0010)           G9K_STATUS_BD           EQU     16
+     210.  00:4000  (00:0004)           G9K_STATUS_MSC          EQU     4
+     211.  00:4000  (00:0002)           G9K_STATUS_EO           EQU     2
+     212.  00:4000  (00:0001)           G9K_STATUS_CE           EQU     1
+     213.  00:4000                      
+     214.  00:4000                      
+     215.  00:4000                      
+     216.  00:4000                      ; Blitter Commands G9K_OPCODE    (Register 52)
+     217.  00:4000  (00:0000)           G9K_OPCODE_STOP		EQU	00h	; Command being excuted is stopped 
+     218.  00:4000  (00:0010)           G9K_OPCODE_LMMC		EQU	10h     ; Data is transferred from CPU to VRAM rectangle area
+     219.  00:4000  (00:0020)           G9K_OPCODE_LMMV		EQU	20h     ; VRAM rectangle area is painted out
+     220.  00:4000  (00:0030)           G9K_OPCODE_LMCM		EQU	30h     ; VRAM rectangle area is transferred to CPU
+     221.  00:4000  (00:0040)           G9K_OPCODE_LMMM		EQU	40h     ; Rectangle area os transferred from VRAM to VRAM
+     222.  00:4000  (00:0050)           G9K_OPCODE_CMMC		EQU	050h    ; CPU character data is color-developed and transferred to VRAM rectangle area
+     223.  00:4000  (00:0060)           G9K_OPCODE_CMMK		EQU	060h    ; Kanji ROM data is is color-developed and transferred to VRAM rectangle area
+     224.  00:4000  (00:0070)           G9K_OPCODE_CMMM		EQU	070h    ; VRAM character data is color-developed and transferred to VRAM rectangle area 
+     225.  00:4000  (00:0080)           G9K_OPCODE_BMXL		EQU	080h    ; Data on VRAM linear address is transferred to VRAM rectangle area
+     226.  00:4000  (00:0090)           G9K_OPCODE_BMLX		EQU	090h    ; VRAM rectangle area is transferred to VRAM linear address 
+     227.  00:4000  (00:00A0)           G9K_OPCODE_BMLL		EQU	0A0h    ; Data on VRAM linear address is transferred to VRAM linear address 
+     228.  00:4000  (00:00B0)           G9K_OPCODE_LINE		EQU	0B0h    ; Straight line is drawer on X-Y co-ordinates
+     229.  00:4000  (00:00C0)           G9K_OPCODE_SRCH		EQU	0C0h    ; Border color co-ordinates on X-Y are detected
+     230.  00:4000  (00:00D0)           G9K_OPCODE_POINT	EQU	0D0h    ; Color code on specified point on X-Y is read out
+     231.  00:4000  (00:00E0)           G9K_OPCODE_PSET		EQU	0E0h    ; Drawing is executed at drawing point on X-Y co-ordinates
+     232.  00:4000  (00:00F0)           G9K_OPCODE_ADVN		EQU	0F0h    ; Drawing point on X-Y co-ordinates is shifted
      233.  00:4000                      
-     234.  00:4000                      ; Bit defines G9K_CTRL    (Register 8)
-     235.  00:4000  (00:0080)           G9K_CTRL_DISP		EQU	128	; Display VRAM
-     236.  00:4000  (00:0040)           G9K_CTRL_DIS_SPD	EQU	64	; Disable display sprite (cursor)
-     237.  00:4000  (00:0020)           G9K_CTRL_YSE		EQU	32	; /YS Enable
-     238.  00:4000  (00:0010)           G9K_CTRL_VWTE		EQU	16	; VRAM Serial data bus control during digitization
-     239.  00:4000  (00:0008)           G9K_CTRL_VWM		EQU	8	; VRAM write control during digitization
-     240.  00:4000  (00:0004)           G9K_CTRL_DMAE		EQU	4	; Enable DMAQ output
-     241.  00:4000  (00:0002)           G9K_CTRL_VRAM512	EQU	2	; VRAM=512KB
-     242.  00:4000  (00:0001)           G9K_CTRL_VRAM256	EQU	1	; VRAM=256KB
-     243.  00:4000  (00:0000)           G9K_CTRL_VRAM128	EQU	0	; VRAM=128KB
-     244.  00:4000                      
-     245.  00:4000                      
-     246.  00:4000                      ; Register Select options
-     247.  00:4000  (00:0040)           G9K_DIS_INC_READ	EQU	64
-     248.  00:4000  (00:0080)           G9K_DIS_INC_WRITE	EQU	128
-     249.  00:4000                      
-     250.  00:4000                      
-     251.  00:4000                      
-     252.  00:4000                      ; Bit defines G9K_SYS_CTRL
-     253.  00:4000  (00:0002)           G9K_SYS_CTRL_SRS	EQU	2	; Power on reset state
-     254.  00:4000  (00:0001)           G9K_SYS_CTRL_MCKIN	EQU	1	; Select MCKIN terminal
-     255.  00:4000  (00:0000)           G9K_SYS_CTRL_XTAL	EQU	0	; Select XTAL
-     256.  00:4000                      
-     257.  00:4000                      
-     258.  00:4000                      
+     234.  00:4000                      
+     235.  00:4000                      
+     236.  00:4000                      
+     237.  00:4000                      ; Bit defines G9K_CTRL    (Register 8)
+     238.  00:4000  (00:0080)           G9K_CTRL_DISP		EQU	128	; Display VRAM
+     239.  00:4000  (00:0040)           G9K_CTRL_DIS_SPD	EQU	64	; Disable display sprite (cursor)
+     240.  00:4000  (00:0020)           G9K_CTRL_YSE		EQU	32	; /YS Enable
+     241.  00:4000  (00:0010)           G9K_CTRL_VWTE		EQU	16	; VRAM Serial data bus control during digitization
+     242.  00:4000  (00:0008)           G9K_CTRL_VWM		EQU	8	; VRAM write control during digitization
+     243.  00:4000  (00:0004)           G9K_CTRL_DMAE		EQU	4	; Enable DMAQ output
+     244.  00:4000  (00:0002)           G9K_CTRL_VRAM512	EQU	2	; VRAM=512KB
+     245.  00:4000  (00:0001)           G9K_CTRL_VRAM256	EQU	1	; VRAM=256KB
+     246.  00:4000  (00:0000)           G9K_CTRL_VRAM128	EQU	0	; VRAM=128KB
+     247.  00:4000                      
+     248.  00:4000                      
+     249.  00:4000                      ; Register Select options
+     250.  00:4000  (00:0040)           G9K_DIS_INC_READ	EQU	64
+     251.  00:4000  (00:0080)           G9K_DIS_INC_WRITE	EQU	128
+     252.  00:4000                      
+     253.  00:4000                      
+     254.  00:4000                      
+     255.  00:4000                      ; Bit defines G9K_SYS_CTRL
+     256.  00:4000  (00:0002)           G9K_SYS_CTRL_SRS	EQU	2	; Power on reset state
+     257.  00:4000  (00:0001)           G9K_SYS_CTRL_MCKIN	EQU	1	; Select MCKIN terminal
+     258.  00:4000  (00:0000)           G9K_SYS_CTRL_XTAL	EQU	0	; Select XTAL
      259.  00:4000                      
-     260.  00:4000                      ; Bit defines G9K_SCREEN_MODE1 (register 7)
-     261.  00:4000  (00:0040)           G9K_SCR1_C25M		EQU	64	; Select 640*480 mode
-     262.  00:4000  (00:0020)           G9K_SCR1_SM1		EQU	32	; Selection of 263 lines during non interlace , else 262
-     263.  00:4000  (00:0010)           G9K_SCR1_SM		EQU	16	; Selection of horizontal frequency 1H=fsc/227.5
-     264.  00:4000  (00:0008)           G9K_SCR1_PAL		EQU	8	; Select PAL, else NTSC
-     265.  00:4000  (00:0004)           G9K_SCR1_EO		EQU	4	; Select of vertical resoltion of twice the non-interlace resolution
-     266.  00:4000  (00:0002)           G9K_SCR1_IL		EQU	2	; Select Interlace
-     267.  00:4000  (00:0001)           G9K_SCR1_HSCN		EQU	1	; Select High scan mode
-     268.  00:4000                      
-     269.  00:4000                      
-     270.  00:4000                      
+     260.  00:4000                      
+     261.  00:4000                      
+     262.  00:4000                      
+     263.  00:4000                      ; Bit defines G9K_SCREEN_MODE1 (register 7)
+     264.  00:4000  (00:0040)           G9K_SCR1_C25M		EQU	64	; Select 640*480 mode
+     265.  00:4000  (00:0020)           G9K_SCR1_SM1		EQU	32	; Selection of 263 lines during non interlace , else 262
+     266.  00:4000  (00:0010)           G9K_SCR1_SM		EQU	16	; Selection of horizontal frequency 1H=fsc/227.5
+     267.  00:4000  (00:0008)           G9K_SCR1_PAL		EQU	8	; Select PAL, else NTSC
+     268.  00:4000  (00:0004)           G9K_SCR1_EO		EQU	4	; Select of vertical resoltion of twice the non-interlace resolution
+     269.  00:4000  (00:0002)           G9K_SCR1_IL		EQU	2	; Select Interlace
+     270.  00:4000  (00:0001)           G9K_SCR1_HSCN		EQU	1	; Select High scan mode
      271.  00:4000                      
-     272.  00:4000                      ;;;;;;;;;;;;;;;;;;; G9K CONSTANTS END
+     272.  00:4000                      
      273.  00:4000                      
      274.  00:4000                      
-     275.  00:4000                      
+     275.  00:4000                      ;;;;;;;;;;;;;;;;;;; G9K CONSTANTS END
      276.  00:4000                      
      277.  00:4000                      
      278.  00:4000                      
+     279.  00:4000                      
+     280.  00:4000                      
+     281.  00:4000                      
        6   00:4000                      	include		"macros.asm"
        1.  00:4000                      ;;;;;;;;;;;;;;;;;;;; G9K MACROS BEGIN
        2.  00:4000                      
@@ -635,10 +638,10 @@ Errors: 0
      128   00:406F                    ~ ;b - b
      129   00:406F                    ~ set_border_color_to_any_color:
      130   00:406F                    ~ 	ld	a,14;g9k_palette_ptr
-     131   00:406F                    ~ 	out	[0x64],a
+     131   00:406F                    ~ 	out	[G9K_REG_SELECT],a
      132   00:406F                    ~ 	xor		a
-     133   00:406F                    ~ 	out	[0x63],a
-     134   00:406F                    ~ 	ld	c,0x61; g9k_palette
+     133   00:406F                    ~ 	out	[G9K_REG_DATA],a
+     134   00:406F                    ~ 	ld	c,G9K_PALETTE; g9k_palette
      135   00:406F                    ~ 	out	[c],h
      136   00:406F                    ~ 	out	[c],l
      137   00:406F                    ~ 	out	[c],b
@@ -4391,8 +4394,8 @@ Errors: 0
      393   00:6C02                      ; Modifies : 	A,C
      394   00:6C02                      
      395   00:6C02  3E 00                                LD      A,G9K_WRITE_ADDR
-     396   00:6C04  D3 64                                OUT     (G9K_REG_SELECT),A
-     397   00:6C06  0E 63                                LD      C,G9K_REG_DATA
+     396   00:6C04  D3 54                                OUT     (G9K_REG_SELECT),A
+     397   00:6C06  0E 53                                LD      C,G9K_REG_DATA
      398   00:6C08  ED 69                                OUT     (C),L
      399   00:6C0A  ED 61                                OUT     (C),H
      400   00:6C0C  ED 59                                OUT     (C),E
@@ -4651,9 +4654,9 @@ Errors: 0
      652   00:6D29                    > 
      652   00:6D29                    > 
      652   00:6D29  3E 19             >   LD A,register
-     652   00:6D2B  D3 64             >   OUT (G9K_REG_SELECT),A
+     652   00:6D2B  D3 54             >   OUT (G9K_REG_SELECT),A
      652   00:6D2D  3E 02             >   LD A,data
-     652   00:6D2F  D3 63             >   OUT (G9K_REG_DATA),A
+     652   00:6D2F  D3 53             >   OUT (G9K_REG_DATA),A
      653   00:6D31                      
      654   00:6D31  CD DE 8A            		call	G9kSpritesEnable
      655   00:6D34                      ;;;;0-5 pags de 8kb   fix:0,1,   2,3  4,5 NOT ANYMORE
@@ -4876,16 +4879,16 @@ Errors: 0
      866   00:6E98                    > 
      866   00:6E98                    > 
      866   00:6E98  3E 11             >   LD A,register
-     866   00:6E9A  D3 64             >   OUT (G9K_REG_SELECT),A
+     866   00:6E9A  D3 54             >   OUT (G9K_REG_SELECT),A
      866   00:6E9C  7D                >   LD A,data
-     866   00:6E9D  D3 63             >   OUT (G9K_REG_DATA),A
+     866   00:6E9D  D3 53             >   OUT (G9K_REG_DATA),A
      867   00:6E9F                      		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
      867   00:6E9F                    > 
      867   00:6E9F                    > 
      867   00:6E9F  3E 12             >   LD A,register
-     867   00:6EA1  D3 64             >   OUT (G9K_REG_SELECT),A
+     867   00:6EA1  D3 54             >   OUT (G9K_REG_SELECT),A
      867   00:6EA3  7D                >   LD A,data
-     867   00:6EA4  D3 63             >   OUT (G9K_REG_DATA),A
+     867   00:6EA4  D3 53             >   OUT (G9K_REG_DATA),A
      868   00:6EA6  CD 6D 8C            		call	myG9KVSync
      869   00:6EA9  FB                  		ei
      870   00:6EAA                      
@@ -4977,30 +4980,30 @@ Errors: 0
      955   00:6F2C                    > 
      955   00:6F2C                    > 
      955   00:6F2C  3E 15             >   LD A,register
-     955   00:6F2E  D3 64             >   OUT (G9K_REG_SELECT),A
+     955   00:6F2E  D3 54             >   OUT (G9K_REG_SELECT),A
      955   00:6F30  78                >   LD A,data
-     955   00:6F31  D3 63             >   OUT (G9K_REG_DATA),A
+     955   00:6F31  D3 53             >   OUT (G9K_REG_DATA),A
      956   00:6F33                      		G9kWriteReg G9K_SCROLL_HIGH_Y_B,b	
      956   00:6F33                    > 
      956   00:6F33                    > 
      956   00:6F33  3E 16             >   LD A,register
-     956   00:6F35  D3 64             >   OUT (G9K_REG_SELECT),A
+     956   00:6F35  D3 54             >   OUT (G9K_REG_SELECT),A
      956   00:6F37  78                >   LD A,data
-     956   00:6F38  D3 63             >   OUT (G9K_REG_DATA),A
+     956   00:6F38  D3 53             >   OUT (G9K_REG_DATA),A
      957   00:6F3A                      		G9kWriteReg G9K_SCROLL_LOW_X_B,b	
      957   00:6F3A                    > 
      957   00:6F3A                    > 
      957   00:6F3A  3E 17             >   LD A,register
-     957   00:6F3C  D3 64             >   OUT (G9K_REG_SELECT),A
+     957   00:6F3C  D3 54             >   OUT (G9K_REG_SELECT),A
      957   00:6F3E  78                >   LD A,data
-     957   00:6F3F  D3 63             >   OUT (G9K_REG_DATA),A
+     957   00:6F3F  D3 53             >   OUT (G9K_REG_DATA),A
      958   00:6F41                      		G9kWriteReg G9K_SCROLL_HIGH_X_B,b	
      958   00:6F41                    > 
      958   00:6F41                    > 
      958   00:6F41  3E 18             >   LD A,register
-     958   00:6F43  D3 64             >   OUT (G9K_REG_SELECT),A
+     958   00:6F43  D3 54             >   OUT (G9K_REG_SELECT),A
      958   00:6F45  78                >   LD A,data
-     958   00:6F46  D3 63             >   OUT (G9K_REG_DATA),A
+     958   00:6F46  D3 53             >   OUT (G9K_REG_DATA),A
      959   00:6F48                      
      960   00:6F48                      
      961   00:6F48  21 FF 00            		ld		hl,255
@@ -5162,9 +5165,9 @@ Errors: 0
     1117   00:700F                      
     1118   00:700F                      	
     1119   00:700F                      	
-    1120   00:700F  DB 66               	in		a,[#66]
+    1120   00:700F  DB 56               	in		a,[G9K_INT_FLAG]
     1121   00:7011  E6 07               	and		7
-    1122   00:7013  D3 66               	out		[#66],a
+    1122   00:7013  D3 56               	out		[G9K_INT_FLAG],a
     1123   00:7015                      		
     1124   00:7015                      		
     1125   00:7015  CB 47               	bit		0,a
@@ -5289,16 +5292,16 @@ Errors: 0
     1239   00:70A0                    > 
     1239   00:70A0                    > 
     1239   00:70A0  3E 2C             >   LD A,register
-    1239   00:70A2  D3 64             >   OUT (G9K_REG_SELECT),A
+    1239   00:70A2  D3 54             >   OUT (G9K_REG_SELECT),A
     1239   00:70A4  3E 00             >   LD A,data
-    1239   00:70A6  D3 63             >   OUT (G9K_REG_DATA),A
+    1239   00:70A6  D3 53             >   OUT (G9K_REG_DATA),A
     1240   00:70A8                      	G9kWriteReg G9K_LOP, G9K_LOP_WCSC ;copy as it is
     1240   00:70A8                    > 
     1240   00:70A8                    > 
     1240   00:70A8  3E 2D             >   LD A,register
-    1240   00:70AA  D3 64             >   OUT (G9K_REG_SELECT),A
+    1240   00:70AA  D3 54             >   OUT (G9K_REG_SELECT),A
     1240   00:70AC  3E 0C             >   LD A,data
-    1240   00:70AE  D3 63             >   OUT (G9K_REG_DATA),A
+    1240   00:70AE  D3 53             >   OUT (G9K_REG_DATA),A
     1241   00:70B0  21 FF 00            	LD      HL,#00FF;#FFFF
     1242   00:70B3  C3 BD 8A            	JP	    G9kSetCmdWriteMask
     1243   00:70B6                      	
@@ -5337,8 +5340,8 @@ Errors: 0
     1276   00:70B6                      	
     1277   00:70B6  47                  	ld b,a
     1278   00:70B7  AF                      xor a
-    1279   00:70B8  D3 64               	out [0x64],a
-    1280   00:70BA  0E 63               	ld c,0x63
+    1279   00:70B8  D3 54               	out [G9K_REG_SELECT],a
+    1280   00:70BA  0E 53               	ld c,G9K_REG_DATA
     1281   00:70BC  ED 59               	out [c],e
     1282   00:70BE  ED 51               	out [c],d
     1283   00:70C0  FD 7D               	ld a,iyl
@@ -5373,10 +5376,10 @@ Errors: 0
     1312   00:70D9                      set_border_color_to_pitch_black:
     1313   00:70D9                      
     1314   00:70D9  3E 0E               	ld	a,14;g9k_palette_ptr
-    1315   00:70DB  D3 64               	out	[0x64],a
+    1315   00:70DB  D3 54               	out	[G9K_REG_SELECT],a
     1316   00:70DD  AF                  	xor		a
-    1317   00:70DE  D3 63               	out	[0x63],a
-    1318   00:70E0  0E 61               	ld	c,0x61; g9k_palette
+    1317   00:70DE  D3 53               	out	[G9K_REG_DATA],a
+    1318   00:70E0  0E 51               	ld	c,G9K_PALETTE; g9k_palette
     1319   00:70E2  ED 79               	out	[c],a
     1320   00:70E4  ED 79               	out	[c],a
     1321   00:70E6  ED 79               	out	[c],a
@@ -5408,10 +5411,10 @@ Errors: 0
     1347   00:70F8                      
     1348   00:70F8                      
     1349   00:70F8  3E 0E               	ld	a,14;g9k_palette_ptr
-    1350   00:70FA  D3 64               	out	[0x64],a
+    1350   00:70FA  D3 54               	out	[G9K_REG_SELECT],a
     1351   00:70FC  79                  	ld	a,c
-    1352   00:70FD  D3 63               	out	[0x63],a
-    1353   00:70FF  0E 61               	ld	c,0x61; g9k_palette
+    1352   00:70FD  D3 53               	out	[G9K_REG_DATA],a
+    1353   00:70FF  0E 51               	ld	c,G9K_PALETTE; g9k_palette
     1354   00:7101  ED B3               	otir
     1355   00:7103  C9                  	ret
     1356   00:7104                      
@@ -5430,10 +5433,10 @@ Errors: 0
     1369   00:710A                      load_palette_from_color:
     1370   00:710A                      
     1371   00:710A  3E 0E               	ld	a,14;g9k_palette_ptr
-    1372   00:710C  D3 64               	out	[0x64],a
+    1372   00:710C  D3 54               	out	[G9K_REG_SELECT],a
     1373   00:710E  79                  	ld	a,c
-    1374   00:710F  D3 63               	out	[0x63],a
-    1375   00:7111  0E 61               	ld	c,0x61; g9k_palette
+    1374   00:710F  D3 53               	out	[G9K_REG_DATA],a
+    1375   00:7111  0E 51               	ld	c,G9K_PALETTE; g9k_palette
     1376   00:7113                      .loop:
     1377   00:7113  ED A3               	outi
     1378   00:7115  ED A3               	outi
@@ -5518,7 +5521,7 @@ Errors: 0
     1449   00:714D  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
     1450   00:7150  08                  		ex af,af'
     1451   00:7151  7E                  		ld a,[hl]
-    1452   00:7152  D3 60               		out [0x60],a
+    1452   00:7152  D3 50               		out [G9K_VRAM],a
     1453   00:7154  08                  		ex af,af'
     1454   00:7155  23                  		inc hl
     1455   00:7156  1C                  		inc e
@@ -5542,7 +5545,7 @@ Errors: 0
     1465   00:7166  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
     1466   00:7169  08                  		ex af,af'
     1467   00:716A  7E                  		ld a,[hl]
-    1468   00:716B  D3 60               		out [0x60],a
+    1468   00:716B  D3 50               		out [G9K_VRAM],a
     1469   00:716D  08                  		ex af,af'
     1470   00:716E  23                  		inc hl
     1471   00:716F  1C                  		inc e
@@ -5566,7 +5569,7 @@ Errors: 0
     1481   00:717F  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
     1482   00:7182  08                  		ex af,af'
     1483   00:7183  7E                  		ld a,[hl]
-    1484   00:7184  D3 60               		out [0x60],a
+    1484   00:7184  D3 50               		out [G9K_VRAM],a
     1485   00:7186  08                  		ex af,af'
     1486   00:7187  23                  		inc hl
     1487   00:7188  1C                  		inc e
@@ -5691,16 +5694,16 @@ Errors: 0
     1558   00:71F8                      
     1559   00:71F8                      
     1560   00:71F8  3E 03               	        ld a,3
-    1561   00:71FA  D3 64               	        out [0x64],a
+    1561   00:71FA  D3 54               	        out [G9K_REG_SELECT],a
     1562   00:71FC  7D                  	        ld a,l
-    1563   00:71FD  D3 63               	        out [0x63],a
+    1563   00:71FD  D3 53               	        out [G9K_REG_DATA],a
     1564   00:71FF  7C                  	        ld a,h
-    1565   00:7200  D3 63               	        out [0x63],a
+    1565   00:7200  D3 53               	        out [G9K_REG_DATA],a
     1566   00:7202  FD 7C               	        ld a,iyh
-    1567   00:7204  D3 63               	        out [0x63],a
+    1567   00:7204  D3 53               	        out [G9K_REG_DATA],a
     1568   00:7206                      
     1569   00:7206                      
-    1570   00:7206  DB 60               		in a,[0x60]
+    1570   00:7206  DB 50               		in a,[G9K_VRAM]
     1571   00:7208  0B                  		dec bc
     1572   00:7209  2C                  		inc l
     1573   00:720A  20 05                               jr nz,.no_mas_inc_iyhhl
@@ -5714,7 +5717,7 @@ Errors: 0
     1581   00:7215  20 02               		jr nz,.no_mas_inc_iylde
     1582   00:7217  FD 2C               		inc iyl
     1583   00:7219                      .no_mas_inc_iylde:		
-    1584   00:7219  D3 60               		out [0x60],a
+    1584   00:7219  D3 50               		out [G9K_VRAM],a
     1585   00:721B  78                  		ld a,b
     1586   00:721C  B1                  		or c
     1587   00:721D  20 D9               		jr nz,.otrobyte
@@ -5737,7 +5740,7 @@ Errors: 0
     1596   00:7228  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
     1597   00:722B  08                  		ex af,af'
     1598   00:722C  7E                  		ld a,[hl]
-    1599   00:722D  D3 60               		out [0x60],a
+    1599   00:722D  D3 50               		out [G9K_VRAM],a
     1600   00:722F  08                  		ex af,af'
     1601   00:7230  23                  		inc hl
     1602   00:7231  1C                  		inc e
@@ -5761,7 +5764,7 @@ Errors: 0
     1612   00:7241  DA 94 71            		jp	c,output_compressed	; if set, we got lz77 compression
     1613   00:7244  08                  		ex af,af'
     1614   00:7245  7E                  		ld a,[hl]
-    1615   00:7246  D3 60               		out [0x60],a
+    1615   00:7246  D3 50               		out [G9K_VRAM],a
     1616   00:7248  08                  		ex af,af'
     1617   00:7249  23                  		inc hl
     1618   00:724A  1C                  		inc e
@@ -6238,17 +6241,17 @@ Errors: 0
     2088   00:749B                    > 
     2088   00:749B                    > 
     2088   00:749B  3E 11             >   LD A,register
-    2088   00:749D  D3 64             >   OUT (G9K_REG_SELECT),A
+    2088   00:749D  D3 54             >   OUT (G9K_REG_SELECT),A
     2088   00:749F  7D                >   LD A,data
-    2088   00:74A0  D3 63             >   OUT (G9K_REG_DATA),A
+    2088   00:74A0  D3 53             >   OUT (G9K_REG_DATA),A
     2089   00:74A2  26 39               		ld		h,#39
     2090   00:74A4                      		G9kWriteReg	G9K_SCROLL_HIGH_X,h
     2090   00:74A4                    > 
     2090   00:74A4                    > 
     2090   00:74A4  3E 14             >   LD A,register
-    2090   00:74A6  D3 64             >   OUT (G9K_REG_SELECT),A
+    2090   00:74A6  D3 54             >   OUT (G9K_REG_SELECT),A
     2090   00:74A8  7C                >   LD A,data
-    2090   00:74A9  D3 63             >   OUT (G9K_REG_DATA),A
+    2090   00:74A9  D3 53             >   OUT (G9K_REG_DATA),A
     2091   00:74AB                      
     2092   00:74AB  AF                  		xor		a
     2093   00:74AC  32 5D C8            		ld		[number_sprites_used_prev],a
@@ -6546,9 +6549,9 @@ Errors: 0
     2384   00:7630                    > 
     2384   00:7630                    > 
     2384   00:7630  3E 11             >   LD A,register
-    2384   00:7632  D3 64             >   OUT (G9K_REG_SELECT),A
+    2384   00:7632  D3 54             >   OUT (G9K_REG_SELECT),A
     2384   00:7634  7D                >   LD A,data
-    2384   00:7635  D3 63             >   OUT (G9K_REG_DATA),A
+    2384   00:7635  D3 53             >   OUT (G9K_REG_DATA),A
     2385   00:7637                      		;G9kWriteReg	G9K_SCROLL_HIGH_X,h		
     2386   00:7637  CD 6D 8C            		call	myG9KVSync
     2387   00:763A  2D 2D 2D 2D         [4]		dec		l
@@ -6559,9 +6562,9 @@ Errors: 0
     2391   00:7642                    > 
     2391   00:7642                    > 
     2391   00:7642  3E 11             >   LD A,register
-    2391   00:7644  D3 64             >   OUT (G9K_REG_SELECT),A
+    2391   00:7644  D3 54             >   OUT (G9K_REG_SELECT),A
     2391   00:7646  7D                >   LD A,data
-    2391   00:7647  D3 63             >   OUT (G9K_REG_DATA),A
+    2391   00:7647  D3 53             >   OUT (G9K_REG_DATA),A
     2392   00:7649  CD 6D 8C            		call	myG9KVSync
     2393   00:764C                      
     2394   00:764C  2E 40               		ld		l,#40
@@ -6569,18 +6572,18 @@ Errors: 0
     2395   00:764E                    > 
     2395   00:764E                    > 
     2395   00:764E  3E 12             >   LD A,register
-    2395   00:7650  D3 64             >   OUT (G9K_REG_SELECT),A
+    2395   00:7650  D3 54             >   OUT (G9K_REG_SELECT),A
     2395   00:7652  7D                >   LD A,data
-    2395   00:7653  D3 63             >   OUT (G9K_REG_DATA),A
+    2395   00:7653  D3 53             >   OUT (G9K_REG_DATA),A
     2396   00:7655  2E FF               		ld		l,#FF
     2397   00:7657                      .logo_scroll_loop2:
     2398   00:7657                      		G9kWriteReg	G9K_SCROLL_LOW_Y,l
     2398   00:7657                    > 
     2398   00:7657                    > 
     2398   00:7657  3E 11             >   LD A,register
-    2398   00:7659  D3 64             >   OUT (G9K_REG_SELECT),A
+    2398   00:7659  D3 54             >   OUT (G9K_REG_SELECT),A
     2398   00:765B  7D                >   LD A,data
-    2398   00:765C  D3 63             >   OUT (G9K_REG_DATA),A
+    2398   00:765C  D3 53             >   OUT (G9K_REG_DATA),A
     2399   00:765E  CD 6D 8C            		call	myG9KVSync
     2400   00:7661  2D 2D 2D 2D         [4]		dec		l
     2401   00:7665  7D                  		ld		a,l
@@ -6594,9 +6597,9 @@ Errors: 0
     2408   00:766A                    > 
     2408   00:766A                    > 
     2408   00:766A  3E 11             >   LD A,register
-    2408   00:766C  D3 64             >   OUT (G9K_REG_SELECT),A
+    2408   00:766C  D3 54             >   OUT (G9K_REG_SELECT),A
     2408   00:766E  7D                >   LD A,data
-    2408   00:766F  D3 63             >   OUT (G9K_REG_DATA),A
+    2408   00:766F  D3 53             >   OUT (G9K_REG_DATA),A
     2409   00:7671  CD 6D 8C            		call	myG9KVSync
     2410   00:7674  2C 2C               [2]		inc		l
     2411   00:7676  7D                  		ld		a,l
@@ -6609,9 +6612,9 @@ Errors: 0
     2417   00:767B                    > 
     2417   00:767B                    > 
     2417   00:767B  3E 11             >   LD A,register
-    2417   00:767D  D3 64             >   OUT (G9K_REG_SELECT),A
+    2417   00:767D  D3 54             >   OUT (G9K_REG_SELECT),A
     2417   00:767F  7D                >   LD A,data
-    2417   00:7680  D3 63             >   OUT (G9K_REG_DATA),A
+    2417   00:7680  D3 53             >   OUT (G9K_REG_DATA),A
     2418   00:7682  CD 6D 8C            		call	myG9KVSync
     2419   00:7685  2D 2D               [2]		dec		l
     2420   00:7687  7D                  		ld		a,l
@@ -6807,7 +6810,7 @@ Errors: 0
     2601   00:77BD                      
     2602   00:77BD  11 00 20            		ld		de,#2000
     2603   00:77C0                      
-    2604   00:77C0  0E 60               		LD		C,G9K_VRAM	
+    2604   00:77C0  0E 50               		LD		C,G9K_VRAM	
     2605   00:77C2                      .loop:
     2606   00:77C2  AF                  		xor		a
     2607   00:77C3  ED 79               		out		[c],a
@@ -6842,7 +6845,7 @@ Errors: 0
     2636   00:77D9                      .row_loop:
     2637   00:77D9  C5                  		push	bc
     2638   00:77DA  06 14               		ld		b,20				;tiles per row		
-    2639   00:77DC  0E 60               		LD		C,G9K_VRAM	
+    2639   00:77DC  0E 50               		LD		C,G9K_VRAM	
     2640   00:77DE                      .loop:
     2641   00:77DE  7D                  		ld		a,l
     2642   00:77DF  ED 79               		out		[c],a
@@ -7025,7 +7028,7 @@ Errors: 0
     2809   00:78F8                      		;ld		hl,#C000
     2810   00:78F8  CD 02 6C            		CALL	G9kSetVramWrite
     2811   00:78FB                      
-    2812   00:78FB  0E 60               		ld		C,G9K_VRAM
+    2812   00:78FB  0E 50               		ld		C,G9K_VRAM
     2813   00:78FD  3A 90 C8            		ld		a,[text_buffer_to_set_on_VRAM]
     2814   00:7900  47                  		ld		b,a					;number of bytes set
     2815   00:7901  21 91 C8            		ld		hl,text_buffer_to_set_on_VRAM+1		;skip number of bytes 
@@ -7582,9 +7585,9 @@ Errors: 0
     3365   00:7B98                    > 
     3365   00:7B98                    > 
     3365   00:7B98  3E 11             >   LD A,register
-    3365   00:7B9A  D3 64             >   OUT (G9K_REG_SELECT),A
+    3365   00:7B9A  D3 54             >   OUT (G9K_REG_SELECT),A
     3365   00:7B9C  7D                >   LD A,data
-    3365   00:7B9D  D3 63             >   OUT (G9K_REG_DATA),A
+    3365   00:7B9D  D3 53             >   OUT (G9K_REG_DATA),A
     3366   00:7B9F                      		
     3367   00:7B9F  2D                  		dec		l
     3368   00:7BA0  7D                  		ld		a,l
@@ -7715,9 +7718,9 @@ Errors: 0
     3492   00:7C65                    > 
     3492   00:7C65                    > 
     3492   00:7C65  3E 11             >   LD A,register
-    3492   00:7C67  D3 64             >   OUT (G9K_REG_SELECT),A
+    3492   00:7C67  D3 54             >   OUT (G9K_REG_SELECT),A
     3492   00:7C69  78                >   LD A,data
-    3492   00:7C6A  D3 63             >   OUT (G9K_REG_DATA),A
+    3492   00:7C6A  D3 53             >   OUT (G9K_REG_DATA),A
     3493   00:7C6C                      
     3494   00:7C6C  CD 2B 7F            		call	render_sprites
     3495   00:7C6F                      
@@ -7731,16 +7734,16 @@ Errors: 0
     3502   00:7C74                    > 
     3502   00:7C74                    > 
     3502   00:7C74  3E 11             >   LD A,register
-    3502   00:7C76  D3 64             >   OUT (G9K_REG_SELECT),A
+    3502   00:7C76  D3 54             >   OUT (G9K_REG_SELECT),A
     3502   00:7C78  7D                >   LD A,data
-    3502   00:7C79  D3 63             >   OUT (G9K_REG_DATA),A
+    3502   00:7C79  D3 53             >   OUT (G9K_REG_DATA),A
     3503   00:7C7B                      		G9kWriteReg	G9K_SCROLL_HIGH_Y,l
     3503   00:7C7B                    > 
     3503   00:7C7B                    > 
     3503   00:7C7B  3E 12             >   LD A,register
-    3503   00:7C7D  D3 64             >   OUT (G9K_REG_SELECT),A
+    3503   00:7C7D  D3 54             >   OUT (G9K_REG_SELECT),A
     3503   00:7C7F  7D                >   LD A,data
-    3503   00:7C80  D3 63             >   OUT (G9K_REG_DATA),A
+    3503   00:7C80  D3 53             >   OUT (G9K_REG_DATA),A
     3504   00:7C82                      
     3505   00:7C82                      		;palette change
     3506   00:7C82                      		;palette 2 (the third!)
@@ -7868,16 +7871,16 @@ Errors: 0
     3627   00:7D0E                    > 
     3627   00:7D0E                    > 
     3627   00:7D0E  3E 15             >   LD A,register
-    3627   00:7D10  D3 64             >   OUT (G9K_REG_SELECT),A
+    3627   00:7D10  D3 54             >   OUT (G9K_REG_SELECT),A
     3627   00:7D12  7D                >   LD A,data
-    3627   00:7D13  D3 63             >   OUT (G9K_REG_DATA),A
+    3627   00:7D13  D3 53             >   OUT (G9K_REG_DATA),A
     3628   00:7D15                      	G9kWriteReg	G9K_SCROLL_HIGH_Y_B,h
     3628   00:7D15                    > 
     3628   00:7D15                    > 
     3628   00:7D15  3E 16             >   LD A,register
-    3628   00:7D17  D3 64             >   OUT (G9K_REG_SELECT),A
+    3628   00:7D17  D3 54             >   OUT (G9K_REG_SELECT),A
     3628   00:7D19  7C                >   LD A,data
-    3628   00:7D1A  D3 63             >   OUT (G9K_REG_DATA),A
+    3628   00:7D1A  D3 53             >   OUT (G9K_REG_DATA),A
     3629   00:7D1C  C9                  	ret			
     3630   00:7D1D                      
     3631   00:7D1D                      
@@ -8329,7 +8332,7 @@ Errors: 0
     4077   00:7F43  EB                  		ex		de,hl
     4078   00:7F44                      
     4079   00:7F44                      		;dump all sprites info to VRAM
-    4080   00:7F44  0E 60               		ld		C,G9K_VRAM
+    4080   00:7F44  0E 50               		ld		C,G9K_VRAM
     4081   00:7F46  21 13 C9            		ld		hl,shield_sprites_attribs;player_sprites_attribs
     4082   00:7F49                      .loop:
     4083   00:7F49  ED A3               		outi		
@@ -8424,10 +8427,10 @@ Errors: 0
     4171   00:7F96                    > 
     4171   00:7F96                    > 
     4171   00:7F96  3E 0E             >   LD A,register
-    4171   00:7F98  D3 64             >   OUT (G9K_REG_SELECT),A
+    4171   00:7F98  D3 54             >   OUT (G9K_REG_SELECT),A
     4171   00:7F9A  3E C0             >   LD A,data
-    4171   00:7F9C  D3 63             >   OUT (G9K_REG_DATA),A
-    4172   00:7F9E  0E 61               	LD	C,G9K_PALETTE     
+    4171   00:7F9C  D3 53             >   OUT (G9K_REG_DATA),A
+    4172   00:7F9E  0E 51               	LD	C,G9K_PALETTE     
     4173   00:7FA0  3E FF               	ld  a,#ff				;white
     4174   00:7FA2  06 30               	ld	b,#30
     4175   00:7FA4                      .loop1:
@@ -8440,9 +8443,9 @@ Errors: 0
     4181   00:7FA8                    > 
     4181   00:7FA8                    > 
     4181   00:7FA8  3E 10             >   LD A,register
-    4181   00:7FAA  D3 64             >   OUT (G9K_REG_SELECT),A
+    4181   00:7FAA  D3 54             >   OUT (G9K_REG_SELECT),A
     4181   00:7FAC  3E 70             >   LD A,data
-    4181   00:7FAE  D3 63             >   OUT (G9K_REG_DATA),A
+    4181   00:7FAE  D3 53             >   OUT (G9K_REG_DATA),A
     4182   00:7FB0                      	
     4183   00:7FB0  C9                  	ret
     4184   00:7FB1                      .even
@@ -8479,9 +8482,9 @@ Errors: 0
     4214   00:7FC7                    > 
     4214   00:7FC7                    > 
     4214   00:7FC7  3E 10             >   LD A,register
-    4214   00:7FC9  D3 64             >   OUT (G9K_REG_SELECT),A
+    4214   00:7FC9  D3 54             >   OUT (G9K_REG_SELECT),A
     4214   00:7FCB  3E F0             >   LD A,data
-    4214   00:7FCD  D3 63             >   OUT (G9K_REG_DATA),A
+    4214   00:7FCD  D3 53             >   OUT (G9K_REG_DATA),A
     4215   00:7FCF  C9                  	ret
     4216   00:7FD0                      	
     4217   00:7FD0                      .fx_over:
@@ -8513,9 +8516,9 @@ Errors: 0
     4242   00:7FD9                    > 
     4242   00:7FD9                    > 
     4242   00:7FD9  3E 10             >   LD A,register
-    4242   00:7FDB  D3 64             >   OUT (G9K_REG_SELECT),A
+    4242   00:7FDB  D3 54             >   OUT (G9K_REG_SELECT),A
     4242   00:7FDD  3E 00             >   LD A,data
-    4242   00:7FDF  D3 63             >   OUT (G9K_REG_DATA),A
+    4242   00:7FDF  D3 53             >   OUT (G9K_REG_DATA),A
     4243   00:7FE1                      	
     4244   00:7FE1  C9                  	ret
     4245   00:7FE2                      
@@ -9845,7 +9848,7 @@ Errors: 0
     5569   00:86E0                      
     5570   00:86E0                      
     5571   00:86E0  21 F4 01            		ld	hl,125*4
-    5572   00:86E3  0E 60               		ld	C,G9K_VRAM
+    5572   00:86E3  0E 50               		ld	C,G9K_VRAM
     5573   00:86E5                      		
     5574   00:86E5                      .loop:
     5575   00:86E5  3E FF               		ld	a,#ff
@@ -10309,7 +10312,7 @@ Errors: 0
     6033   00:88E8  21 00 FE            		ld		hl,#fe00			;#3fe00 spat sprite attribs
     6034   00:88EB  CD 02 6C            		CALL	G9kSetVramWrite	
     6035   00:88EE                      		
-    6036   00:88EE  0E 60               		ld		C,G9K_VRAM
+    6036   00:88EE  0E 50               		ld		C,G9K_VRAM
     6037   00:88F0  21 23 C9            		ld		hl,player_sprites_attribs
     6038   00:88F3                      [4*4]	outi	
     6038   00:88F3  ED A3 ED A3 ED A3 ED A3 ED A3 ED A3 ED A3 ED A3 
@@ -10389,7 +10392,7 @@ Errors: 0
     6111   00:893C  CD 02 6C            	CALL	G9kSetVramWrite	
     6112   00:893F  AF                  	xor		a
     6113   00:8940                      	;4 bytes per 8x8 tile row (8 pixels)
-    6114   00:8940  0E 60               	ld		c,G9K_VRAM
+    6114   00:8940  0E 50               	ld		c,G9K_VRAM
     6115   00:8942                      [4]	out		[c],a
     6115   00:8942  ED 79 ED 79 ED 79 ED 79 
     6116   00:894A  E1                  	pop		hl
@@ -10411,7 +10414,7 @@ Errors: 0
     6132   00:895B  CD 02 6C            	CALL	G9kSetVramWrite	
     6133   00:895E  AF                  	xor		a
     6134   00:895F                      	;ld		b,4				;4 bytes per 8x8 tile row (8 pixels)
-    6135   00:895F  0E 60               	ld		c,G9K_VRAM
+    6135   00:895F  0E 50               	ld		c,G9K_VRAM
     6136   00:8961                      [4]	out		[c],a
     6136   00:8961  ED 79 ED 79 ED 79 ED 79 
     6137   00:8969  E1                  	pop		hl
@@ -10429,7 +10432,7 @@ Errors: 0
     6149   00:8973  21 00 C0            	ld		hl,#c000
     6150   00:8976  CD 02 6C            	CALL	G9kSetVramWrite	
     6151   00:8979  21 00 40            	ld		hl,#4000
-    6152   00:897C  0E 60               	ld		c,G9K_VRAM
+    6152   00:897C  0E 50               	ld		c,G9K_VRAM
     6153   00:897E  06 00               	ld		b,0
     6154   00:8980                      
     6155   00:8980                      .loop3:
@@ -10464,7 +10467,7 @@ Errors: 0
     6184   00:898E  CD 02 6C            		CALL	G9kSetVramWrite	
     6185   00:8991                      
     6186   00:8991  21 00 C0            		ld		hl,#c000
-    6187   00:8994  0E 60               		LD		C,G9K_VRAM	
+    6187   00:8994  0E 50               		LD		C,G9K_VRAM	
     6188   00:8996                      		
     6189   00:8996                      .loop_a:
     6190   00:8996  AF                  		xor		a
@@ -10486,7 +10489,7 @@ Errors: 0
     6206   00:89A8  06 20               		ld		b,32
     6207   00:89AA                      		
     6208   00:89AA  21 00 00            		ld		hl,#000	;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;		
-    6209   00:89AD  0E 60               		LD		C,G9K_VRAM		
+    6209   00:89AD  0E 50               		LD		C,G9K_VRAM		
     6210   00:89AF                      .loop_b:
     6211   00:89AF  7D                  		ld		a,l
     6212   00:89B0  ED 79               		out		[c],a
@@ -10511,7 +10514,7 @@ Errors: 0
     6231   00:89C6  D5                  		push	de		;save for next row (**)
     6232   00:89C7                      		
     6233   00:89C7  06 20               		ld		b,32
-    6234   00:89C9  0E 60               		LD		C,G9K_VRAM		
+    6234   00:89C9  0E 50               		LD		C,G9K_VRAM		
     6235   00:89CB                      		
     6236   00:89CB  7A                  		ld		a,d
     6237   00:89CC  FE 00               		cp		#00
@@ -10545,7 +10548,7 @@ Errors: 0
     6265   00:89E1  06 20               		ld		b,32
     6266   00:89E3                      		
     6267   00:89E3  2A 0B C8            		ld		hl,[vram_first_pattern_name]
-    6268   00:89E6  0E 60               		LD		C,G9K_VRAM		
+    6268   00:89E6  0E 50               		LD		C,G9K_VRAM		
     6269   00:89E8                      .loop:
     6270   00:89E8  7D                  		ld		a,l
     6271   00:89E9  ED 79               		out		[c],a
@@ -10570,7 +10573,7 @@ Errors: 0
     6290   00:89FF  D5                  		push	de		;save for next row (**)
     6291   00:8A00                      		
     6292   00:8A00  06 20               		ld		b,32
-    6293   00:8A02  0E 60               		LD		C,G9K_VRAM		
+    6293   00:8A02  0E 50               		LD		C,G9K_VRAM		
     6294   00:8A04                      		
     6295   00:8A04  7A                  		ld		a,d
     6296   00:8A05  FE E0               		cp		#e0
@@ -10603,7 +10606,7 @@ Errors: 0
     6323   00:8A1A  06 20               		ld		b,32
     6324   00:8A1C                      		
     6325   00:8A1C  2A 0B C8            		ld		hl,[vram_first_pattern_name]
-    6326   00:8A1F  0E 60               		LD		C,G9K_VRAM		
+    6326   00:8A1F  0E 50               		LD		C,G9K_VRAM		
     6327   00:8A21                      .loop:
     6328   00:8A21  7D                  		ld		a,l
     6329   00:8A22  ED 79               		out		[c],a
@@ -10628,7 +10631,7 @@ Errors: 0
     6348   00:8A38  D5                  		push	de		;save for next row (**)
     6349   00:8A39                      		
     6350   00:8A39  06 20               		ld		b,32
-    6351   00:8A3B  0E 60               		LD		C,G9K_VRAM		
+    6351   00:8A3B  0E 50               		LD		C,G9K_VRAM		
     6352   00:8A3D                      		
     6353   00:8A3D  7A                  		ld		a,d
     6354   00:8A3E  FE 00               		cp		#00
@@ -10691,12 +10694,12 @@ Errors: 0
     6411   00:8A4D  6B                                    LD      L,E
     6412   00:8A4E  CD 02 6C                              CALL    G9kSetVramWrite
     6413   00:8A51  3E A2                                 LD      A,0A2h
-    6414   00:8A53  D3 60                                 OUT     (G9K_VRAM),A
+    6414   00:8A53  D3 50                                 OUT     (G9K_VRAM),A
     6415   00:8A55  1E 00                                 LD      E,0
     6416   00:8A57  63                                    LD	  H,E
     6417   00:8A58  6B                                    LD      L,E
     6418   00:8A59  CD 32 8B                              CALL    G9kSetVramRead
-    6419   00:8A5C  DB 60                                 IN      A,(G9K_VRAM)
+    6419   00:8A5C  DB 50                                 IN      A,(G9K_VRAM)
     6420   00:8A5E  FE A2                                 CP      A,0A2h
     6421   00:8A60  C9                                    RET
     6422   00:8A61                      
@@ -10713,47 +10716,47 @@ Errors: 0
     6432   00:8A61                    > 
     6432   00:8A61                    > 
     6432   00:8A61  3E 50             >   LD A,register
-    6432   00:8A63  D3 64             >   OUT (G9K_REG_SELECT),A
-    6432   00:8A65  DB 63             >   IN A,(G9K_REG_DATA)
+    6432   00:8A63  D3 54             >   OUT (G9K_REG_SELECT),A
+    6432   00:8A65  DB 53             >   IN A,(G9K_REG_DATA)
     6433   00:8A67  F5                                  PUSH    AF      ; Save adjust value
     6434   00:8A68                      
     6435   00:8A68                                      ; Set reset state
     6436   00:8A68  3E 02                               LD      A,G9K_SYS_CTRL_SRS
-    6437   00:8A6A  D3 67                               OUT     (G9K_SYS_CTRL),A
+    6437   00:8A6A  D3 57                               OUT     (G9K_SYS_CTRL),A
     6438   00:8A6C                                      ; Clear reset state
     6439   00:8A6C  AF                                  XOR     A,A
-    6440   00:8A6D  D3 67                               OUT     (G9K_SYS_CTRL),A
+    6440   00:8A6D  D3 57                               OUT     (G9K_SYS_CTRL),A
     6441   00:8A6F                      
     6442   00:8A6F  F1                                  POP     AF
-    6443   00:8A70  D3 63                               OUT     (G9K_REG_DATA),A        	; Restore adjust value
+    6443   00:8A70  D3 53                               OUT     (G9K_REG_DATA),A        	; Restore adjust value
     6444   00:8A72                      
     6445   00:8A72                                      G9kWriteReg G9K_OPCODE,G9K_OPCODE_STOP
     6445   00:8A72                    > 
     6445   00:8A72                    > 
     6445   00:8A72  3E 34             >   LD A,register
-    6445   00:8A74  D3 64             >   OUT (G9K_REG_SELECT),A
+    6445   00:8A74  D3 54             >   OUT (G9K_REG_SELECT),A
     6445   00:8A76  3E 00             >   LD A,data
-    6445   00:8A78  D3 63             >   OUT (G9K_REG_DATA),A
+    6445   00:8A78  D3 53             >   OUT (G9K_REG_DATA),A
     6446   00:8A7A                                      G9kWriteReg G9K_CTRL,G9K_CTRL_DIS_SPD+G9K_CTRL_VRAM512
     6446   00:8A7A                    > 
     6446   00:8A7A                    > 
     6446   00:8A7A  3E 08             >   LD A,register
-    6446   00:8A7C  D3 64             >   OUT (G9K_REG_SELECT),A
+    6446   00:8A7C  D3 54             >   OUT (G9K_REG_SELECT),A
     6446   00:8A7E  3E 42             >   LD A,data
-    6446   00:8A80  D3 63             >   OUT (G9K_REG_DATA),A
+    6446   00:8A80  D3 53             >   OUT (G9K_REG_DATA),A
     6447   00:8A82                      
     6448   00:8A82                                      ; Clear current palette
     6449   00:8A82                                      G9kWriteReg G9K_PALETTE_PTR,0       ; A becomes 0
     6449   00:8A82                    > 
     6449   00:8A82                    > 
     6449   00:8A82  3E 0E             >   LD A,register
-    6449   00:8A84  D3 64             >   OUT (G9K_REG_SELECT),A
+    6449   00:8A84  D3 54             >   OUT (G9K_REG_SELECT),A
     6449   00:8A86  3E 00             >   LD A,data
-    6449   00:8A88  D3 63             >   OUT (G9K_REG_DATA),A
+    6449   00:8A88  D3 53             >   OUT (G9K_REG_DATA),A
     6450   00:8A8A  06 C0                               LD      B,64 * 3
-    6451   00:8A8C  D3 61                                     OUT     (G9K_PALETTE),A
+    6451   00:8A8C  D3 51                                     OUT     (G9K_PALETTE),A
     6452   00:8A8E  10 FC                                     DJNZ    $-2
-    6453   00:8A90  D3 6F                               OUT (G9K_OUTPUT_CTRL),A    	   ; Set output GFX9000
+    6453   00:8A90  D3 5F                               OUT (G9K_OUTPUT_CTRL),A    	   ; Set output GFX9000
     6454   00:8A92  C9                                  RET
     6455   00:8A93                      
     6456   00:8A93                      
@@ -10777,28 +10780,28 @@ Errors: 0
     6470   00:8A9D  24                >   inc h
     6470   00:8A9E                    > 1
     6471   00:8A9E  3E 06                               LD      A,G9K_SCREEN_MODE0
-    6472   00:8AA0  D3 64                               OUT     (G9K_REG_SELECT),A
+    6472   00:8AA0  D3 54                               OUT     (G9K_REG_SELECT),A
     6473   00:8AA2  7E                                  LD      A,(HL)  ; Get fixed settings for mode reg 6
     6474   00:8AA3  23                                  INC     HL
     6475   00:8AA4  B0                                  OR      A,B     ; Set bits per dot
     6476   00:8AA5  B1                                  OR      A,C     ; Set image size
-    6477   00:8AA6  D3 63                               OUT     (G9K_REG_DATA),A
+    6477   00:8AA6  D3 53                               OUT     (G9K_REG_DATA),A
     6478   00:8AA8  7E                                  LD      A,(HL)  ; Get fixed settings for mode reg 7
     6479   00:8AA9  23                                  INC     HL
     6480   00:8AAA  15                                  DEC     D
     6481   00:8AAB  14                                  INC     D       ; Is d 0?
     6482   00:8AAC  28 02                               JR      Z,$+4
     6483   00:8AAE  F6 06                                    OR    A,G9K_SCR1_EO+G9K_SCR1_IL
-    6484   00:8AB0  D3 63                               OUT     (G9K_REG_DATA),A
+    6484   00:8AB0  D3 53                               OUT     (G9K_REG_DATA),A
     6485   00:8AB2  7E                                  LD      A,(HL)
-    6486   00:8AB3  D3 67                               OUT     (G9K_SYS_CTRL),A
+    6486   00:8AB3  D3 57                               OUT     (G9K_SYS_CTRL),A
     6487   00:8AB5                                      G9kWriteReg G9K_PALETTE_CTRL,e
     6487   00:8AB5                    > 
     6487   00:8AB5                    > 
     6487   00:8AB5  3E 0D             >   LD A,register
-    6487   00:8AB7  D3 64             >   OUT (G9K_REG_SELECT),A
+    6487   00:8AB7  D3 54             >   OUT (G9K_REG_SELECT),A
     6487   00:8AB9  7B                >   LD A,data
-    6487   00:8ABA  D3 63             >   OUT (G9K_REG_DATA),A
+    6487   00:8ABA  D3 53             >   OUT (G9K_REG_DATA),A
     6488   00:8ABC  C9                                  RET
     6489   00:8ABD                      
     6490   00:8ABD                      
@@ -10808,11 +10811,11 @@ Errors: 0
     6493   00:8ABD                    > 
     6493   00:8ABD                    > 
     6493   00:8ABD  3E 2E             >   LD A,register
-    6493   00:8ABF  D3 64             >   OUT (G9K_REG_SELECT),A
+    6493   00:8ABF  D3 54             >   OUT (G9K_REG_SELECT),A
     6493   00:8AC1  7D                >   LD A,data
-    6493   00:8AC2  D3 63             >   OUT (G9K_REG_DATA),A
+    6493   00:8AC2  D3 53             >   OUT (G9K_REG_DATA),A
     6494   00:8AC4  7C                  		LD      A,H
-    6495   00:8AC5  D3 63               		OUT     (G9K_REG_DATA),A
+    6495   00:8AC5  D3 53               		OUT     (G9K_REG_DATA),A
     6496   00:8AC7  C9                  		RET
     6497   00:8AC8                      
     6498   00:8AC8                      
@@ -10823,10 +10826,10 @@ Errors: 0
     6502   00:8AC8                    > 
     6502   00:8AC8                    > 
     6502   00:8AC8  3E 48             >   LD A,register
-    6502   00:8ACA  D3 64             >   OUT (G9K_REG_SELECT),A
-    6502   00:8ACC  DB 63             >   IN A,(G9K_REG_DATA)
+    6502   00:8ACA  D3 54             >   OUT (G9K_REG_SELECT),A
+    6502   00:8ACC  DB 53             >   IN A,(G9K_REG_DATA)
     6503   00:8ACE  F6 80                                 OR      A,G9K_CTRL_DISP
-    6504   00:8AD0  D3 63                                 OUT     (G9K_REG_DATA),A
+    6504   00:8AD0  D3 53                                 OUT     (G9K_REG_DATA),A
     6505   00:8AD2  C9                                    RET
     6506   00:8AD3                      
     6507   00:8AD3                      G9kDisplayDisable:
@@ -10835,10 +10838,10 @@ Errors: 0
     6509   00:8AD3                    > 
     6509   00:8AD3                    > 
     6509   00:8AD3  3E 48             >   LD A,register
-    6509   00:8AD5  D3 64             >   OUT (G9K_REG_SELECT),A
-    6509   00:8AD7  DB 63             >   IN A,(G9K_REG_DATA)
+    6509   00:8AD5  D3 54             >   OUT (G9K_REG_SELECT),A
+    6509   00:8AD7  DB 53             >   IN A,(G9K_REG_DATA)
     6510   00:8AD9  E6 7F                                 AND     A,255-G9K_CTRL_DISP
-    6511   00:8ADB  D3 63                                 OUT     (G9K_REG_DATA),A
+    6511   00:8ADB  D3 53                                 OUT     (G9K_REG_DATA),A
     6512   00:8ADD  C9                                    RET
     6513   00:8ADE                      
     6514   00:8ADE                      G9kSpritesEnable:
@@ -10847,10 +10850,10 @@ Errors: 0
     6516   00:8ADE                    > 
     6516   00:8ADE                    > 
     6516   00:8ADE  3E 48             >   LD A,register
-    6516   00:8AE0  D3 64             >   OUT (G9K_REG_SELECT),A
-    6516   00:8AE2  DB 63             >   IN A,(G9K_REG_DATA)
+    6516   00:8AE0  D3 54             >   OUT (G9K_REG_SELECT),A
+    6516   00:8AE2  DB 53             >   IN A,(G9K_REG_DATA)
     6517   00:8AE4  E6 BF                                 AND     A,255-G9K_CTRL_DIS_SPD
-    6518   00:8AE6  D3 63                                 OUT     (G9K_REG_DATA),A
+    6518   00:8AE6  D3 53                                 OUT     (G9K_REG_DATA),A
     6519   00:8AE8  C9                                    RET
     6520   00:8AE9                      
     6521   00:8AE9                      G9kSpritesDisable:
@@ -10859,10 +10862,10 @@ Errors: 0
     6523   00:8AE9                    > 
     6523   00:8AE9                    > 
     6523   00:8AE9  3E 48             >   LD A,register
-    6523   00:8AEB  D3 64             >   OUT (G9K_REG_SELECT),A
-    6523   00:8AED  DB 63             >   IN A,(G9K_REG_DATA)
+    6523   00:8AEB  D3 54             >   OUT (G9K_REG_SELECT),A
+    6523   00:8AED  DB 53             >   IN A,(G9K_REG_DATA)
     6524   00:8AEF  F6 40                                 OR      A,G9K_CTRL_DIS_SPD
-    6525   00:8AF1  D3 63                                 OUT     (G9K_REG_DATA),A
+    6525   00:8AF1  D3 53                                 OUT     (G9K_REG_DATA),A
     6526   00:8AF3  C9                                    RET        
     6527   00:8AF4                      
     6528   00:8AF4                      
@@ -10876,7 +10879,7 @@ Errors: 0
     6536   00:8AF7  05                  		DEC     B
     6537   00:8AF8  28 01               		JR      Z,$+3
     6538   00:8AFA  3C                                        INC    A
-    6539   00:8AFB  0E 62                               LD      C,G9K_CMD_DATA
+    6539   00:8AFB  0E 52                               LD      C,G9K_CMD_DATA
     6540   00:8AFD  ED B3                                     OTIR
     6541   00:8AFF  3D                                        DEC     A
     6542   00:8B00  C2 FD 8A                                  JP   NZ,$-3
@@ -10892,12 +10895,12 @@ Errors: 0
     6552   00:8B04                      ; HL = Pointer to data  (format: SourceX,SourceY,DestX,DestY,Width,height) struct G9K_COPY_XY_XY
     6553   00:8B04                      		
     6554   00:8B04  3E 20               		LD      A,G9K_SC_X
-    6555   00:8B06  D3 64               		OUT     (G9K_REG_SELECT),A
-    6556   00:8B08  01 63 0C            		LD      BC,12*256+G9K_REG_DATA
+    6555   00:8B06  D3 54               		OUT     (G9K_REG_SELECT),A
+    6556   00:8B08  01 53 0C            		LD      BC,12*256+G9K_REG_DATA
     6557   00:8B0B                      		G9kCmdWait
     6557   00:8B0B                    > 
     6557   00:8B0B                    > 
-    6557   00:8B0B  DB 65             >   IN A,(G9K_STATUS)
+    6557   00:8B0B  DB 55             >   IN A,(G9K_STATUS)
     6557   00:8B0D  1F                >   RRA
     6557   00:8B0E  38 FB             >   JR C,$-3
     6558   00:8B10  ED B3               		OTIR
@@ -10905,9 +10908,9 @@ Errors: 0
     6559   00:8B12                    > 
     6559   00:8B12                    > 
     6559   00:8B12  3E 34             >   LD A,register
-    6559   00:8B14  D3 64             >   OUT (G9K_REG_SELECT),A
+    6559   00:8B14  D3 54             >   OUT (G9K_REG_SELECT),A
     6559   00:8B16  3E 40             >   LD A,data
-    6559   00:8B18  D3 63             >   OUT (G9K_REG_DATA),A
+    6559   00:8B18  D3 53             >   OUT (G9K_REG_DATA),A
     6560   00:8B1A  C9                  		RET
     6561   00:8B1B                      
     6562   00:8B1B                      
@@ -10917,12 +10920,12 @@ Errors: 0
     6566   00:8B1B                      ; Input   : HL = pointer to parameters (format: left,top,width,height)
     6567   00:8B1B                      ; Modifies: A,BC,HL
     6568   00:8B1B  3E 24               		LD      A,G9K_DS_X
-    6569   00:8B1D  D3 64               		OUT     (G9K_REG_SELECT),A
-    6570   00:8B1F  01 63 08            		LD      BC,8*256+G9K_REG_DATA
+    6569   00:8B1D  D3 54               		OUT     (G9K_REG_SELECT),A
+    6570   00:8B1F  01 53 08            		LD      BC,8*256+G9K_REG_DATA
     6571   00:8B22                      		G9kCmdWait
     6571   00:8B22                    > 
     6571   00:8B22                    > 
-    6571   00:8B22  DB 65             >   IN A,(G9K_STATUS)
+    6571   00:8B22  DB 55             >   IN A,(G9K_STATUS)
     6571   00:8B24  1F                >   RRA
     6571   00:8B25  38 FB             >   JR C,$-3
     6572   00:8B27  ED B3               		OTIR
@@ -10930,9 +10933,9 @@ Errors: 0
     6573   00:8B29                    > 
     6573   00:8B29                    > 
     6573   00:8B29  3E 34             >   LD A,register
-    6573   00:8B2B  D3 64             >   OUT (G9K_REG_SELECT),A
+    6573   00:8B2B  D3 54             >   OUT (G9K_REG_SELECT),A
     6573   00:8B2D  3E 10             >   LD A,data
-    6573   00:8B2F  D3 63             >   OUT (G9K_REG_DATA),A
+    6573   00:8B2F  D3 53             >   OUT (G9K_REG_DATA),A
     6574   00:8B31  C9                  		RET
     6575   00:8B32                      
     6576   00:8B32                      
@@ -10951,8 +10954,8 @@ Errors: 0
     6589   00:8B32                      ; Modifies : 	A,C
     6590   00:8B32                      
     6591   00:8B32  3E 03                                LD      A,G9K_READ_ADDR
-    6592   00:8B34  D3 64                                OUT     (G9K_REG_SELECT),A
-    6593   00:8B36  0E 63                                LD      C,G9K_REG_DATA
+    6592   00:8B34  D3 54                                OUT     (G9K_REG_SELECT),A
+    6593   00:8B36  0E 53                                LD      C,G9K_REG_DATA
     6594   00:8B38  ED 69                                OUT     (C),L
     6595   00:8B3A  ED 61                                OUT     (C),H
     6596   00:8B3C  ED 59                                OUT     (C),E
@@ -11152,9 +11155,9 @@ Errors: 0
     6788   00:8BCB                    > 
     6788   00:8BCB                    > 
     6788   00:8BCB  3E 09             >   LD A,register
-    6788   00:8BCD  D3 64             >   OUT (G9K_REG_SELECT),A
+    6788   00:8BCD  D3 54             >   OUT (G9K_REG_SELECT),A
     6788   00:8BCF  3E 01             >   LD A,data
-    6788   00:8BD1  D3 63             >   OUT (G9K_REG_DATA),A
+    6788   00:8BD1  D3 53             >   OUT (G9K_REG_DATA),A
     6789   00:8BD3                      	;y aqui desactivamos las interrupciones del vdp del MSX (ya no nos importa que fuese a 50Hz o 60Hz)
     6790   00:8BD3  3A E0 F3            	ld	a,[RG1SAV]
     6791   00:8BD6  E6 DF               	and	11011111b					;disables interrupt
@@ -11232,7 +11235,7 @@ Errors: 0
     6863   00:8C0E                      
     6864   00:8C0E                      
     6865   00:8C0E                      
-    6866   00:8C0E  (00:0060)           g9k_base equ 60h
+    6866   00:8C0E  (00:0050)           g9k_base equ 50h
     6867   00:8C0E                      
     6868   00:8C0E                      my_readpalette:
     6869   00:8C0E                       ;  HL=pointer to buffer wherin palette data is stored: 1 byte per colour
@@ -11241,13 +11244,13 @@ Errors: 0
     6872   00:8C0E                       ;   B=16*3 <- complete palette
     6873   00:8C0E                       ;
     6874   00:8C0E  3E 0E                       ld a,14
-    6875   00:8C10  D3 64                       out [g9k_base+4],a
+    6875   00:8C10  D3 54                       out [g9k_base+4],a
     6876   00:8C12  79                          ld a,c
-    6877   00:8C13  D3 63                       out [g9k_base+3],a
-    6878   00:8C15  0E 61                       ld c,0x61
+    6877   00:8C13  D3 53                       out [g9k_base+3],a
+    6878   00:8C15  0E 51                       ld c,G9K_PALETTE
     6879   00:8C17                      .bucle:
     6880   00:8C17                              ;ini
-    6881   00:8C17  DB 61                       in a,[0x61]
+    6881   00:8C17  DB 51                       in a,[G9K_PALETTE]
     6882   00:8C19  E6 1F                       and 00011111b
     6883   00:8C1B  77                          ld [hl],a
     6884   00:8C1C  23                          inc hl
@@ -11263,10 +11266,10 @@ Errors: 0
     6894   00:8C21                      
     6895   00:8C21                      my_writepalette:
     6896   00:8C21  3E 0E                       ld a,14
-    6897   00:8C23  D3 64                       out [g9k_base+4],a
+    6897   00:8C23  D3 54                       out [g9k_base+4],a
     6898   00:8C25  79                          ld a,c
-    6899   00:8C26  D3 63                       out [g9k_base+3],a
-    6900   00:8C28  0E 61                       ld c,0x61
+    6899   00:8C26  D3 53                       out [g9k_base+3],a
+    6900   00:8C28  0E 51                       ld c,G9K_PALETTE
     6901   00:8C2A                      .bucle:
     6902   00:8C2A  ED B3               		otir	
     6903   00:8C2C  C9                  		ret
@@ -11418,7 +11421,7 @@ Errors: 0
     7049   00:8C77  FB                  		ei
     7050   00:8C78  32 12 C9            		ld		[int_flag],a
     7051   00:8C7B                      
-    7052   00:8C7B  DB 65               		 IN      A,(G9K_STATUS)
+    7052   00:8C7B  DB 55               		 IN      A,(G9K_STATUS)
     7053   00:8C7D  E6 40               		 AND     A,G9K_STATUS_VR
     7054   00:8C7F  28 FA               		 JR	Z,$-4	
     7055   00:8C81                      		 
@@ -11446,7 +11449,7 @@ Errors: 0
     7077   00:8C90                      .row_loop:
     7078   00:8C90  C5                  		push	bc
     7079   00:8C91  06 0C               		ld		b,12			;tiles per row		
-    7080   00:8C93  0E 60               		LD		C,G9K_VRAM	
+    7080   00:8C93  0E 50               		LD		C,G9K_VRAM	
     7081   00:8C95                      .loop:
     7082   00:8C95  7D                  		ld		a,l
     7083   00:8C96  ED 79               		out		[c],a
@@ -11492,7 +11495,7 @@ Errors: 0
     7123   00:8CC7                      .row_loop_2:
     7124   00:8CC7  C5                  		push	bc
     7125   00:8CC8  06 04               		ld		b,4			;tiles per row		
-    7126   00:8CCA  0E 60               		LD		C,G9K_VRAM	
+    7126   00:8CCA  0E 50               		LD		C,G9K_VRAM	
     7127   00:8CCC                      .loop_2:
     7128   00:8CCC  7D                  		ld		a,l
     7129   00:8CCD  ED 79               		out		[c],a
@@ -11546,7 +11549,7 @@ Errors: 0
     7174   00:8D17  21 0E C6            		ld		hl,#c610-2	
     7175   00:8D1A  CD 02 6C            		CALL	G9kSetVramWrite
     7176   00:8D1D                      		
-    7177   00:8D1D  0E 60               		LD		C,G9K_VRAM
+    7177   00:8D1D  0E 50               		LD		C,G9K_VRAM
     7178   00:8D1F  21 F1 8C            		ld		hl,btv_logo
     7179   00:8D22  06 0C               		ld		b,12
     7180   00:8D24  ED B3               		otir
@@ -11555,7 +11558,7 @@ Errors: 0
     7183   00:8D28  21 8E C6            		ld		hl,#c610+#80-2
     7184   00:8D2B  CD 02 6C            		CALL	G9kSetVramWrite
     7185   00:8D2E                      		
-    7186   00:8D2E  0E 60               		LD		C,G9K_VRAM
+    7186   00:8D2E  0E 50               		LD		C,G9K_VRAM
     7187   00:8D30  21 FD 8C            		ld		hl,btv_logo+12
     7188   00:8D33  06 0C               		ld		b,12
     7189   00:8D35  ED B3               		otir
@@ -11564,7 +11567,7 @@ Errors: 0
     7192   00:8D39  21 0E C7            		ld		hl,#c610+#80+#80-2
     7193   00:8D3C  CD 02 6C            		CALL	G9kSetVramWrite
     7194   00:8D3F                      		
-    7195   00:8D3F  0E 60               		LD		C,G9K_VRAM
+    7195   00:8D3F  0E 50               		LD		C,G9K_VRAM
     7196   00:8D41  21 09 8D            		ld		hl,btv_logo+12+12
     7197   00:8D44  06 0C               		ld		b,12
     7198   00:8D46  ED B3               		otir
@@ -11790,7 +11793,7 @@ Errors: 0
     7396   00:8EC1  22 16 CB            	ld		[vram_scroll_pointerB],hl		
     7397   00:8EC4                      
     7398   00:8EC4  21 19 CB            	ld		hl,longBTS
-    7399   00:8EC7  0E 60               	LD		C,G9K_VRAM
+    7399   00:8EC7  0E 50               	LD		C,G9K_VRAM
     7400   00:8EC9  06 40               	ld		b,4*16
     7401   00:8ECB  ED B3               	otir	;send upper row to VRAM
     7402   00:8ECD                      	
@@ -11805,7 +11808,7 @@ Errors: 0
     7411   00:8EDC  22 16 CB            	ld		[vram_scroll_pointerB],hl		
     7412   00:8EDF                      
     7413   00:8EDF  21 59 CB            	ld		hl,longBTS_low
-    7414   00:8EE2  0E 60               	LD		C,G9K_VRAM
+    7414   00:8EE2  0E 50               	LD		C,G9K_VRAM
     7415   00:8EE4  06 40               	ld		b,4*16
     7416   00:8EE6  ED B3               	otir	;send upper row to VRAM
     7417   00:8EE8                      	
@@ -11831,7 +11834,7 @@ Errors: 0
     7437   00:8EF9  CD 02 6C            	CALL	G9kSetVramWrite			
     7438   00:8EFC                      
     7439   00:8EFC                      	
-    7440   00:8EFC  0E 60               	LD		C,G9K_VRAM
+    7440   00:8EFC  0E 50               	LD		C,G9K_VRAM
     7441   00:8EFE  06 20               	ld		b,#20		;#20 x 2
     7442   00:8F00                      .fill:
     7443   00:8F00  21 02 00            	ld		hl,(((REMIENDO_FILL_STILE_ID /16) * 64) + 2*(REMIENDO_FILL_STILE_ID mod 16)) and #FFFF
@@ -11873,7 +11876,7 @@ Errors: 0
     7479   00:8F28  2A 16 CB            		ld		hl,[vram_scroll_pointerB]			;form #c000 to #d000
     7480   00:8F2B  CD 02 6C            		CALL	G9kSetVramWrite	
     7481   00:8F2E                      	
-    7482   00:8F2E  0E 60               		LD		C,G9K_VRAM		
+    7482   00:8F2E  0E 50               		LD		C,G9K_VRAM		
     7483   00:8F30  21 0E CB            		ld      hl,btsB
     7484   00:8F33                      
     7485   00:8F33  06 08               		ld		b,8						;4 tiles
@@ -11893,9 +11896,9 @@ Errors: 0
     7498   00:8F3F                    > 
     7498   00:8F3F                    > 
     7498   00:8F3F  3E 15             >   LD A,register
-    7498   00:8F41  D3 64             >   OUT (G9K_REG_SELECT),A
+    7498   00:8F41  D3 54             >   OUT (G9K_REG_SELECT),A
     7498   00:8F43  7D                >   LD A,data
-    7498   00:8F44  D3 63             >   OUT (G9K_REG_DATA),A
+    7498   00:8F44  D3 53             >   OUT (G9K_REG_DATA),A
     7499   00:8F46  7C                  	ld		a,h
     7500   00:8F47  E6 01               	and		#01
     7501   00:8F49  67                  	ld		h,a
@@ -11903,9 +11906,9 @@ Errors: 0
     7502   00:8F4A                    > 
     7502   00:8F4A                    > 
     7502   00:8F4A  3E 16             >   LD A,register
-    7502   00:8F4C  D3 64             >   OUT (G9K_REG_SELECT),A
+    7502   00:8F4C  D3 54             >   OUT (G9K_REG_SELECT),A
     7502   00:8F4E  7C                >   LD A,data
-    7502   00:8F4F  D3 63             >   OUT (G9K_REG_DATA),A
+    7502   00:8F4F  D3 53             >   OUT (G9K_REG_DATA),A
     7503   00:8F51                      	
     7504   00:8F51  C9                  	ret
     7505   00:8F52                      
@@ -12229,13 +12232,13 @@ Errors: 0
     7823   00:90BB  E5                  		push	hl							;save VRAM pointer
     7824   00:90BC  CD 02 6C            		CALL	G9kSetVramWrite	
     7825   00:90BF  DD 7E 01            		ld		a,[ix+1]					;I don't bloody remember why this table is not well sorted  ... TODO: Review this!!!
-    7826   00:90C2  D3 60               		out		[G9K_VRAM],a
+    7826   00:90C2  D3 50               		out		[G9K_VRAM],a
     7827   00:90C4  DD 7E 00            		ld		a,[ix+0]
-    7828   00:90C7  D3 60               		out		[G9K_VRAM],a
+    7828   00:90C7  D3 50               		out		[G9K_VRAM],a
     7829   00:90C9  DD 7E 03            		ld		a,[ix+3]
-    7830   00:90CC  D3 60               		out		[G9K_VRAM],a
+    7830   00:90CC  D3 50               		out		[G9K_VRAM],a
     7831   00:90CE  DD 7E 02            		ld		a,[ix+2]
-    7832   00:90D1  D3 60               		out		[G9K_VRAM],a
+    7832   00:90D1  D3 50               		out		[G9K_VRAM],a
     7833   00:90D3                      
     7834   00:90D3                      
     7835   00:90D3                      		;stack here top-> ix  vrampointer, stile base, ix struct
@@ -12257,13 +12260,13 @@ Errors: 0
     7851   00:90E3  11 04 00            		ld		de,4
     7852   00:90E6  DD 19               		add		ix,de				;skip 4 bytes
     7853   00:90E8  DD 7E 01            		ld		a,[ix+1]			;I don't bloody remember why this table is not well sorted  ... TODO: Review this!!!
-    7854   00:90EB  D3 60               		out		[G9K_VRAM],a
+    7854   00:90EB  D3 50               		out		[G9K_VRAM],a
     7855   00:90ED  DD 7E 00            		ld		a,[ix+0]
-    7856   00:90F0  D3 60               		out		[G9K_VRAM],a
+    7856   00:90F0  D3 50               		out		[G9K_VRAM],a
     7857   00:90F2  DD 7E 03            		ld		a,[ix+3]
-    7858   00:90F5  D3 60               		out		[G9K_VRAM],a
+    7858   00:90F5  D3 50               		out		[G9K_VRAM],a
     7859   00:90F7  DD 7E 02            		ld		a,[ix+2]
-    7860   00:90FA  D3 60               		out		[G9K_VRAM],a
+    7860   00:90FA  D3 50               		out		[G9K_VRAM],a
     7861   00:90FC                      		
     7862   00:90FC  DD E1               		pop		ix					;restore struct
     7863   00:90FE                      			
@@ -14936,15 +14939,15 @@ Errors: 0
 00:00000008 X G9K_LOP_WCANDSC
 00:0000000E X G9K_LOP_WCORSC
 00:00000006 X G9K_LOP_WCEORSC
-00:00000060   G9K_VRAM
-00:00000061   G9K_PALETTE
-00:00000062   G9K_CMD_DATA
-00:00000063   G9K_REG_DATA
-00:00000064   G9K_REG_SELECT
-00:00000065   G9K_STATUS
-00:00000066 X G9K_INT_FLAG
-00:00000067   G9K_SYS_CTRL
-00:0000006F   G9K_OUTPUT_CTRL
+00:00000050   G9K_VRAM
+00:00000051   G9K_PALETTE
+00:00000052   G9K_CMD_DATA
+00:00000053   G9K_REG_DATA
+00:00000054   G9K_REG_SELECT
+00:00000055   G9K_STATUS
+00:00000056   G9K_INT_FLAG
+00:00000057   G9K_SYS_CTRL
+00:0000005F   G9K_OUTPUT_CTRL
 00:00000080 X G9K_STATUS_TR
 00:00000040   G9K_STATUS_VR
 00:00000020 X G9K_STATUS_HR
@@ -16021,7 +16024,7 @@ Errors: 0
 00:00008BFB   its_between_word.next_number
 00:00008C09   its_between_word.true
 00:00008C0C   its_between_word.false
-00:00000060   g9k_base
+00:00000050   g9k_base
 00:00008C0E   my_readpalette
 00:00008C17   my_readpalette.bucle
 00:00008C21   my_writepalette
@@ -16381,7 +16384,7 @@ Errors: 0
 
     No output
 
- Output: gggplus.rom
+ Output: gggplus_Kraken_port_range_50to5f.rom
 -------------------------------------------------
 
  Page: 00
